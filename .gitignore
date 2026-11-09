@@ -1,0 +1,8 @@
+node_modules/
+.runtime/
+dist/
+*.log
+*.local.json
+.env*
+__pycache__/
+*.pyc

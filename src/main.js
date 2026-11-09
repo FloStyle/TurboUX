@@ -1,0 +1,652 @@
+import { parseSpec } from './spec.js';
+import { createEditor, readProject, MAX_PROJECT_BYTES } from './editor.js';
+import { renderDevice } from './devices.js';
+import { createFlow } from './flow.js';
+import { active, createState, enabled, nextScreens, previewBack, previewPath, reduce, visibleControls } from './model.js';
+import { buildSurface, syncSurface, focusSurface, node, promptButton } from './view.js';
+import { connectInput, intentGlyphs, sampleKeyboardGlyphs } from './input.js';
+import { createGuide } from './guide.js';
+import { packageText, setLocalAssets, startupFlow } from './package-data.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const stage = $('stage');
+const modal = $('modal');
+const trail = $('trail');
+const scenario = $('scenario');
+const device = $('device-select');
+const importFile = $('spec-file');
+const workbench = $('workbench');
+const guide = $('guide');
+const guideReader = createGuide(guide);
+$('sample-entry').hidden = Boolean(startupFlow);
+$('open-current-game').hidden = !startupFlow;
+const workspaceScroll = new Map();
+let activeWorkspace = 'flow';
+let drawer;
+const drawerTools = $('drawer-tools');
+const drawerButtons = [...drawerTools.querySelectorAll('button[data-drawer]')];
+const drawerWidth = window.matchMedia('(max-width: 68rem)');
+
+function setDrawer(id, focus = false) {
+  const previous = drawer;
+  drawer = id;
+  workbench.dataset.drawer = id ?? '';
+  for (const button of drawerButtons) button.setAttribute('aria-expanded', String(button.dataset.drawer === id));
+  if (id) {
+    const details = $(id + '-pane').querySelector('details');
+    details.open = true;
+    if (focus) details.querySelector('summary').focus({ preventScroll: true });
+  } else if (focus) {
+    drawerButtons.find(button => button.dataset.drawer === previous)?.focus({ preventScroll: true });
+  }
+}
+
+drawerTools.addEventListener('click', event => {
+  const button = event.target.closest('button[data-drawer]');
+  if (button) setDrawer(drawer === button.dataset.drawer ? undefined : button.dataset.drawer, true);
+});
+drawerWidth.addEventListener('change', () => setDrawer(undefined));
+document.addEventListener('pointerdown', event => {
+  if (drawer && !drawerTools.contains(event.target) && !$(drawer + '-pane').contains(event.target)) setDrawer(undefined);
+}, { capture: true });
+document.addEventListener('keydown', event => {
+  if (drawer && event.key === 'Escape' &&
+    (drawerTools.contains(event.target) || $(drawer + '-pane').contains(event.target))) {
+    event.preventDefault();
+    setDrawer(undefined, true);
+  }
+});
+
+$('workspaces').addEventListener('click', event => {
+  const selected = event.target.closest('button[data-workspace]');
+  if (!selected) return;
+  const destination = selected.dataset.workspace;
+  if (destination === activeWorkspace) return;
+  workspaceScroll.set(activeWorkspace, window.scrollY);
+  activeWorkspace = destination;
+  const reading = destination === 'guide';
+  setDrawer(undefined);
+  guide.hidden = !reading;
+  workbench.hidden = true;
+  $('flow-workspace').hidden = destination !== 'flow';
+  $('quick-tools').hidden = reading;
+  for (const button of $('workspaces').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button === selected));
+  }
+  if (reading) guideReader.show();
+  if (destination === 'flow') flowEditor.show();
+  window.scrollTo(0, workspaceScroll.get(destination) ?? 0);
+});
+
+let spec;
+let state;
+let privateActive = false;
+let sampleInput = false;
+let request = 0;
+let lastDevice = 'keyboard';
+let longText = false;
+let seen = new Set();
+let history = [];
+let selectedLocalFiles;
+let attachingImages = false;
+let applyingEdits = false;
+const sessions = new Map();
+let currentSession;
+let sessionSerial = 0;
+function showInspector(show) {
+  workbench.dataset.inspection = String(show);
+  $('inspect-toggle').setAttribute('aria-pressed', String(show));
+}
+$('inspect-toggle').addEventListener('click', () => showInspector(workbench.dataset.inspection !== 'true'));
+const editor = createEditor({
+  inspect: showInspector,
+  attach: () => { attachingImages = true; privateFolder.click(); },
+  apply: (raw, selected) => {
+    applyingEdits = true;
+    try {
+      spec = parseSpec(JSON.stringify(raw));
+      restart(false);
+      const screen = spec.screens.get(selected);
+      if (screen?.previewPath) transition(previewPath(spec, state, screen.previewPath), false);
+    } finally { applyingEdits = false; }
+  }
+});
+
+function selectScreen(id, edit = false) {
+  if (!spec?.screens.has(id) || !editor.select(id)) return;
+
+  const screen = spec.screens.get(id);
+  const path = screen.previewPath ?? (id === spec.start ? [id] : [spec.start, id]);
+  transition(previewPath(spec, state, path), false);
+  if (edit) editor.open(id);
+  else if (editor.isEditing()) $('edit-toggle').click();
+}
+const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
+function rememberProject() {
+  if (!currentSession) return;
+  sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive });
+}
+function renderProjects() {
+  const picker = $('project-selector');
+  const entries = [...sessions].map(([id, item]) => {
+    const option = node('option', '', item.project.working.title); option.value = id; return option;
+  });
+  const actions = [['sample', 'SAMPLE current UI'], ['demo', 'Signal Range example'], ['new', 'New project…'], ['import', 'Import project…'], ['folder', 'Open capture folder…'], ['remove', 'Remove current project']].map(([id, label]) => { const option = node('option', '', label); option.value = id; return option; });
+  const group = node('optgroup'); group.label = 'Open projects (this session)'; group.append(...entries);
+  const library = node('optgroup'); library.label = 'Examples and project actions'; library.append(...actions);
+  picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'sample' : 'demo');
+}
+document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); });
+window.addEventListener('beforeunload', event => {
+  rememberProject();
+  if ([...sessions.values()].some(item => item.project.sessionDirty)) { event.preventDefault(); event.returnValue = ''; }
+});
+$('export-project').addEventListener('click', () => $('download-project').click());
+$('project-selector').addEventListener('change', async event => {
+  const choice = event.target.value;
+  if (choice === 'new') { $('new-project-panel').hidden = false; $('new-project-name').focus(); renderProjects(); return; }
+  if (choice === 'import') { importFile.click(); renderProjects(); return; }
+  if (choice === 'folder') { attachingImages = false; privateFolder.click(); renderProjects(); return; }
+  if (choice === 'remove') {
+    if (!editor.canReplace()) { renderProjects(); return; }
+    editor.discardForm();
+    sessions.delete(currentSession); currentSession = undefined;
+    await openExample(); renderProjects(); return;
+  }
+  let entry = sessions.get(choice);
+  if (!entry && ['sample', 'demo'].includes(choice)) {
+    const id = choice === 'sample' ? 'local.current-game' : JSON.parse(packageText('examples/pause-settings.json')).id;
+    entry = [...sessions.values()].find(item => item.project.working.id === id);
+  }
+  if (entry) { await load(() => JSON.stringify({ format: 'turboui-project', version: 1, ...entry.project }), entry.files, false, entry.private, entry); return; }
+  if (choice === 'demo') await openExample();
+  else if (choice === 'sample') {
+    if (startupFlow) await load(() => JSON.stringify(startupFlow), undefined, false, true);
+    else if (editor.canReplace() && (![...sessions.values()].some(item => item.project.sessionDirty) || window.confirm('Opening the private SAMPLE page leaves this session. Export changed projects first. Continue?'))) window.location.href = $('sample-entry').href;
+  }
+  renderProjects();
+});
+$('cancel-project').addEventListener('click', () => { $('new-project-panel').hidden = true; });
+$('create-project').addEventListener('click', async () => {
+  const title = $('new-project-name').value.trim(), name = $('new-screen-name').value.trim();
+  if (!title || !name) { $('authoring-status').dataset.error = 'true'; $('authoring-status').textContent = 'Enter a project name and first screen name.'; return; }
+  const raw = { viewport: { width: 1920, height: 1080, safeArea: 0.06 }, version: 1, id: 'project-' + Date.now(), title, start: 'main-menu', settings: [], actions: [], screens: [{ id: 'main-menu', kind: 'screen', title: name, description: 'Add elements to this artboard, then connect their actions on the macro canvas.', controls: [], layout: { type: 'list' }, previewPath: ['main-menu'], evidence: { status: 'proposed', method: 'synthetic', note: 'New user-authored project; no observed game behavior.' } }] };
+  await load(() => JSON.stringify(raw));
+  if (editor.snapshot()?.working.id === raw.id) { editor.markNew(); $('new-project-panel').hidden = true; flowEditor.select(raw.start, true); }
+});
+
+function format(text) {
+  if (!longText) return text;
+  const extension = ' extended preview text for spacing and wrapping';
+  return text + extension.repeat(Math.ceil(text.length / extension.length)).slice(0, Math.ceil(text.length * 0.4));
+}
+
+function currentSurface() {
+  return (modal.hidden ? stage : modal).querySelector('.surface');
+}
+
+function onCurrentSurface(target) {
+  return target instanceof HTMLElement && Boolean(currentSurface()?.contains(target));
+}
+
+function promptDevice() {
+  return device.value === 'auto' ? lastDevice : device.value;
+}
+
+function activePrompts(screen, frame) {
+  const focus = visibleControls(screen, frame).find(control => control.id === frame.focus);
+  const back = spec.actions.get(screen.back);
+  const pause = spec.actions.get(screen.pause);
+  const names = {
+    activate: focus?.label ?? 'Accept',
+    back: back?.label ?? 'Back',
+    pause: pause?.label ?? 'Pause',
+    up: 'Focus up', down: 'Focus down',
+    left: focus?.type === 'slider' ? 'Decrease value' : focus?.type === 'tab' ? 'Previous tab' : 'Focus left',
+    right: focus?.type === 'slider' ? 'Increase value' : focus?.type === 'tab' ? 'Next tab' : 'Focus right',
+    'previous-tab': 'Previous tab', 'next-tab': 'Next tab'
+  };
+  const glyphIndex = promptDevice() === 'gamepad' ? 1 : 0;
+  return Object.entries(intentGlyphs).filter(([type]) => reduce(spec, state, { type }) !== state)
+    .map(([type, glyphs]) => {
+      const binding = screen.bindings?.[type];
+      return {
+        type,
+        glyph: glyphIndex === 0 && sampleInput ? (sampleKeyboardGlyphs[type] ?? glyphs[0]) : glyphs[glyphIndex],
+        label: spec.actions.get(binding)?.label ?? names[type],
+        detail: binding ?? (type === 'activate' ? focus?.action : screen[type])
+      };
+    });
+}
+
+function draw(host, frame, prompts) {
+  const screen = spec.screens.get(frame.screen);
+  const key = JSON.stringify([frame.screen, frame.tab, frame.scenario, frame.context, longText]);
+  let surface = host.firstElementChild;
+  if (surface?.dataset.renderKey !== key) {
+    surface = buildSurface(screen, frame, spec, format, updateEvidence);
+    surface.dataset.renderKey = key;
+    host.replaceChildren(surface);
+  }
+  const primary = prompts.filter(prompt => ['activate', 'back', 'pause', 'secondary', 'tertiary', 'view'].includes(prompt.type));
+  syncSurface(surface, screen, frame, state, primary.map(prompt => ({ ...prompt, label: format(prompt.label) })), format);
+}
+
+function render(moveFocus) {
+  const hadFocus = currentSurface()?.contains(document.activeElement);
+  const frame = active(state);
+  const screen = spec.screens.get(frame.screen);
+  if (!applyingEdits) editor.select(frame.screen);
+  const isModal = screen.kind === 'modal';
+  const prompts = activePrompts(screen, frame);
+  const base = state.stack.findLast(item => spec.screens.get(item.screen).kind !== 'modal');
+
+  stage.inert = isModal;
+  modal.hidden = !isModal;
+  draw(stage, base, isModal ? [] : prompts);
+  if (isModal) draw(modal, frame, prompts);
+  else if (modal.firstElementChild) modal.replaceChildren();
+
+  renderShell(screen, frame, prompts);
+  flowEditor.runtimeScreen(frame.screen);
+  const surface = currentSurface();
+  if (!$('flow-workspace').hidden && flowEditor.isPlaying() &&
+    (moveFocus || (hadFocus && (!surface.contains(document.activeElement) || document.activeElement.disabled)))) {
+    focusSurface(surface, frame);
+  }
+}
+
+function screenMap(frame) {
+  const lanes = new Map();
+  const next = nextScreens(spec, state);
+  const map = $('screen-map');
+  const key = JSON.stringify([frame.screen, [...next], [...seen]]);
+  if (map.dataset.renderKey === key) return;
+  map.dataset.renderKey = key;
+  for (const screen of spec.screens.values()) {
+    const group = screen.lane ?? 'Screens';
+    if (!lanes.has(group)) {
+      const lane = node('section', 'lane');
+      lane.append(node('h3', '', group));
+      lanes.set(group, lane);
+    }
+    const button = node('button', 'flow-node');
+    button.type = 'button';
+    button.dataset.screen = screen.id;
+    const mark = node('span', 'node-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    button.append(mark, node('span', '', screen.title));
+    if (screen.kind === 'modal') button.append(node('small', '', 'Dialog'));
+    if (screen.id === frame.screen) button.setAttribute('aria-current', 'page');
+    else if (next.has(screen.id)) button.dataset.status = 'next';
+    else if (seen.has(screen.id)) button.dataset.status = 'seen';
+    button.disabled = !screen.previewPath && screen.id !== spec.start;
+    if (!button.disabled) button.title = 'Preview ' + screen.title;
+    lanes.get(group).append(button);
+  }
+  map.replaceChildren(...lanes.values());
+  filterScreens();
+}
+
+function filterScreens() {
+  const query = $('screen-search').value.toLocaleLowerCase().trim();
+  for (const lane of $('screen-map').children) {
+    for (const button of lane.querySelectorAll('button')) button.hidden = !button.textContent.toLocaleLowerCase().includes(query);
+    lane.hidden = ![...lane.querySelectorAll('button')].some(button => !button.hidden);
+  }
+}
+$('screen-search').addEventListener('input', filterScreens);
+function renderTrail() {
+  const key = state.stack.map(frame => frame.screen).join(' ');
+  if (trail.dataset.renderKey === key) return;
+  trail.dataset.renderKey = key;
+  const path = [];
+  state.stack.forEach((layer, index) => {
+    if (index) path.push(node('span', '', '›'));
+    const current = index === state.stack.length - 1;
+    const item = node(current ? 'span' : 'button', '', spec.screens.get(layer.screen).title);
+    if (current) item.setAttribute('aria-current', 'page');
+    else {
+      item.type = 'button';
+      item.dataset.index = index;
+      item.title = 'Preview this layer from the current stack';
+    }
+    path.push(item);
+  });
+  trail.replaceChildren(...path);
+}
+
+function renderShell(screen, frame, prompts) {
+  $('project').textContent = spec.title;
+  $('screen-count').textContent = spec.screens.size + ' screens';
+  if (scenario.dataset.screen !== screen.id) {
+    scenario.dataset.screen = screen.id;
+    const defaultOption = node('option', '', 'Default');
+    defaultOption.value = '';
+    scenario.replaceChildren(defaultOption, ...(screen.states ?? []).map(item => {
+      const option = node('option', '', item.label);
+      option.value = item.id;
+      return option;
+    }));
+    scenario.disabled = !screen.states?.length;
+  }
+  scenario.value = frame.scenario ?? '';
+  $('device-status').textContent = promptDevice() === 'gamepad' ? 'Gamepad' : 'Keyboard / mouse';
+  const controls = visibleControls(screen, frame);
+  const focused = controls.find(control => control.id === frame.focus);
+  const value = focused?.setting ? state.draft.get(focused.setting) : undefined;
+  const readout = typeof value === 'boolean' ? (value ? 'On' : 'Off') : value;
+  $('focus-id').textContent = (frame.focus ?? 'Canvas surface') +
+    (readout === undefined ? '' : ' · ' + readout);
+
+  renderDevice($('device-diagram'), promptDevice(), prompts, intent => send(intent));
+  $('active-inputs').replaceChildren(...(prompts.length ?
+    prompts.map(promptButton) : [node('p', 'muted', 'No active intents')]));
+  $('focus-list').replaceChildren(...(controls.length ? controls.map(control => {
+    const button = node('button', 'focus-node', control.label);
+    button.type = 'button';
+    button.dataset.focus = control.id;
+    button.disabled = !enabled(state, control);
+    if (button.disabled) button.title = control.detail ?? 'Unavailable';
+    if (control.id === frame.focus) button.setAttribute('aria-current', 'true');
+    return button;
+  }) : [node('p', 'muted', 'No controls in this state')]));
+  screenMap(frame);
+  renderTrail();
+  $('history').replaceChildren(...history.map(line => node('li', '', line)));
+  updateEvidence();
+}
+
+function updateEvidence() {
+  if (!state) return;
+  const frame = active(state);
+  const screen = spec.screens.get(frame.screen);
+  const reference = stage.querySelector('.reference-layer')?.dataset.reference;
+  const footerPrompts = stage.querySelector('.game-prompts');
+  if (footerPrompts) footerPrompts.inert = canvas.dataset.mode === 'reference' && reference === 'ready';
+  const base = state.stack.findLast(item => spec.screens.get(item.screen).kind !== 'modal');
+  const image = spec.screens.get(base.screen).reference;
+  const mode = canvas.dataset.mode;
+  const evidence = screen.evidence;
+  $('evidence').textContent = evidence.status + ' / ' + evidence.method + ' · ' + evidence.note +
+    (image ? ' Reference: ' + image.evidence.status + ' / ' + image.evidence.method + ' · ' + image.evidence.note : '');
+
+  let label = 'Browser simulation';
+  if (mode === 'reference') {
+    const variants = {
+      ready: image?.evidence.method === 'synthetic' ? 'Synthetic reference' : 'Reference image',
+      loading: 'Loading reference · using wireframe',
+      dimensions: 'Reference dimensions differ · using wireframe',
+      unavailable: 'Reference unavailable · using wireframe'
+    };
+    label = variants[reference] ?? 'No reference for this state · using wireframe';
+    if (screen.kind === 'modal') label += ' · Simulated dialog';
+  }
+  $('reference-status').textContent = label;
+}
+
+function remember(line) {
+  history = [line, ...history].slice(0, 8);
+}
+
+function transition(next, moveFocus, note) {
+  if (next === state) return;
+  const before = active(state);
+  const after = active(next);
+  state = next;
+  for (const frame of state.stack) seen.add(frame.screen);
+  if (note) remember(note);
+  else if (before.screen !== after.screen || before.context !== after.context) {
+    remember(state.stack.map(frame => spec.screens.get(frame.screen).title).join(' › '));
+  } else if (before.tab !== after.tab) {
+    const tab = visibleControls(spec.screens.get(after.screen), after).find(control => control.id === after.tab);
+    if (tab) remember('Tab · ' + tab.label);
+  }
+  render(moveFocus);
+}
+
+function send(intent, moveFocus = true, note) {
+  if (!state || editor.isEditing() || !flowEditor.isPlaying()) return;
+  const next = reduce(spec, state, intent);
+  if (next === state) {
+    if (moveFocus && (intent.type === 'activate' || intent.type === 'focus')) {
+      focusSurface(currentSurface(), active(state));
+    }
+    return;
+  }
+  transition(next, moveFocus, note);
+}
+
+for (const host of [stage, modal]) {
+  host.addEventListener('click', event => {
+    if (!onCurrentSurface(event.target)) return;
+    const target = event.target.closest('button[data-control], [data-hotspot], button[data-intent]');
+    if (!target) return;
+    if (editor.isEditing()) { editor.focusControl(target.dataset.control ?? target.dataset.hotspot); return; }
+    if (target.dataset.intent) send({ type: target.dataset.intent });
+    else send({ type: 'activate', id: target.dataset.control ?? target.dataset.hotspot });
+  });
+  host.addEventListener('input', event => {
+    if (onCurrentSurface(event.target) && event.target.matches('input[type="range"][data-control]')) {
+      send({ type: 'value', id: event.target.dataset.control, value: event.target.valueAsNumber }, false);
+    }
+  });
+  host.addEventListener('focusin', event => {
+    if (onCurrentSurface(event.target) && event.target.dataset.control) {
+      send({ type: 'focus', id: event.target.dataset.control }, false);
+    }
+  });
+}
+
+function setMode(mode) {
+  canvas.dataset.mode = mode;
+  for (const button of $('mode').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.view === mode));
+  }
+  updateEvidence();
+}
+
+$('mode').addEventListener('click', event => {
+  const button = event.target.closest('button[data-view]');
+  if (button) setMode(button.dataset.view);
+});
+$('screen-map').addEventListener('click', event => {
+  const id = event.target.closest('button[data-screen]')?.dataset.screen;
+  if (!state || !id) return;
+  if (!editor.select(id)) return;
+  const screen = spec.screens.get(id);
+  const path = screen.previewPath ?? (id === spec.start ? [id] : undefined);
+  if (path) {
+    setDrawer(undefined);
+    transition(previewPath(spec, state, path), true, 'Previewed ' + screen.title);
+  }
+});
+trail.addEventListener('click', event => {
+  const index = event.target.closest('button[data-index]')?.dataset.index;
+  if (index === undefined || !editor.select(state.stack[Number(index)].screen)) return;
+  const name = spec.screens.get(state.stack[Number(index)].screen).title;
+  transition(previewBack(spec, state, Number(index)), true, 'Inspected ' + name + ' in the stack');
+});
+$('active-inputs').addEventListener('click', event => {
+  const type = event.target.closest('button[data-intent]')?.dataset.intent;
+  if (type) send({ type });
+});
+$('focus-list').addEventListener('click', event => {
+  const id = event.target.closest('button[data-focus]')?.dataset.focus;
+  if (!id) return;
+  const frame = active(state);
+  const control = visibleControls(spec.screens.get(frame.screen), frame).find(item => item.id === id);
+  send({ type: control?.type === 'tab' ? 'activate' : 'focus', id });
+});
+$('focus-flow').addEventListener('click', () => {
+  if (state) focusSurface(currentSurface(), active(state));
+});
+scenario.addEventListener('change', () => {
+  const label = scenario.selectedOptions[0].textContent;
+  send({ type: 'scenario', id: scenario.value || undefined }, true, 'State · ' + label);
+});
+device.addEventListener('change', () => { if (state) render(false); });
+$('text-scale').addEventListener('change', event => canvas.style.setProperty('--text-scale', event.target.value));
+$('long-text').addEventListener('change', event => {
+  longText = event.target.checked;
+  if (state) render(false);
+});
+$('guides').addEventListener('change', event => { canvas.dataset.guides = event.target.checked ? 'on' : 'off'; });
+
+connectInput({
+  send,
+  sampleProfile: () => sampleInput,
+  setDevice: input => {
+    const type = input === 'Gamepad' ? 'gamepad' : 'keyboard';
+    if (lastDevice === type) return;
+    lastDevice = type;
+    if (state && device.value === 'auto') render(false);
+  },
+  setPad: connected => {
+    const label = connected ? 'Standard gamepad detected' : 'No standard gamepad detected';
+    if ($('pad-status').textContent !== label) $('pad-status').textContent = label;
+  },
+  inPlay: target => !$('flow-workspace').hidden && flowEditor.isPlaying() && Boolean(state) && onCurrentSurface(target),
+  canPause: () => Boolean(state && spec.screens.get(active(state).screen).pause)
+});
+
+function restart(moveFocus = true) {
+  if (!spec) return;
+  state = createState(spec);
+  seen = new Set([spec.start]);
+  history = ['Started at ' + spec.screens.get(spec.start).title];
+  stage.replaceChildren();
+  modal.replaceChildren();
+  scenario.dataset.screen = '';
+  $('screen-map').dataset.renderKey = '';
+  trail.dataset.renderKey = '';
+  render(moveFocus);
+}
+
+async function load(source, localFiles, preserveAssets = false, bundledPrivate = false, restored = null) {
+  const ticket = ++request;
+  const status = $('status');
+  const retry = $('retry-example');
+  status.dataset.state = 'loading';
+  status.textContent = 'Reading UI specification…';
+  retry.hidden = true;
+  if (!state) stage.querySelector('.canvas-placeholder').textContent = 'Loading flow…';
+  let candidate, project;
+  try {
+    project = readProject(await source());
+    candidate = parseSpec(JSON.stringify(project.working));
+  } catch (error) {
+    if (ticket === request) {
+      status.dataset.state = 'error';
+      status.textContent = 'Could not load the specification. ' + error.message;
+      $('authoring-status').textContent = status.textContent; $('authoring-status').dataset.error = 'true';
+      if (!state) {
+        stage.querySelector('.canvas-placeholder').textContent = 'The canvas needs a flow to preview.';
+        retry.hidden = false;
+      }
+    }
+    return;
+  }
+  if (ticket !== request) return;
+  const restoredKey = restored ? [...sessions].find(([, item]) => item === restored)?.[0] : undefined;
+  if (state && !editor.prepareSwitch()) { renderProjects(); return; }
+  rememberProject();
+  currentSession = restoredKey;
+  currentSession ??= 'session-' + (++sessionSerial);
+  if (restored) project.sessionDirty = restored.project.sessionDirty;
+  const leavingPrivate = privateActive && !localFiles;
+  if (!preserveAssets) selectedLocalFiles = localFiles;
+  privateActive = Boolean(selectedLocalFiles) || bundledPrivate;
+  setLocalAssets(selectedLocalFiles);
+  $('private-remove').hidden = !privateActive;
+  spec = candidate;
+  sampleInput = project.working.id === 'local.current-game';
+  editor.accept(project);
+  rememberProject(); renderProjects();
+  const { width, height, safeArea } = spec.viewport;
+  canvas.style.setProperty('--ratio', width / height);
+  canvas.style.setProperty('--safe', safeArea * 100 + '%');
+  canvas.dataset.palette = spec.theme.palette;
+  canvas.dataset.density = spec.theme.density;
+  $('viewport-size').textContent = width + ' × ' + height;
+  status.dataset.state = 'ready';
+  status.textContent = privateActive ? 'Private capture loaded for this session.' : 'Settings stay in this browser session.';
+  try {
+    restart();
+    if (privateActive || leavingPrivate) setMode(privateActive ? 'reference' : 'styled');
+  } catch (error) {
+    status.dataset.state = 'error';
+    status.textContent = 'Could not open the flow. ' + error.message;
+    stage.inert = false;
+    modal.hidden = true;
+    stage.replaceChildren(node('p', 'canvas-placeholder', 'Try loading the generic demo again.'));
+    retry.hidden = false;
+  }
+}
+
+function openExample() {
+  return load(() => packageText('examples/pause-settings.json'));
+}
+
+$('restart').addEventListener('click', () => { if (spec && editor.select(spec.start)) restart(); });
+$('example').addEventListener('click', openExample);
+$('retry-example').addEventListener('click', openExample);
+
+const privateFolder = $('private-folder');
+function loadGeneric() {
+  $('flow-picker').open = false;
+  openExample();
+}
+$('generic-flow').addEventListener('click', loadGeneric);
+$('private-remove').addEventListener('click', loadGeneric);
+function chooseCurrentGame() {
+  attachingImages = false;
+  $('flow-picker').open = false;
+  if (startupFlow) { load(() => JSON.stringify(startupFlow), undefined, false, true); return; }
+  if (!('webkitdirectory' in privateFolder)) {
+    $('status').dataset.state = 'error';
+    $('status').textContent = 'Open index.html in Chrome or Edge to select the current-game folder.';
+    return;
+  }
+  privateFolder.click();
+}
+$('private-load').addEventListener('click', chooseCurrentGame);
+$('open-current-game').addEventListener('click', chooseCurrentGame);
+$('open-project').addEventListener('click', () => importFile.click());
+privateFolder.addEventListener('change', () => {
+  const files = new Map();
+  let source;
+  for (const file of privateFolder.files) {
+    const relative = file.webkitRelativePath.split('/').slice(1).join('/');
+    if (relative === 'flow.json') source = file;
+    else if (relative.startsWith('assets/')) files.set(relative, file);
+  }
+  privateFolder.value = '';
+  if (attachingImages) {
+    attachingImages = false;
+    if (!files.size) { $('status').textContent = 'No assets found. Select the original current-game folder.'; return; }
+    selectedLocalFiles = files; privateActive = true; setLocalAssets(files);
+    $('private-remove').hidden = false;
+    stage.replaceChildren(); modal.replaceChildren(); render(false);
+    $('status').textContent = 'Local image folder reconnected. Working-copy edits preserved.';
+    return;
+  }
+  load(() => {
+    if (!source || !files.size) throw new Error('Select the current-game folder that contains flow.json and assets.');
+    if (source.size > MAX_PROJECT_BYTES) throw new Error('The capture spec exceeds the 1 MiB limit.');
+    return source.text();
+  }, files);
+});
+importFile.addEventListener('change', () => {
+  const file = importFile.files[0];
+  importFile.value = '';
+  if (!file) return;
+  load(() => {
+    if (file.size > MAX_PROJECT_BYTES) throw new Error('Spec exceeds the 1 MiB limit.');
+    return file.text();
+  }, undefined, true, Boolean(startupFlow));
+});
+if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
+else openExample();
+

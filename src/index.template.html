@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<!-- Packaged entry point. Edit src/index.template.html and rerun tools/package.py. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-@@SCRIPT_HASH@@'; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TurboUI Workbench</title>
+  <style>@@STYLES@@</style>
+</head>
+<body>
+  <header class="workbar">
+    <div class="identity">
+      <div class="brand">
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="2.5" y="3.5" width="15" height="13" rx="2"/>
+          <path d="M2.5 7.5h15m-10 0v9"/>
+        </svg>
+        <h1>TurboUI</h1>
+      </div>
+      <nav id="workspaces" class="workspace-nav" aria-label="Workspace">
+        <button type="button" data-workspace="flow" aria-controls="flow-workspace" aria-pressed="true">Canvas</button>
+        <button type="button" data-workspace="guide" aria-controls="guide" aria-pressed="false">Skill Library</button>
+      </nav>
+    </div>
+    <div id="quick-tools" class="quick">
+      <label class="project-picker">Project <select id="project-selector" aria-label="Project">
+        <option value="sample">SAMPLE current UI</option><option value="demo">Signal Range example</option>
+        <option value="new">New project…</option><option value="import">Import project…</option><option value="folder">Open capture folder…</option><option value="remove">Remove current project</option>
+      </select></label>
+      <button id="undo-command" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="redo-command" type="button" disabled title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+      <button id="export-project" type="button" title="Export project JSON" aria-label="Export project">⇩</button>
+      <span id="legacy-project-tools" hidden>      <a id="sample-entry" class="primary-button sample-entry" href="local-examples/current-game/index.html" title="Open the private SAMPLE workspace included in this local installation">Open SAMPLE example</a>
+      <button id="open-current-game" type="button" class="primary-button" hidden>Reload SAMPLE example</button>
+      <button id="open-project" type="button">Open project</button>
+      </span>
+      <label for="device-select" class="input-label">Input</label>
+      <select id="device-select">
+        <option value="auto">Auto</option>
+        <option value="keyboard">Keyboard / mouse</option>
+        <option value="gamepad">Gamepad</option>
+      </select>
+      <details id="flow-picker" class="flow-picker" hidden>
+        <summary>Open flow</summary>
+        <div class="flow-picker-menu">
+          <button id="generic-flow" type="button">Load generic demo</button>
+          <button id="private-load" type="button">Choose SAMPLE capture folder</button>
+          <button id="private-remove" type="button" hidden>Remove from workspace</button>
+          <p>For the private capture, select the <strong>current-game</strong> folder.</p>
+        </div>
+      </details>
+      <input id="private-folder" type="file" webkitdirectory multiple hidden>
+      <button id="restart" type="button" hidden title="Reset navigation and session settings">Restart</button>
+    </div>
+  </header>
+
+  <p id="authoring-status" class="authoring-status" role="status"></p>
+  <section id="new-project-panel" class="new-project-panel" hidden aria-label="Create project">
+    <h2>New UI project</h2><p>Start with a menu, then add components and connect screens in Flow.</p>
+    <label>Project name <input id="new-project-name" value="Untitled UI" maxlength="200"></label>
+    <label>First screen <input id="new-screen-name" value="Main menu" maxlength="200"></label>
+    <button id="create-project" type="button" class="primary-button">Create project</button><button id="cancel-project" type="button">Cancel</button>
+  </section>
+  <main>
+    <div id="workbench" hidden class="workbench" data-editing="false" data-inspection="false">
+      <nav id="drawer-tools" class="drawer-tools" aria-label="Workbench panels">
+        <button type="button" data-drawer="flow" aria-controls="flow-pane" aria-expanded="false">Flow</button>
+        <button type="button" data-drawer="inspector" aria-controls="inspector-pane" aria-expanded="false">Inspector</button>
+      </nav>
+      <section class="workspace" aria-label="Game canvas workspace">
+        <div class="viewport-bar">
+          <div class="viewport-heading">
+            <h2 id="project">Flow preview</h2>
+            <nav id="trail" aria-label="Open layer stack"></nav>
+          </div>
+          <div class="canvas-controls">
+            <button id="edit-toggle" type="button" aria-pressed="false" aria-controls="edit-pane">Edit screen</button>
+            <button id="inspect-toggle" type="button" aria-pressed="false" aria-controls="inspector-pane">Inspect</button>
+            <div id="mode" class="view-picker" role="group" aria-label="Canvas view">
+              <button type="button" data-view="reference" aria-pressed="false" title="Show the annotated reference image">Reference</button>
+              <button type="button" data-view="wireframe" aria-pressed="false" title="Review the interactive layout">Wireframe</button>
+              <button type="button" data-view="styled" aria-pressed="true" title="Show the styled prototype">Styled</button>
+            </div>
+            <label class="scenario-field">State <select id="scenario" disabled><option value="">Default</option></select></label>
+            <button id="focus-flow" type="button" title="Return input focus to the current canvas control">Focus canvas</button>
+          </div>
+        </div>
+
+        <div class="viewport-wrap">
+          <div id="canvas" class="canvas" data-mode="styled" data-guides="off">
+            <div id="stage">
+              <p class="canvas-placeholder">If TurboUI stays on this screen, reopen this index.html in a browser with JavaScript enabled.</p>
+            </div>
+            <div id="modal" hidden></div>
+            <div class="safe-guide" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="canvas-footer">
+          <div class="canvas-caption"><span id="project-save-state">Session only</span><span id="viewport-size">1280 × 720</span><span id="reference-status">Browser simulation</span></div>
+          <details class="preview-tools">
+            <summary>Preview options</summary>
+            <div class="tool-fields">
+              <label>Text scale
+                <select id="text-scale">
+                  <option value="1">100%</option>
+                  <option value="1.25">125%</option>
+                  <option value="1.5">150%</option>
+                </select>
+              </label>
+              <label><input id="long-text" type="checkbox"> Long text (+40%)</label>
+              <label><input id="guides" type="checkbox"> Safe area</label>
+              <label>Open JSON <input id="spec-file" type="file" accept=".json,application/json"></label>
+              <button id="example" type="button">Load example</button>
+            </div>
+            <p>Use arrows to move or adjust values, Enter to activate, and Backspace to go Back. Escape uses Pause where available and Back elsewhere. Page Up and Page Down switch tabs.</p>
+          </details>
+          <p id="status" class="load-status" role="status">TurboUI is waiting to start.</p>
+          <button id="retry-example" type="button" hidden>Retry loading example</button>
+        </div>
+      </section>
+
+      <aside id="flow-pane" class="pane navigator" aria-label="Screen navigation">
+        <details class="rail" open>
+          <summary class="rail-summary" title="Show or hide screen flow"><span>Flow</span><span id="screen-count"></span></summary>
+          <div class="screen-tools"><button id="add-screen" type="button">Add screen</button><input id="screen-search" type="search" placeholder="Find a screen" aria-label="Find a screen"></div>
+          <div id="screen-map"><p class="rail-empty">Screens appear when a flow loads.</p></div>
+          <details class="history">
+            <summary>Navigation history</summary>
+            <ol id="history"></ol>
+          </details>
+        </details>
+      </aside>
+
+      <aside id="edit-pane" class="edit-pane" aria-label="Edit working copy" hidden>
+        <header class="edit-heading"><h2 id="edit-screen-title">Edit screen</h2><p id="edit-origin"></p></header>
+        <div class="edit-screen-actions"><button id="duplicate-screen" type="button">Duplicate</button><button id="remove-screen" type="button">Remove screen</button></div>
+        <div id="edit-content"></div>
+        <footer class="edit-footer">
+          <div class="edit-actions"><button id="apply-edits" type="button" class="primary-button">Apply edits</button><button id="reset-edits" type="button">Reset form</button></div>
+          <div class="edit-actions"><button id="download-project" type="button">Download project</button><button id="attach-images" type="button">Reconnect images</button></div>
+          <p id="edit-message" role="status"></p>
+        </footer>
+      </aside>
+
+      <aside id="inspector-pane" class="pane inspection" aria-label="Input and focus inspector">
+        <details class="rail" open>
+          <summary class="rail-summary" title="Show or hide the input and focus inspector"><span>Inspector</span></summary>
+          <section class="inspect-section">
+            <div class="inspect-heading"><h3>Active inputs</h3><span id="device-status"></span></div>
+            <p id="pad-status" class="muted">No standard gamepad detected</p>
+            <div id="device-diagram" class="device-diagram"></div>
+            <div id="active-inputs" class="inspect-stack"><p class="muted">Load a flow to see available inputs.</p></div>
+          </section>
+          <details class="inspect-section">
+            <summary>Focus targets</summary>
+            <p id="focus-id" class="inspect-code"></p>
+            <div id="focus-list" class="inspect-stack"></div>
+          </details>
+          <details class="evidence inspect-section">
+            <summary>Evidence</summary>
+            <p id="evidence">Load a flow to see its evidence.</p>
+          </details>
+        </details>
+      </aside>
+    </div>
+
+    <section id="flow-workspace" class="flow-workspace unified-workspace" aria-label="Project canvas">
+      <div class="canvas-topline">
+        <input id="canvas-search" type="search" placeholder="Search screens" aria-label="Search screens"><select id="canvas-screen-list" aria-label="Jump to screen"></select>
+        <button id="flow-add-screen" type="button">Add screen</button><button id="canvas-edit" type="button" aria-pressed="false">Edit contents</button><button id="canvas-play" type="button" aria-pressed="false">Play</button><button id="canvas-exit" type="button" hidden>Exit contents · Esc</button>
+        <button id="canvas-components" type="button">Elements</button><button id="canvas-properties" type="button">Properties</button><button id="canvas-connections" type="button">Connections</button><button id="canvas-inputs" type="button">Inputs</button>
+      </div>
+      <div id="flow-canvas" class="flow-canvas spatial-canvas" tabindex="0" aria-label="Screen frames. Wheel zooms; drag blank space, middle-drag or Space-drag pans. Double-click a frame to edit."></div>
+      <div class="canvas-float-tools">
+        <button id="flow-zoom-out" type="button" aria-label="Zoom out">−</button><output id="canvas-zoom">72%</output><button id="flow-zoom-in" type="button" aria-label="Zoom in">+</button><button id="flow-fit" type="button">Fit all</button><button id="fit-selection" type="button">Fit selection</button><button id="arrange-frames" type="button">Arrange</button><button id="canvas-reset-zoom" type="button">100%</button><button id="canvas-focus" type="button">Focus frame</button>
+        <details class="canvas-link-options"><summary>Canvas</summary><div><label>Links <select id="canvas-cables"><option value="selected">Selected</option><option value="all">All</option><option value="hidden">Hidden</option></select></label>
+        <label><input id="cables-incoming" type="checkbox" checked> Incoming to selection</label><label><input id="cables-outgoing" type="checkbox" checked> Outgoing from selection</label><label><input id="cables-bundle" type="checkbox" checked> Bundle repeated routes</label><label><input id="cables-colors" type="checkbox"> Direction colors</label><small class="cable-legend"><span>IN · slate</span><span>OUT · mauve</span></small><label><input id="macro-dots" type="checkbox" checked> Canvas dots</label><small>View only. All also shows unrelated routes in grey.</small></div></details>
+      </div>
+      <aside id="bundle-panel" class="bundle-panel" hidden><header><strong id="bundle-heading"></strong><button id="close-bundle" type="button">Close</button></header><div id="bundle-routes"></div><small>Choose an individual route to edit. Bundling never merges actions.</small></aside>
+      <div id="active-view-tools" class="active-view-tools" hidden></div>
+      <aside id="canvas-palette" class="canvas-palette" hidden><label>UI Element Library <input id="palette-search" type="search" placeholder="Find a brick"></label><select id="palette-category" aria-label="Element category"><option value="all">All elements</option><option>Actions</option><option>Settings</option><option>Cards</option></select><div id="canvas-palette-items"></div><small>Drag onto the artboard. CommonUI mappings pending.</small></aside>
+      <aside id="layer-panel" class="layer-panel" hidden></aside><div id="canvas-properties-host"></div><div id="canvas-input-host"></div>
+      <aside id="route-panel" class="flow-properties route-popover" hidden><div class="route-panel-heading"><h3>Connection</h3><button id="close-connections" type="button">Close</button></div>
+        <label>From screen <select id="flow-source"></select></label><label>Route <select id="flow-route"></select></label>
+        <label>Action label <input id="flow-label" placeholder="Open settings" maxlength="80"></label><label>To screen <select id="flow-target"></select></label>
+        <button id="follow-destination" type="button">Go to destination</button>
+        <button id="flow-save-route" type="button">Connect screens</button><button id="flow-delete-route" type="button">Delete route</button>
+        <div class="flow-screen-tools"><button id="flow-edit-screen" type="button">Edit contents</button><button id="flow-preview" type="button">Play frame</button></div>
+        <p id="flow-unknown"></p><p id="flow-message" role="status"></p>
+      </aside>
+      <p id="canvas-feedback" class="canvas-feedback" role="status">Wheel zooms around the pointer. Drag blank space to pan. Double-click a frame to edit proposed contents.</p>
+    </section>
+
+    <section id="guide" class="guide-workspace" aria-label="Package guide" hidden>
+      <nav id="guide-index" class="guide-index" aria-label="Guide topics"></nav>
+      <label class="guide-compact">Guide topic <select id="guide-topic"></select></label>
+      <div class="guide-reader">
+        <header class="guide-heading">
+          <div>
+            <h2 id="guide-title" tabindex="-1">Guide</h2>
+            <p id="guide-source"></p>
+          </div>
+          <button id="guide-copy" type="button" hidden>Copy document</button>
+        </header>
+        <p id="guide-status" class="guide-status" role="status"></p>
+        <div id="guide-manual" class="guide-manual" hidden>
+          <label for="guide-clipboard">Select and copy this text</label>
+          <textarea id="guide-clipboard" readonly rows="5"></textarea>
+          <button id="guide-dismiss" type="button">Close copy box</button>
+        </div>
+        <div id="guide-error" class="guide-error" hidden>
+          <p id="guide-error-text"></p>
+          <button id="guide-retry" type="button">Retry document</button>
+        </div>
+        <article id="guide-content" class="guide-content" aria-labelledby="guide-title"></article>
+      </div>
+    </section>
+  </main>
+  <script type="application/json" id="turboui-package">@@PACKAGE_DATA@@</script>
+  <script>@@RUNTIME@@</script>
+</body>
+</html>
+

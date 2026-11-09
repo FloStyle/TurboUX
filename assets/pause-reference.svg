@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="base" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#263341"/>
+      <stop offset="1" stop-color="#10171e"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#668891"/>
+      <stop offset="1" stop-color="#223b46"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="446" y="149" width="456" height="310" rx="7"/></clipPath>
+  </defs>
+  <rect width="960" height="540" fill="url(#base)"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="58" y="50" font-size="15" letter-spacing="2" font-weight="700" fill="#ffc388">FIELD SESSION  /  ON HOLD</text>
+    <text x="55" y="104" font-size="49" font-weight="750" fill="#f8f2ea">Pause</text>
+    <text x="58" y="130" font-size="16" fill="#c7ccd1">The field session is on hold.</text>
+    <g stroke="#667482" fill="#18232d">
+      <rect x="58" y="149" width="367" height="47" rx="6"/>
+      <rect x="58" y="207" width="367" height="62" rx="6"/>
+      <rect x="58" y="280" width="367" height="62" rx="6" fill="#151e26"/>
+    </g>
+    <path d="M59 156V189" stroke="#ffc388" stroke-width="4"/>
+    <g font-size="17" font-weight="700">
+      <text x="74" y="179" fill="#f8f2ea">Resume</text>
+      <text x="74" y="231" fill="#f8f2ea">Settings</text>
+      <text x="74" y="304" fill="#a5aab0">Online features</text>
+    </g>
+    <g font-size="13">
+      <text x="74" y="251" fill="#c7ccd1">Audio and display preferences</text>
+      <text x="74" y="324" fill="#a5aab0">Unavailable in this session</text>
+    </g>
+    <g clip-path="url(#art)">
+      <rect x="446" y="149" width="456" height="310" fill="url(#sky)"/>
+      <circle cx="761" cy="229" r="38" fill="#e5c2a1"/>
+      <path d="M430 380 590 255 671 331 753 288 922 394V490H430Z" fill="#375b66"/>
+      <path d="M419 453 605 329 646 361 773 324 927 414V490H419Z" fill="#213f49"/>
+      <path d="M446 451 598 380 685 424 791 384 916 440V480H446Z" fill="#1a2c35"/>
+      <path d="M443 451 599 380 686 424 793 385 911 439" fill="none" stroke="#7f9b98" stroke-opacity=".42"/>
+    </g>
+    <rect x="446" y="149" width="456" height="310" rx="7" fill="none" stroke="#667482"/>
+  </g>
+</svg>

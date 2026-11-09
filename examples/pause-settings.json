@@ -1,0 +1,755 @@
+{
+  "version": 1,
+  "id": "example.pause-settings",
+  "title": "Signal Range · Menu flow",
+  "start": "home",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "safeArea": 0.06
+  },
+  "theme": {
+    "palette": "ember",
+    "density": "standard"
+  },
+  "settings": [
+    {
+      "id": "audio.volume",
+      "type": "integer",
+      "initial": 70,
+      "min": 0,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "id": "audio.menu-sounds",
+      "type": "boolean",
+      "initial": true
+    },
+    {
+      "id": "display.captions",
+      "type": "boolean",
+      "initial": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "game.enter",
+      "label": "Enter field",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "push",
+              "screen": "gameplay"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game.end",
+      "label": "Return to Home",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activities.open",
+      "label": "Browse activities",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "push",
+              "screen": "activities"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activities.close",
+      "label": "Back",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activities.ridge",
+      "label": "Review North Ridge",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "push",
+              "screen": "confirm-launch",
+              "context": "North Ridge · Solo route"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activities.relay",
+      "label": "Review Relay Station",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "push",
+              "screen": "confirm-launch",
+              "context": "Relay Station · Training route"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activities.orbit",
+      "label": "Review Dawn Orbit",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "push",
+              "screen": "confirm-launch",
+              "context": "Dawn Orbit · Observation route"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "activities.launch",
+      "label": "Launch activity",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "pop"
+            },
+            {
+              "type": "pop"
+            },
+            {
+              "type": "push",
+              "screen": "gameplay",
+              "context": "Activity launched. Open Pause to manage the session."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game.pause",
+      "label": "Pause",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "push",
+              "screen": "pause"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "game.resume",
+      "label": "Resume",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings.open",
+      "label": "Open Settings",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "push",
+              "screen": "settings"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings.leave",
+      "label": "Back",
+      "rules": [
+        {
+          "when": "dirty",
+          "effects": [
+            {
+              "type": "push",
+              "screen": "confirm-discard"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings.review",
+      "label": "Review changes",
+      "rules": [
+        {
+          "when": "dirty",
+          "effects": [
+            {
+              "type": "push",
+              "screen": "confirm-apply"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings.apply",
+      "label": "Apply changes",
+      "rules": [
+        {
+          "when": "dirty",
+          "effects": [
+            {
+              "type": "commit"
+            },
+            {
+              "type": "pop"
+            },
+            {
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings.discard",
+      "label": "Discard changes",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "discard"
+            },
+            {
+              "type": "pop"
+            },
+            {
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dialog.cancel",
+      "label": "Back",
+      "rules": [
+        {
+          "effects": [
+            {
+              "type": "pop"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "home",
+      "kind": "screen",
+      "lane": "Front end",
+      "previewPath": [
+        "home"
+      ],
+      "title": "Signal Range",
+      "description": "Choose a route or head straight into the field.",
+      "layout": {
+        "type": "hero",
+        "eyebrow": "FIELD TERMINAL  /  01",
+        "art": "terrain"
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "Generic front-end composition and synthetic artwork."
+      },
+      "initialFocus": "home.enter",
+      "controls": [
+        {
+          "id": "home.enter",
+          "type": "button",
+          "label": "Enter field",
+          "action": "game.enter",
+          "tone": "primary"
+        },
+        {
+          "id": "home.activities",
+          "type": "button",
+          "label": "Activities",
+          "action": "activities.open"
+        },
+        {
+          "id": "home.archive",
+          "type": "button",
+          "label": "Field archive",
+          "detail": "Unavailable in this session",
+          "disabled": true,
+          "tone": "quiet"
+        }
+      ]
+    },
+    {
+      "id": "activities",
+      "kind": "menu",
+      "lane": "Front end",
+      "previewPath": [
+        "home",
+        "activities"
+      ],
+      "title": "Activities",
+      "description": "Pick an activity to review the route.",
+      "layout": {
+        "type": "grid",
+        "columns": 2,
+        "eyebrow": "FIELD TERMINAL  /  ACTIVITIES",
+        "detailTitle": "Route details",
+        "art": "tower"
+      },
+      "navigation": {
+        "mode": "grid",
+        "links": [
+          {
+            "from": "activities.relay",
+            "down": "activities.orbit"
+          },
+          {
+            "from": "activities.orbit",
+            "right": "activities.relay"
+          }
+        ]
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "The grid uses two columns. The inspector can preview a loading or empty list."
+      },
+      "initialFocus": "activities.ridge",
+      "back": "activities.close",
+      "states": [
+        {
+          "id": "loading",
+          "label": "Loading activities",
+          "kind": "loading",
+          "title": "Checking routes…",
+          "message": "Route cards will appear when the list is ready. You can go Back while waiting."
+        },
+        {
+          "id": "empty",
+          "label": "Empty activities",
+          "kind": "empty",
+          "title": "No routes available",
+          "message": "Return to the field terminal to choose a different activity."
+        }
+      ],
+      "controls": [
+        {
+          "id": "activities.ridge",
+          "type": "card",
+          "label": "North Ridge",
+          "detail": "Survey the high ridge through a sheltered mountain corridor.",
+          "action": "activities.ridge",
+          "badge": "Solo",
+          "art": "terrain"
+        },
+        {
+          "id": "activities.relay",
+          "type": "card",
+          "label": "Relay Station",
+          "detail": "Practice short-range signals across a network of relay towers.",
+          "action": "activities.relay",
+          "badge": "Training",
+          "art": "tower"
+        },
+        {
+          "id": "activities.orbit",
+          "type": "card",
+          "label": "Dawn Orbit",
+          "detail": "Observe the first light from a stable tracking window.",
+          "action": "activities.orbit",
+          "badge": "Observation",
+          "art": "orbit"
+        },
+        {
+          "id": "activities.night",
+          "type": "card",
+          "label": "Night Run",
+          "detail": "Requires a route clearance that this session has yet to earn.",
+          "disabled": true,
+          "badge": "Locked",
+          "art": "signal"
+        }
+      ]
+    },
+    {
+      "id": "confirm-launch",
+      "kind": "modal",
+      "lane": "Front end",
+      "previewPath": [
+        "home",
+        "activities",
+        "confirm-launch"
+      ],
+      "title": "Launch activity?",
+      "description": "Start the selected route and enter the field.",
+      "layout": {
+        "type": "dialog",
+        "columns": 2,
+        "eyebrow": "ACTIVITY CONFIRMATION"
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "The launch route is simulated and keeps the selected activity name in the dialog."
+      },
+      "initialFocus": "confirm-launch.cancel",
+      "back": "dialog.cancel",
+      "controls": [
+        {
+          "id": "confirm-launch.cancel",
+          "type": "button",
+          "label": "Keep browsing",
+          "action": "dialog.cancel"
+        },
+        {
+          "id": "confirm-launch.confirm",
+          "type": "button",
+          "label": "Launch",
+          "action": "activities.launch",
+          "tone": "primary"
+        }
+      ]
+    },
+    {
+      "id": "gameplay",
+      "kind": "menu",
+      "lane": "In session",
+      "previewPath": [
+        "home",
+        "gameplay"
+      ],
+      "title": "Field view",
+      "description": "A route is active. Open Pause to manage the session.",
+      "layout": {
+        "type": "hero",
+        "eyebrow": "FIELD SESSION  /  ACTIVE",
+        "art": "orbit"
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "The field view represents gameplay for menu routing. Game mechanics are outside this prototype."
+      },
+      "initialFocus": "gameplay.pause",
+      "pause": "game.pause",
+      "back": "game.end",
+      "controls": [
+        {
+          "id": "gameplay.pause",
+          "type": "button",
+          "label": "Pause",
+          "action": "game.pause",
+          "tone": "primary"
+        },
+        {
+          "id": "gameplay.home",
+          "type": "button",
+          "label": "Return to Home",
+          "action": "game.end",
+          "tone": "quiet"
+        }
+      ]
+    },
+    {
+      "id": "pause",
+      "kind": "menu",
+      "lane": "In session",
+      "previewPath": [
+        "home",
+        "gameplay",
+        "pause"
+      ],
+      "title": "Pause",
+      "description": "The field session is on hold.",
+      "layout": {
+        "type": "list",
+        "eyebrow": "FIELD SESSION  /  ON HOLD",
+        "art": "terrain"
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "The three Pause rows share the same control IDs in each canvas view."
+      },
+      "initialFocus": "pause.resume",
+      "back": "game.resume",
+      "pause": "game.resume",
+      "controls": [
+        {
+          "id": "pause.resume",
+          "type": "button",
+          "label": "Resume",
+          "action": "game.resume",
+          "tone": "primary"
+        },
+        {
+          "id": "pause.settings",
+          "type": "card",
+          "label": "Settings",
+          "detail": "Audio and display preferences",
+          "action": "settings.open"
+        },
+        {
+          "id": "pause.online",
+          "type": "card",
+          "label": "Online features",
+          "detail": "Unavailable in this session",
+          "disabled": true,
+          "tone": "quiet"
+        }
+      ],
+      "reference": {
+        "image": "assets/pause-reference.svg",
+        "alt": "Illustrated Pause menu with a left column for Resume, Settings, and unavailable Online features, and terrain artwork on the right.",
+        "width": 960,
+        "height": 540,
+        "evidence": {
+          "status": "proposed",
+          "method": "synthetic",
+          "note": "Original illustrated frame showing the same Pause composition. Hotspots reproduce the authored bounds."
+        },
+        "hotspots": [
+          {
+            "control": "pause.resume",
+            "x": 0.06041666666666667,
+            "y": 0.2759259259259259,
+            "w": 0.38229166666666664,
+            "h": 0.08703703703703704
+          },
+          {
+            "control": "pause.settings",
+            "x": 0.06041666666666667,
+            "y": 0.38333333333333336,
+            "w": 0.38229166666666664,
+            "h": 0.11481481481481481
+          },
+          {
+            "control": "pause.online",
+            "x": 0.06041666666666667,
+            "y": 0.5185185185185185,
+            "w": 0.38229166666666664,
+            "h": 0.11481481481481481
+          }
+        ]
+      }
+    },
+    {
+      "id": "settings",
+      "kind": "menu",
+      "lane": "In session",
+      "previewPath": [
+        "home",
+        "gameplay",
+        "pause",
+        "settings"
+      ],
+      "title": "Settings",
+      "description": "Changes are staged until you apply them.",
+      "layout": {
+        "type": "detail",
+        "eyebrow": "FIELD SESSION  /  PREFERENCES",
+        "detailTitle": "Selected setting",
+        "art": "signal"
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "The side detail follows focus. Values are saved in browser memory for this session."
+      },
+      "initialFocus": "settings.volume",
+      "back": "settings.leave",
+      "controls": [
+        {
+          "id": "settings.categories",
+          "type": "tabs",
+          "label": "Settings categories",
+          "initial": "settings.audio",
+          "tabs": [
+            {
+              "id": "settings.audio",
+              "label": "Audio",
+              "controls": [
+                {
+                  "id": "settings.volume",
+                  "type": "slider",
+                  "label": "Master volume",
+                  "detail": "Adjust the overall mix. Left and Right change the value in steps of 5.",
+                  "setting": "audio.volume"
+                },
+                {
+                  "id": "settings.menu-sounds",
+                  "type": "toggle",
+                  "label": "Menu sounds",
+                  "detail": "Play interface sounds when navigating and confirming controls.",
+                  "setting": "audio.menu-sounds"
+                }
+              ]
+            },
+            {
+              "id": "settings.display",
+              "label": "Display",
+              "controls": [
+                {
+                  "id": "settings.captions",
+                  "type": "toggle",
+                  "label": "Captions",
+                  "detail": "Show on-screen text for spoken dialogue and important sounds.",
+                  "setting": "display.captions"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "settings.apply",
+          "type": "button",
+          "label": "Review changes",
+          "action": "settings.review",
+          "detail": "Available after editing a value",
+          "enabledWhen": "dirty",
+          "tone": "primary"
+        },
+        {
+          "id": "settings.back",
+          "type": "button",
+          "label": "Back",
+          "action": "settings.leave",
+          "tone": "quiet"
+        }
+      ]
+    },
+    {
+      "id": "confirm-apply",
+      "kind": "modal",
+      "lane": "In session",
+      "previewPath": [
+        "home",
+        "gameplay",
+        "pause",
+        "settings",
+        "confirm-apply"
+      ],
+      "title": "Apply changes?",
+      "description": "Use these preferences for the rest of this session and return to Pause.",
+      "layout": {
+        "type": "dialog",
+        "columns": 2,
+        "eyebrow": "SETTINGS CONFIRMATION"
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "The safe action has initial focus. Direct preview retains the current draft and evaluates the same apply guard."
+      },
+      "initialFocus": "confirm-apply.cancel",
+      "back": "dialog.cancel",
+      "controls": [
+        {
+          "id": "confirm-apply.cancel",
+          "type": "button",
+          "label": "Keep editing",
+          "action": "dialog.cancel"
+        },
+        {
+          "id": "confirm-apply.confirm",
+          "type": "button",
+          "label": "Apply changes",
+          "action": "settings.apply",
+          "enabledWhen": "dirty",
+          "tone": "primary"
+        }
+      ]
+    },
+    {
+      "id": "confirm-discard",
+      "kind": "modal",
+      "lane": "In session",
+      "previewPath": [
+        "home",
+        "gameplay",
+        "pause",
+        "settings",
+        "confirm-discard"
+      ],
+      "title": "Discard changes?",
+      "description": "Restore the previous settings and return to Pause.",
+      "layout": {
+        "type": "dialog",
+        "columns": 2,
+        "eyebrow": "SETTINGS CONFIRMATION"
+      },
+      "evidence": {
+        "status": "proposed",
+        "method": "synthetic",
+        "note": "Cancel restores the Settings focus and draft. Confirm discards the draft."
+      },
+      "initialFocus": "confirm-discard.cancel",
+      "back": "dialog.cancel",
+      "controls": [
+        {
+          "id": "confirm-discard.cancel",
+          "type": "button",
+          "label": "Keep editing",
+          "action": "dialog.cancel"
+        },
+        {
+          "id": "confirm-discard.confirm",
+          "type": "button",
+          "label": "Discard changes",
+          "action": "settings.discard",
+          "tone": "quiet"
+        }
+      ]
+    }
+  ]
+}

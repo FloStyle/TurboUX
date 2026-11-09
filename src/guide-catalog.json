@@ -1,0 +1,95 @@
+[
+  [
+    "Start",
+    [
+      [
+        "start",
+        "Using TurboUI",
+        "README.md"
+      ],
+      [
+        "editing",
+        "Edit & reopen a project",
+        "docs/editing.md"
+      ],
+      [
+        "commands",
+        "Command boundary & MCP direction",
+        "docs/command-boundary.md"
+      ],
+      [
+        "skill",
+        "Workflow skill",
+        "skills/turboui-workflow/SKILL.md"
+      ],
+      [
+        "evidence",
+        "Evidence",
+        "skills/turboui-workflow/references/evidence.md"
+      ]
+    ]
+  ],
+  [
+    "Author a flow",
+    [
+      [
+        "recipes",
+        "Bricks and recipes",
+        "skills/turboui-workflow/references/recipes.md"
+      ],
+      [
+        "spec",
+        "Spec reference",
+        "skills/turboui-workflow/references/spec-v1.md"
+      ],
+      [
+        "example",
+        "Example JSON",
+        "examples/pause-settings.json",
+        "Copy example JSON"
+      ]
+    ]
+  ],
+  [
+    "Hand off",
+    [
+      [
+        "profile",
+        "Project profile",
+        "skills/turboui-workflow/references/project-profile.template.md",
+        "Copy profile template"
+      ],
+      [
+        "unreal",
+        "Unreal mapping",
+        "docs/unreal-handoff.md"
+      ],
+      [
+        "claude",
+        "Claude continuation",
+        "docs/claude-continuation.md",
+        "Copy Claude prompt"
+      ],
+      [
+        "figma",
+        "Figma contract",
+        "docs/figma-adapter.md"
+      ]
+    ]
+  ],
+  [
+    "Scope",
+    [
+      [
+        "limits",
+        "Limits and validation",
+        "docs/validation.md"
+      ],
+      [
+        "comparison",
+        "Original prototypes",
+        "docs/source-comparison.md"
+      ]
+    ]
+  ]
+]
