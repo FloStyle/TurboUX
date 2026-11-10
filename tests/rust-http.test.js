@@ -1,3 +1,4 @@
+import {gridTemplate} from '../src/grid.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -7,7 +8,7 @@ import {Client,StreamableHTTPClientTransport} from '@modelcontextprotocol/client
 test('Rust HTTP host shares revisioned skills/projects with real MCP client and protects assets',{timeout:30000},async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'turboui-rust-http-'));let child,client;
  try{
- child=spawn(path.resolve('rust-host/target/debug/turboui-host.exe'),[],{cwd:process.cwd(),env:{...process.env,TURBOUI_APP_ROOT:process.cwd(),TURBOUI_DATA_ROOT:root,TURBOUI_PORT:'0'},windowsHide:true,stdio:['ignore','pipe','pipe']});
+ child=spawn(path.resolve(process.env.TURBOUI_TEST_HOST??'rust-host/target/debug/turboui-host.exe'),[],{cwd:process.cwd(),env:{...process.env,TURBOUI_APP_ROOT:process.cwd(),TURBOUI_DATA_ROOT:root,TURBOUI_PORT:'0'},windowsHide:true,stdio:['ignore','pipe','pipe']});
  const origin=await new Promise((resolve,reject)=>{let output='';child.once('error',reject);child.once('exit',code=>reject(new Error('Rust host exited '+code)));child.stdout.on('data',chunk=>{output+=chunk;const match=output.match(/http:\/\/127\.0\.0\.1:[0-9]+/);if(match)resolve(match[0]);});child.stderr.on('data',chunk=>{if(String(chunk).includes('panicked'))reject(new Error(String(chunk)));});});
  assert.equal((await fetch(origin)).status,200);assert.equal((await fetch(origin+'/.runtime/access.key')).status,404);assert.equal((await fetch(origin+'/api/session',{headers:{Origin:'https://untrusted.invalid'}})).status,403);
  const session=await(await fetch(origin+'/api/session')).json();const post=async(url,data)=>fetch(origin+'/api/'+url,{method:'POST',headers:{'Content-Type':'application/json','X-TurboUI-Key':session.key},body:JSON.stringify(data)});
@@ -31,6 +32,7 @@ test('Rust HTTP host shares revisioned skills/projects with real MCP client and 
  result=await client.callTool({name:'turboui_project_command',arguments:{id:raw.id,command:{type:'component.add',expectedRevision:3,origin:'assistant',summary:'Insert shared preset',payload:{screen:raw.start,component:preset.id,preset,box:{x:200,y:100,width:500,height:80}}}}});assert.ok(!result.isError,JSON.stringify(result));assert.equal(result.structuredContent.data.revision,4);
  const selection={screen:raw.start,controls:[control.id]};result=await client.callTool({name:'turboui_project_command',arguments:{id:raw.id,command:{type:'selection.set',expectedRevision:4,origin:'assistant',summary:'Select proposed heading',payload:selection}}});assert.ok(!result.isError,JSON.stringify(result));assert.deepEqual(result.structuredContent.data.data.editor.selection,selection);assert.equal(result.structuredContent.data.revision,5);
  const contextual=await post('builder/request',{projectId:raw.id,expectedRevision:5,screen:raw.start,description:'Refine selected heading',componentIds:[control.id],referenceScreens:[]});assert.equal(contextual.status,200);assert.deepEqual((await contextual.json()).data.request.componentIds,[control.id]);assert.notEqual((await post('builder/request',{projectId:raw.id,expectedRevision:5,screen:raw.start,description:'Invalid context',componentIds:['unknown']})).status,200);
+ result=await client.callTool({name:'turboui_project_command',arguments:{id:raw.id,command:{type:'grid.edit',expectedRevision:5,origin:'assistant',summary:'Assign layout grid',payload:{operation:'upsert',preset:gridTemplate('shared-grid','Shared grid',true),screen:raw.start}}}});assert.ok(!result.isError,JSON.stringify(result));assert.equal(result.structuredContent.data.revision,6);assert.equal(result.structuredContent.data.data.working.screens.find(s=>s.id===raw.start).grid.preset,'shared-grid');
  await client.callTool({name:"turboui_inspect",arguments:{kind:"projects",id:raw.id}});
  const monitor=await(await fetch(origin+'/api/monitor',{headers:{'X-TurboUI-Key':session.key}})).json();assert.equal(monitor.lastClient,'TurboUI Rust focused check');assert.equal(typeof monitor.elapsedMs,'number');assert.ok(monitor.calls.some(call=>call.operation==='proposal.review'));assert.ok(monitor.calls.length<=32);
  assert.equal(JSON.parse(await fs.readFile(path.join(root,'skills/shared-rust/r1/record.json'),'utf8')).data.title,'Shared Rust');

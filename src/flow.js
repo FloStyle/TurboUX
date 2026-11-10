@@ -1,3 +1,4 @@
+import { mountGridFactory } from './grid-view.js';
 import { presetPreview, mountElementBrowser } from './element-browser.js';
 import { exportHandoff } from './handoff.js';
 import { routeCable, cablePath } from './routing.js';
@@ -471,6 +472,7 @@ export function createFlow({ editor, preview, editScreen }) {
   }
   for(const category of [...new Set(componentRegistry.map(item=>item.category))])if(![...$('palette-category').options].some(item=>item.value===category))$('palette-category').append(option(category,category));
   }
+  mountGridFactory(editor,()=>selected,()=>{if(!entered||playing)enterContents(false);});
   mountElementBrowser(editor,addBrick,message);
   drawPalette();document.addEventListener('turboui-presets',drawPalette);
   if(paletteEvidence){const evidence=node('details','palette-evidence');evidence.append(node('summary','',paletteEvidence.families.length+' SAMPLE reference families'));

@@ -1,3 +1,4 @@
+import { validateGrids } from './grid.js';
 import { validateHierarchy } from './hierarchy.js';
 export const MAX_SPEC_BYTES = 256 * 1024;
 
@@ -258,11 +259,12 @@ function reference(value, path, screenControls) {
 }
 
 function readSpec(raw) {
-  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme']);
+  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids']);
   check(raw.version === 1, 'spec.version', 'expected version 1');
   identifier(raw.id, 'spec.id');
   label(raw.title, 'spec.title');
   const presentation = validatePresentation(raw);
+  if(Array.isArray(raw.screens))validateGrids(raw);
   const screens = new Map();
   const actions = new Map();
   const settings = new Map();
@@ -272,7 +274,7 @@ function readSpec(raw) {
   list(raw.screens, 'spec.screens', 1, 60).forEach((entry, index) => {
     const at = 'screens[' + index + ']';
     record(entry, at, ['id', 'kind', 'title', 'description', 'evidence', 'initialFocus', 'back', 'pause', 'controls', 'reference',
-      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups']);
+      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups', 'grid']);
     unique(screens, entry, at);
     choice(entry.kind, at + '.kind', ['screen', 'menu', 'modal']);
     label(entry.title, at + '.title');

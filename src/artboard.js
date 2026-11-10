@@ -1,3 +1,5 @@
+import { snapGridPoint } from './grid.js';
+import { paintGrid } from './grid-view.js';
 import { layerState, groupMembers, allLayerControls } from './hierarchy.js';
 import { moveBoxes, alignBoxes, snapMove } from './geometry.js';
 import { paintPresentation } from './presentation.js';
@@ -55,8 +57,8 @@ export function createArtboard(editor, inspect, message) {
         layer.setPointerCapture(event.pointerId);
         const move=e=>{ let dx=(e.clientX-start.x)*vp.width/bounds.width,dy=(e.clientY-start.y)*vp.height/bounds.height;
           if(Math.abs(dx)+Math.abs(dy)<2&&!moved)return; moved=true;
-          if(snap&&!e.altKey){dx=Math.round(dx/step)*step;dy=Math.round(dy/step)*step;}
-          guideX.hidden=guideY.hidden=true;if(guides&&snap&&!e.altKey&&!resize){const snapped=snapMove(moving.map(c=>c.box),dx,dy,targets,vp,Math.min(24,5*vp.width/bounds.width));dx=snapped.dx;dy=snapped.dy;if(snapped.x!==undefined){guideX.hidden=false;guideX.style.left=snapped.x/vp.width*100+'%';}if(snapped.y!==undefined){guideY.hidden=false;guideY.style.top=snapped.y/vp.height*100+'%';}}
+          const preset=raw.grids?.find(p=>p.id===screen.grid?.preset),snapping=screen.grid?.snap??snap;if(snapping&&!e.altKey){if(preset){const anchor={x:box.x+(resize?box.width:0),y:box.y+(resize?box.height:0)},point=snapGridPoint(preset,vp,{x:anchor.x+dx,y:anchor.y+dy},Math.min(24,5*vp.width/bounds.width));dx=point.x-anchor.x;dy=point.y-anchor.y;}else{dx=Math.round(dx/step)*step;dy=Math.round(dy/step)*step;}}
+          guideX.hidden=guideY.hidden=true;if(guides&&snapping&&!e.altKey&&!resize){const snapped=snapMove(moving.map(c=>c.box),dx,dy,targets,vp,Math.min(24,5*vp.width/bounds.width));dx=snapped.dx;dy=snapped.dy;if(snapped.x!==undefined){guideX.hidden=false;guideX.style.left=snapped.x/vp.width*100+'%';}if(snapped.y!==undefined){guideY.hidden=false;guideY.style.top=snapped.y/vp.height*100+'%';}}
           next=resize?{...box,width:Math.max(8,Math.min(vp.width-box.x,box.width+dx)),height:Math.max(8,Math.min(vp.height-box.y,box.height+dy))}:{...box,x:Math.max(0,Math.min(vp.width-box.width,box.x+dx)),y:Math.max(0,Math.min(vp.height-box.height,box.y+dy))}; if(resize)position(layer.style,next,vp);else{nextBoxes=moveBoxes(moving.map(c=>c.box),dx,dy,vp);paint(nextBoxes);}
         };
         const clean=()=>{guideX.remove();guideY.remove();layer.removeEventListener('pointermove',move);layer.removeEventListener('pointerup',end);layer.removeEventListener('pointercancel',cancel);cancelGesture=null;};
@@ -82,14 +84,15 @@ export function createArtboard(editor, inspect, message) {
     body.ondrop=event=>{event.preventDefault();event.stopPropagation();body.classList.remove('valid-layer-drop');const rect=body.getBoundingClientRect();add(event.dataTransfer.getData('application/x-turboui-brick'),{x:(event.clientX-rect.left)/rect.width*vp.width,y:(event.clientY-rect.top)/rect.height*vp.height});};
     drawInspector(screen,raw);
   }
-  function refreshGrid(){if(!currentBody)return;const overlay=currentBody.querySelector('.author-grid');if(!overlay)return;const viewport=editor.snapshot().working.viewport??{width:1920,height:1080};const width=currentBody.getBoundingClientRect().width;const scale=width/viewport.width;if(!scale)return;const multiplier=Math.max(1,Math.ceil(12/(step*scale)));const pixels=Math.round(step*multiplier*scale);overlay.style.backgroundSize=(pixels/scale/viewport.width*100)+'% '+(pixels/scale/viewport.height*100)+'%';overlay.style.opacity=scale<.2?'0':'.28';overlay.hidden=!grid||viewMode==='reference';}
+  function refreshGrid(){if(!currentBody)return;const overlay=currentBody.querySelector('.author-grid');if(!overlay)return;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),viewport=raw.viewport??{width:1920,height:1080},scale=currentBody.getBoundingClientRect().width/viewport.width;if(!scale)return;const preset=raw.grids?.find(p=>p.id===screen?.grid?.preset);if(preset){overlay.hidden=!screen.grid.visible;paintGrid(overlay,preset,viewport,scale,screen.grid.opacity);return;}overlay.replaceChildren();overlay.style.background='';const multiplier=Math.max(1,Math.ceil(12/(step*scale))),pixels=Math.round(step*multiplier*scale);overlay.style.backgroundSize=(pixels/scale/viewport.width*100)+'% '+(pixels/scale/viewport.height*100)+'%';overlay.style.opacity=scale<.2?'0':'.28';overlay.hidden=!grid||viewMode==='reference';}
+
   function add(type, point) {
     if(!currentBody||!screenId)return;
     if(viewMode==='reference'){message('Choose Wireframe or Styled to add visible proposed layers. Reference pixels are immutable.');return;}
     const raw=editor.snapshot().working, vp=raw.viewport??{width:1920,height:1080}, screen=raw.screens.find(item=>item.id===screenId);
     const preset=componentRegistry.find(item=>item.id===type),size=preset?.size??[360,64];
     const box={x:Math.max(0,Math.min(vp.width-Math.min(size[0],vp.width),point?.x??(vp.width-Math.min(size[0],vp.width))/2)),y:Math.max(0,Math.min(vp.height-Math.min(size[1],vp.height),point?.y??(vp.height-Math.min(size[1],vp.height))/2)),width:Math.min(size[0],vp.width),height:Math.min(size[1],vp.height),order:Math.max(0,...screen.controls.map(c=>c.box?.order??0))+1};
-    if(snap){box.x=Math.max(0,Math.min(vp.width-box.width,Math.round(box.x/step)*step));box.y=Math.max(0,Math.min(vp.height-box.height,Math.round(box.y/step)*step));}
+    if(screen.grid?.snap??snap){const gridPreset=raw.grids?.find(p=>p.id===screen.grid?.preset),point=gridPreset?snapGridPoint(gridPreset,vp,box):{x:Math.round(box.x/step)*step,y:Math.round(box.y/step)*step};box.x=Math.max(0,Math.min(vp.width-box.width,point.x));box.y=Math.max(0,Math.min(vp.height-box.height,point.y));}
     try{selected=editor.addBrick(screenId,type,box,preset?.type==='tabs'||type==='tabs'||type==='icon-tabs'?undefined:insertTab);selection=new Set([selected]);const next=editor.snapshot().working;render(currentBody,next.screens.find(item=>item.id===screenId),next);}catch(error){message(error.message);}
   }
   function drawInspector(screen,raw) {
@@ -101,8 +104,8 @@ export function createArtboard(editor, inspect, message) {
     function field(label,value,onchange,type='number'){const wrap=node('label','layer-field');wrap.append(node('span','',label));const input=node('input');input.type=type;input.value=value;input.onchange=()=>{try{onchange(type==='number'?Number(input.value):input.value);}catch(error){message(error.message);input.value=value;}};wrap.append(input);panel.append(wrap);}
     field('Width',vp.width,value=>editor.change(candidate=>candidate.viewport={...vp,width:value},screenId));field('Height',vp.height,value=>editor.change(candidate=>candidate.viewport={...vp,height:value},screenId));
     const options=node('div','layer-options');
-    for(const [label,on,update] of [['Grid',grid,value=>grid=value],['Snap',snap,value=>snap=value],['Guides',guides,value=>guides=value],['Reference',reference,value=>reference=value]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);render(currentBody,screen,raw);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
-    field('Grid units',step,value=>{if(!Number.isInteger(value)||value<1||value>128)throw new Error('Grid step must be 1–128 artboard units.');step=value;render(currentBody,screen,raw);});
+    for(const [label,on,update] of [['Grid',screen.grid?.visible??grid,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid visibility',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{visible:value}}});else grid=value;}],['Snap',screen.grid?.snap??snap,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid snapping',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{snap:value}}});else snap=value;}],['Guides',guides,value=>guides=value],['Reference',reference,value=>reference=value]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);const next=editor.snapshot().working;render(currentBody,next.screens.find(s=>s.id===screen.id),next);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
+    if(!screen.grid)field('Grid units',step,value=>{if(!Number.isInteger(value)||value<1||value>128)throw new Error('Grid step must be 1–128 artboard units.');step=value;render(currentBody,screen,raw);});
     panel.append(node('small','','Reference image · immutable background'));
     const tree=node('details','layer-tree');tree.open=treeOpen;tree.append(node('summary','',screen.title));let list=node('div','layer-list');tree.append(list);
     function groupEdit(payload){try{editor.dispatch({type:'group.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Edit layer hierarchy',payload:{screen:screenId,...payload}});}catch(error){message(error.message);}}
