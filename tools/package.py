@@ -46,7 +46,7 @@ def bundle_script():
         "}",
         "})();",
     ]
-    script = read(ROOT / "assets/vendor/three-0.187.0.js") + "\n" + "\n".join(sections)
+    script = read(ROOT / "assets/vendor/three-0.187.0.js") + "\n" + read(ROOT / "assets/vendor/react-assets.js") + "\n" + "\n".join(sections)
     if "</script" in script.lower():
         raise ValueError("An executable source contains a closing script tag")
     return script

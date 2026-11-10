@@ -338,15 +338,55 @@ pub fn bindings(project: &Value) -> Result<BTreeMap<String, Vec<String>>, String
     Ok(out)
 }
 fn validate_project(project: &Value) -> Result<(), String> {
-    let fields=project.as_object().ok_or("Project object required")?;
-    if fields.keys().any(|k|!["format","version","baseline","working","editor","revision"].contains(&k.as_str())) { return Err("Unknown project field".into()); }
-    let editor=project["editor"].as_object().ok_or("Editor metadata required")?;
-    if editor.keys().any(|k|!["positions","space","selection","assets"].contains(&k.as_str())) { return Err("Unknown editor metadata".into()); }
-    if project.get("revision").is_some_and(|r|r.as_u64().is_none_or(|n|n>9007199254740991)) {return Err("Invalid project revision".into());}
-    if editor.get("space").is_some_and(|v|v!="frames-v1"){return Err("Unknown editor space".into());}
-    let positions=editor.get("positions").and_then(Value::as_object).ok_or("Positions required")?;
-    for(id,point)in positions{if !project["working"]["screens"].as_array().is_some_and(|screens|screens.iter().any(|s|s["id"]==id.as_str()))||point.as_object().is_none_or(|p|p.len()!=2)||!["x","y"].iter().all(|k|point[k].as_f64().is_some_and(|n|n.is_finite()&&n.abs()<=100000.0)){return Err("Invalid frame position".into());}}
-    crate::domain("selection",&json!({"working":project["working"],"selection":project["editor"]["selection"]}))?;
+    let fields = project.as_object().ok_or("Project object required")?;
+    if fields.keys().any(|k| {
+        ![
+            "format", "version", "baseline", "working", "editor", "revision",
+        ]
+        .contains(&k.as_str())
+    }) {
+        return Err("Unknown project field".into());
+    }
+    let editor = project["editor"]
+        .as_object()
+        .ok_or("Editor metadata required")?;
+    if editor
+        .keys()
+        .any(|k| !["positions", "space", "selection", "assets"].contains(&k.as_str()))
+    {
+        return Err("Unknown editor metadata".into());
+    }
+    if project
+        .get("revision")
+        .is_some_and(|r| r.as_u64().is_none_or(|n| n > 9007199254740991))
+    {
+        return Err("Invalid project revision".into());
+    }
+    if editor.get("space").is_some_and(|v| v != "frames-v1") {
+        return Err("Unknown editor space".into());
+    }
+    let positions = editor
+        .get("positions")
+        .and_then(Value::as_object)
+        .ok_or("Positions required")?;
+    for (id, point) in positions {
+        if !project["working"]["screens"]
+            .as_array()
+            .is_some_and(|screens| screens.iter().any(|s| s["id"] == id.as_str()))
+            || point.as_object().is_none_or(|p| p.len() != 2)
+            || !["x", "y"].iter().all(|k| {
+                point[k]
+                    .as_f64()
+                    .is_some_and(|n| n.is_finite() && n.abs() <= 100000.0)
+            })
+        {
+            return Err("Invalid frame position".into());
+        }
+    }
+    crate::domain(
+        "selection",
+        &json!({"working":project["working"],"selection":project["editor"]["selection"]}),
+    )?;
 
     if serde_json::to_vec(project).unwrap().len() > 1024 * 1024 {
         return Err("Project exceeds 1 MiB".into());

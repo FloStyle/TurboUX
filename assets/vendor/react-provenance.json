@@ -1,0 +1,8 @@
+{
+  "react": "19.3.1",
+  "react-dom": "19.3.1",
+  "license": "MIT",
+  "source": "https://github.com/facebook/react",
+  "entry": "typed/asset-panel.tsx",
+  "build": "tools/package-react.mjs; esbuild0.28.2; production local IIFE; no CDN"
+}

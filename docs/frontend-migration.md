@@ -1,0 +1,11 @@
+# Incremental frontend migration
+
+Implemented first slice: `typed/contracts.ts`, `typed/assets.ts` and `typed/commands.ts` are TypeScript sources for asset bindings and the shared command boundary. `tools/package-typed.mjs` emits the existing `src/assets.js` and `src/commands.js` module locations, consumed by both HTML and Rust QuickJS packaging. Do not edit those generated JS files. `npm run typecheck` checks migrated files; runtime `parseSpec`, revision checks and asset validation remain required. Legacy screen/payload adapters still contain explicit `any` escape points; the entire model is not statically typed yet.
+
+`typed/asset-panel.tsx` is the first React panel: shared library paging/search, selected image preview, license/integrity details, local binary import and applying an image/font to selected authored controls. Its root owns only `#react-asset-library-root`; no manual DOM code touches its descendants. The existing Library menu dispatches an opening event. Project tabs and the Input menu are also React-owned regions. Existing project switch/dirty-close and device-change callbacks remain the bridges; manual DOM no longer replaces their descendants. The renderer, canvas drag loops and remaining shell regions remain outside React; no global state rerender is introduced. Preview blobs load only for the selected asset and object URLs are released. GLB entries explicitly show storage-only status.
+
+Build order: `npm run typecheck`, `npm run emit:typed`, `npm run bundle:react`, `python tools/package-domain.py`, then root/private `tools/package.py`. React19.3.1 is bundled locally with MIT license files. TypeScript7.0.2 and esbuild0.28.2 are build-time only; portable Rust delivery requires no Node.
+
+Next stages: strengthen discriminated payload adapters and raw model types, migrate remaining shell/menu regions one owner at a time, then remaining panels. Full shell migration is not claimed. Browser acceptance of the new React panel remains pending because isolated IAB creation returned unavailable; native fallback is authorized but must avoid disrupting the user. Figma live tests remain deferred.
+
+Official references: https://react.dev/reference/react-dom/client/createRoot and https://www.typescriptlang.org/docs/handbook/migrating-from-javascript.html .
