@@ -13,17 +13,17 @@ export function mountShell() {
  const screens=node('button','','Screens');screens.type='button';screens.onclick=()=>{$('canvas-palette').hidden=true;workspace.classList.remove('left-collapsed');};
  const skills=node('button','','Library');skills.type='button';skills.onclick=()=>document.dispatchEvent(new Event('turboui-assets'));
  const references=node('button','','References');references.type='button';references.onclick=()=>document.querySelector('[data-workspace="guide"]').click();
- rail.append(toggle,screens,$('canvas-components'),skills,$('canvas-inputs'));
+ const components=$('canvas-components');rail.append(toggle,screens,components,skills,$('canvas-inputs'));
  const mcp=node('button','','MCP');mcp.id='mcp-rail';mcp.type='button';mcp.onclick=()=>document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'mcp'}));rail.append(mcp);
- document.addEventListener('turboui-panel',event=>{workspace.classList.remove('left-collapsed');const grid=$('grid-panel');if(grid)grid.hidden=event.detail!=='grid';const panel=$('mcp-panel');if(panel)panel.hidden=event.detail!=='mcp';if(event.detail==='elements')$('canvas-palette').hidden=false;if(['mcp','grid'].includes(event.detail))$('canvas-palette').hidden=true;});
+ document.addEventListener('turboui-panel',event=>{workspace.classList.remove('left-collapsed');const showcase=$('showcase-panel');if(showcase)showcase.hidden=event.detail!=='showcase';const grid=$('grid-panel');if(grid)grid.hidden=event.detail!=='grid';const panel=$('mcp-panel');if(panel)panel.hidden=event.detail!=='mcp';if(event.detail==='elements')$('canvas-palette').hidden=false;if(['mcp','grid','showcase'].includes(event.detail))$('canvas-palette').hidden=true;});
  screens.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'screens'})));
- $('canvas-components').addEventListener('click',()=>document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'elements'})));
+ components.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'elements'})));
  const popovers='.export-menu,.project-menu,.canvas-link-options,.app-menu';document.addEventListener('pointerdown',event=>{for(const pop of document.querySelectorAll(popovers))if(pop.open&&!pop.contains(event.target))pop.open=false;});document.addEventListener('click',event=>{if(event.target.closest('button'))for(const pop of document.querySelectorAll(popovers))if(pop.contains(event.target))pop.open=false;});document.addEventListener('keydown',event=>{if(event.key==='Escape'){let closed=false;for(const pop of document.querySelectorAll(popovers))if(pop.open){pop.open=false;pop.querySelector('summary')?.focus();closed=true;}if(closed){event.preventDefault();event.stopImmediatePropagation();}}},{capture:true});
  const screenPicker=$('screen-picker');screenPicker.open=true;left.append(screenPicker,$('canvas-palette'));const mcpPanel=node('section');mcpPanel.id='mcp-panel';mcpPanel.hidden=true;mcpPanel.append(node('h2','','MCP connection'),node('p','','Start TurboUI.exe or its web service to connect agents and save shared projects.'));left.append(mcpPanel);
  right.append($('layer-panel'),$('canvas-properties-host'),$('canvas-input-host'));
  workspace.prepend(rail,left);workspace.append(right);
  const add=$('flow-add-screen');left.prepend(add);
- $('canvas-components').addEventListener('click',()=>workspace.classList.remove('left-collapsed'));
+ components.addEventListener('click',()=>workspace.classList.remove('left-collapsed'));
  // Input selection belongs with the input diagrams, not global project chrome.
  $('inspector-pane').prepend($('device-select'));
  document.querySelector('label[for="device-select"]').hidden=true;

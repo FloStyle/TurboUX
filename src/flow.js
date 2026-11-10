@@ -1,3 +1,5 @@
+import { showcasePoster } from './showcase-render.js';
+import { mountShowcaseFactory } from './showcase-ui.js';
 import { mountGridFactory } from './grid-view.js';
 import { presetPreview, mountElementBrowser } from './element-browser.js';
 import { exportHandoff } from './handoff.js';
@@ -230,8 +232,9 @@ export function createFlow({ editor, preview, editScreen }) {
       if (!items.length) paper.append(node('p', 'thumbnail-empty', 'Proposed menu · enter to add components'));
       body.append(paper);
     }
-    return body;
+    const poster=screen.backdropScene&&showcasePoster(rawSceneId(screen));if(poster){const image=node('img','frame-capture');image.src=poster;image.alt='Last authored 3D preview';body.replaceChildren(image);}return body;
   }
+  function rawSceneId(screen){return screen.backdropScene;}
   function connectPort(port, destination) {
     editor.change(raw => {
       const screen = raw.screens.find(item => item.id === port.source);
@@ -473,6 +476,7 @@ export function createFlow({ editor, preview, editScreen }) {
   for(const category of [...new Set(componentRegistry.map(item=>item.category))])if(![...$('palette-category').options].some(item=>item.value===category))$('palette-category').append(option(category,category));
   }
   mountGridFactory(editor,()=>selected,()=>{if(!entered||playing)enterContents(false);});
+ mountShowcaseFactory(editor,()=>({screen:selected,controls:artboard.selection()}),()=>{if(selected&&(!entered||playing))enterContents(false);});
   mountElementBrowser(editor,addBrick,message);
   drawPalette();document.addEventListener('turboui-presets',drawPalette);
   if(paletteEvidence){const evidence=node('details','palette-evidence');evidence.append(node('summary','',paletteEvidence.families.length+' SAMPLE reference families'));
@@ -501,7 +505,8 @@ export function createFlow({ editor, preview, editScreen }) {
   });
   document.addEventListener('keydown', event => {
     if ($('flow-workspace').hidden || document.querySelector('dialog[open]')) return;
-    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"],.app-menu,.project-menu,.export-menu');
+    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"],.app-menu,.project-menu,.export-menu,.showcase-surface');
+    if (event.target.closest?.('.showcase-surface')) return;
     if (event.key === 'Escape') {
       if (artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
       if (!$('bundle-panel').hidden) { $('bundle-panel').hidden = true; event.preventDefault(); event.stopImmediatePropagation(); return; }

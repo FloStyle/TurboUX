@@ -1,3 +1,4 @@
+import { mountShowcase } from './showcase-render.js';
 import { snapGridPoint } from './grid.js';
 import { paintGrid } from './grid-view.js';
 import { layerState, groupMembers, allLayerControls } from './hierarchy.js';
@@ -30,12 +31,13 @@ export function createArtboard(editor, inspect, message) {
     screenId = screen.id; currentBody = body; body.replaceChildren(); body.classList.add('author-artboard');
     const vp = raw.viewport ?? { width:1920,height:1080,safeArea:.06 };
     if (reference && screen.reference && viewMode !== 'wireframe') { const image = node('img','author-reference'); image.src = referenceAsset(screen.reference.image) ?? ''; image.alt = screen.reference.alt; image.draggable = false; body.append(image); }
+    if(screen.backdropScene&&viewMode!=='reference'){const back=node('div','showcase-backdrop');body.append(back);mountShowcase(back,raw.scenes3d?.find(s=>s.id===screen.backdropScene));}
     const overlay = node('div','author-grid'); overlay.hidden = !grid; body.append(overlay); refreshGrid();
     screen.controls.flatMap(c=>c.type==='tabs'?[c,...(c.tabs.find(t=>t.id===(activeTabs.get(c.id)??c.initial))?.controls??[])]:[c]).filter(control => viewMode !== 'reference' && (!screen.reference || control.box)).forEach((control,index) => {
       const originalBox=control.box??defaults(index),inherited=layerState(screen,control);const box={...originalBox,locked:inherited.locked};if(inherited.hidden)return;
       const layer = node('div','author-layer' + (selection.has(control.id) ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
-      position(layer.style,box,vp); paintPresentation(layer,control); if(viewMode==='styled')paintMaterial(layer,{...control,box});
+      position(layer.style,box,vp); paintPresentation(layer,control);if(control.type==='scene'&&control.sceneId){layer.textContent='';mountShowcase(layer,raw.scenes3d?.find(s=>s.id===control.sceneId));} if(viewMode==='styled')paintMaterial(layer,{...control,box});
       if(control.type==='dropdown'){const value=node('span','dropdown-preview',control.options[raw.settings.find(s=>s.id===control.setting)?.initial??0]+' ▾');layer.append(value);}
       if(control.type==='tabs'){layer.replaceChildren();layer.classList.add('author-tabs');for(const tab of control.tabs){const button=node('button','',tab.label);button.type='button';button.setAttribute('aria-pressed',String(tab.id===(activeTabs.get(control.id)??control.initial)));if(tab.icon)button.prepend(tabIcon(tab.icon));button.onpointerdown=e=>e.stopPropagation();button.onclick=e=>{e.stopPropagation();activeTabs.set(control.id,tab.id);insertTab=tab.id;selected=control.id;selection=new Set([control.id]);render(body,screen,raw);};layer.append(button);}}
 

@@ -48,7 +48,7 @@ export function connectInput({ send, setDevice, setPad, inPlay, canPause, sample
   }, { capture: true, passive: true });
   document.addEventListener('keydown', event => {
     if (document.querySelector('dialog[open]') || event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (!inPlay(event.target)) return;
+    if (!inPlay(event.target)||event.target.closest('.showcase-surface')) return;
     setDevice('Keyboard');
     if(event.target.closest('select[data-control]'))return;
     const capturedIntent = sampleProfile?.() ? sampleKeys.get(event.key) ?? sampleKeys.get(event.key.toLowerCase()) : undefined;
@@ -93,7 +93,7 @@ export function connectInput({ send, setDevice, setPad, inPlay, canPause, sample
       return;
     }
 
-    const baseline = index !== pad.index || !inPlay(document.activeElement) || !document.hasFocus();
+    const baseline = index !== pad.index || (!inPlay(document.activeElement)||document.activeElement?.closest('.showcase-surface')) || !document.hasFocus();
     index = pad.index;
     const pressed = padIntents(pad);
     const next = new Map();

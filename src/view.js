@@ -1,3 +1,4 @@
+import { mountShowcase } from './showcase-render.js';
 import { layerState } from './hierarchy.js';
 import { passiveTypes, paintPresentation } from './presentation.js';
 import { bindMotion } from './motion.js';
@@ -33,7 +34,7 @@ function copy(control, format) {
 }
 
 function brick(control, spec, format) {
-  if(passiveTypes.includes(control.type)){const element=node('div','control passive-element',format(control.label));paintPresentation(element,control);bindMotion(element,control);return element;}
+  if(passiveTypes.includes(control.type)){const element=node('div','control passive-element',format(control.label));paintPresentation(element,control);if(control.type==='scene'&&control.sceneId){element.textContent='';mountShowcase(element,spec.scenes3d?.find(s=>s.id===control.sceneId));}bindMotion(element,control);return element;}
   if(control.type==='dropdown'){const row=node('label','control setting dropdown'),select=node('select');select.dataset.control=control.id;select.setAttribute('aria-labelledby','label-'+control.id);control.options.forEach((label,index)=>{const option=node('option','',format(label));option.value=String(index);select.append(option);});row.append(copy(control,format),select);paintPresentation(row,control);bindMotion(row,control);return row;}
   if (control.type === 'slider') {
     const row = node('label', 'control setting slider');
@@ -228,6 +229,7 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   if (screen.reference && !scenario && screen.kind !== 'modal') {
     surface.append(referenceView(screen.reference, onReference));
   }
+  if(screen.backdropScene){const back=node('div','showcase-backdrop');surface.append(back);mountShowcase(back,spec.scenes3d?.find(s=>s.id===screen.backdropScene));}
   return surface;
 }
 

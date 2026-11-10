@@ -20,3 +20,5 @@ One 38px command row: brand, Project/Edit/View/Tools, Canvas/Edit/Play, Save/Exp
 
 ## Fonts and icon library
 Bundled Noto Sans for editor chrome only. Small official outlined SVG shell subset with text labels; no icon font dependency. Project menu sits beside the brand, project tabs occupy the left of the command row, and Input is a styled popup on the right. Library groups skills/fonts/icons; fonts and icons are explicitly downloaded and saved in browser storage, with an offline transfer file. Source/license provenance stays with the data.
+
+3D showcase: contextual left factory, explicit Apply then project Save, one opt-in live renderer, in-memory posters on macro frames. Rig cm/degrees and crop debug are separate from immutable reference imagery. Browser startup repaired by retaining detached rail controls; narrow inspector options wrap in two columns.

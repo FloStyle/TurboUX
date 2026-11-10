@@ -17,7 +17,7 @@ export const componentRegistry = [
   {id:'container',name:'Panel',category:'Containers',type:'container',size:[600,400]},
   {id:'list',name:'Scrollable sample list',category:'Collections',type:'list',size:[400,320]},
   {id:'prompt',name:'Input prompt',category:'Navigation',type:'prompt',size:[320,48]},
-  {id:'scene',name:'3D placeholder',category:'Media',type:'scene',size:[480,320]},
+  {id:'scene',name:'3D scene · assign in 3D',category:'Media',type:'scene',size:[480,320]},
 ];
 
 const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};

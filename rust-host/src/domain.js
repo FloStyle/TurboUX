@@ -75,7 +75,32 @@ function fontURLs(css){const urls=[...css.matchAll(/url\((https:\/\/fonts\.gstat
 function validVector(paths){return Array.isArray(paths)&&paths.length>0&&paths.length<=40&&paths.every(p=>typeof p==='string'&&p.length<=24000&&/^[MmZzLlHhVvCcSsQqTtAa0-9.,+eE\s-]+$/.test(p));}
 async function downloadData(url,max=3000000){const response=await fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});if(!response.ok)throw new Error('Download failed ('+response.status+'). Check the name and connection.');const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>max)throw new Error('Asset exceeds download limit.');return bytes;}
 ;return {googleFamily,googleIcon,fontURLs,validVector,downloadData};})();
-modules["spec"]=(()=>{const { validVector }=modules["google-assets"];
+modules["showcase"]=(()=>{const rad=Math.PI/180,deg=180/Math.PI;
+const rigModes=['2DAxisClampedOrbit','2DAxisFreeOrbit','1DAxisRotate','HeroShot'];
+function spherical(offset){const distance=Math.hypot(...offset);return {yaw:Math.atan2(offset[1],offset[0])*deg,pitch:Math.atan2(offset[2],Math.hypot(offset[0],offset[1]))*deg,distance};}
+function offsetOf(state){const p=state.pitch*rad,y=state.yaw*rad,d=state.distance;return [d*Math.cos(p)*Math.cos(y),d*Math.cos(p)*Math.sin(y),d*Math.sin(p)];}
+function unrealVector(v){return [v[1],v[2],-v[0]];}
+function cropValues(crop,lens,aspect=16/9){const scale=!crop.enabled?1:crop.auto?Math.max(1,1/(1-2*Math.min(Math.max(Math.abs(crop.x),Math.abs(crop.y)),.45))):crop.scale,vfov=2*Math.atan(lens.sensorHeight/(2*lens.focal))*deg;return {scale,vfov,hfov:2*Math.atan(lens.sensorHeight*aspect/(2*lens.focal))*deg,effectiveFov:2*Math.atan(Math.tan(vfov*rad/2)/scale)*deg,pivot:[.5-scale*(crop.enabled?crop.x:0),.5-scale*(crop.enabled?crop.y:0)]};}
+function showcaseTemplate(id='showcase-1'){return {version:1,id,name:'Showcase',nodes:[{id:'subject',name:'Car-sized box',type:'box',position:[0,0,70],size:[450,200,140],color:'#777b80',visible:true},{id:'ground',name:'Ground',type:'ground',position:[0,0,0],size:[6000,6000,1],color:'#343638',visible:true},{id:'dome',name:'Dome background',type:'dome',position:[0,0,0],size:[10000,10000,10000],color:'#45494e',visible:true},{id:'key',name:'Key light',type:'light',position:[-300,500,900],size:[1,1,1],color:'#ffffff',intensity:3,visible:true}],rig:{mode:'2DAxisClampedOrbit',preset:'default',invertX:1,invertY:1,autoRotate:false},lens:{focal:24,sensorHeight:13.5,aperture:5.6,renderScale:1,vignette:.4},crop:{enabled:true,x:-.095,y:-.087,auto:true,scale:1.235,radius:0},presets:[{id:'default',name:'Default',offset:[-1000,1000,300],pivot:[0,0,70],lookAt:[0,0,0],lookAtEnabled:false,duration:.6},{id:'far-rear',name:'FarRear',offset:[1000,1000,300],pivot:[0,0,70],lookAt:[0,0,0],lookAtEnabled:false,duration:.6}]};}
+function obj(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!keys.includes(k)))throw new Error('Unsupported showcase fields.');}
+function num(n,min,max){if(!Number.isFinite(n)||n<min||n>max)throw new Error('Showcase numeric value outside '+min+'..'+max);}
+function vector(v,min=-100000,max=100000){if(!Array.isArray(v)||v.length!==3)throw new Error('Expected three scene coordinates.');v.forEach(n=>num(n,min,max));}
+function identity(v){if(typeof v.id!=='string'||! /^[a-z][a-z0-9._-]{0,79}$/.test(v.id)||typeof v.name!=='string'||!v.name.trim()||v.name.length>100)throw new Error('Scene item requires stable ID and name.');}
+function validateShowcase(scene){obj(scene,['version','id','name','nodes','rig','lens','crop','presets']);identity(scene);if(scene.version!==1)throw new Error('Unsupported scene version.');if(!Array.isArray(scene.nodes)||scene.nodes.length>32||!Array.isArray(scene.presets)||!scene.presets.length||scene.presets.length>20)throw new Error('Scene item limit.');const ids=new Set();for(const n of scene.nodes){obj(n,['id','name','type','position','size','color','visible','intensity','parent']);identity(n);if(ids.has(n.id))throw new Error('Duplicate scene node.');ids.add(n.id);if(!['box','ground','dome','light'].includes(n.type)||typeof n.visible!=='boolean'||!/^#[a-f0-9]{6}$/i.test(n.color))throw new Error('Unsupported scene node.');if(n.parent!==undefined&&(typeof n.parent!=='string'||! /^[a-z][a-z0-9._-]{0,79}$/.test(n.parent)))throw new Error('Invalid node parent.');vector(n.position);vector(n.size,.1,20000);if(n.intensity!==undefined)num(n.intensity,0,20);}for(const n of scene.nodes){const seen=new Set([n.id]);let parent=n.parent;while(parent){if(!ids.has(parent)||seen.has(parent))throw new Error('Invalid scene hierarchy.');seen.add(parent);parent=scene.nodes.find(x=>x.id===parent).parent;}}
+ const presets=new Set();for(const p of scene.presets){obj(p,['id','name','offset','pivot','lookAt','lookAtEnabled','duration']);identity(p);if(presets.has(p.id))throw new Error('Duplicate preset.');presets.add(p.id);vector(p.offset);vector(p.pivot);vector(p.lookAt);num(Math.hypot(...p.offset),200,2000);if(p.duration!==undefined)num(p.duration,0,10);if(typeof p.lookAtEnabled!=='boolean')throw new Error('Invalid look-at switch.');}obj(scene.rig,['mode','preset','invertX','invertY','autoRotate']);if(!rigModes.includes(scene.rig.mode)||!presets.has(scene.rig.preset)||![1,-1].includes(scene.rig.invertX)||![1,-1].includes(scene.rig.invertY)||typeof scene.rig.autoRotate!=='boolean')throw new Error('Invalid camera rig.');obj(scene.lens,['focal','sensorHeight','aperture','renderScale','vignette']);num(scene.lens.focal,24,70);num(scene.lens.sensorHeight,13.5,13.5);num(scene.lens.aperture,1,32);num(scene.lens.renderScale,.25,2);num(scene.lens.vignette,0,1);obj(scene.crop,['enabled','x','y','auto','scale','radius']);if(typeof scene.crop.enabled!=='boolean'||typeof scene.crop.auto!=='boolean')throw new Error('Invalid crop switches.');num(scene.crop.x,-.45,.45);num(scene.crop.y,-.45,.45);num(scene.crop.scale,1,10);num(scene.crop.radius,0,.5);return scene;}
+function validateShowcases(raw){const scenes=raw.scenes3d??[];if(!Array.isArray(scenes)||scenes.length>20)throw new Error('Maximum20 scenes.');const ids=new Set();for(const scene of scenes){validateShowcase(scene);if(ids.has(scene.id))throw new Error('Duplicate scene.');ids.add(scene.id);}for(const screen of raw.screens){if(screen.backdropScene!==undefined&&!ids.has(screen.backdropScene))throw new Error('Unknown backdrop scene.');for(const c of screen.controls.flatMap(c=>c.type==='tabs'?c.tabs.flatMap(t=>t.controls):[c]))if(c.sceneId!==undefined&&(!ids.has(c.sceneId)||c.type!=='scene'))throw new Error('Unknown scene element.');}}
+function editShowcase(raw,p){raw.scenes3d??=[];if(p.operation==='upsert'){const value=JSON.parse(JSON.stringify(validateShowcase(p.scene))),index=raw.scenes3d.findIndex(s=>s.id===value.id);if(index<0)raw.scenes3d.push(value);else raw.scenes3d[index]=value;}
+ else if(p.operation==='assign'){const screen=raw.screens.find(s=>s.id===p.screen);if(!screen)throw new Error('Unknown screen.');if(p.control){const c=screen.controls.flatMap(c=>c.type==='tabs'?c.tabs.flatMap(t=>t.controls):[c]).find(c=>c.id===p.control);if(!c||c.type!=='scene')throw new Error('Select a 3D scene element.');if(p.scene===null)delete c.sceneId;else c.sceneId=p.scene;}else if(p.scene===null)delete screen.backdropScene;else screen.backdropScene=p.scene;}
+ else if(p.operation==='remove'){if(raw.screens.some(s=>s.backdropScene===p.id||s.controls.flatMap(c=>c.type==='tabs'?c.tabs.flatMap(t=>t.controls):[c]).some(c=>c.sceneId===p.id)))throw new Error('Detach scene instances before deleting.');if(!raw.scenes3d.some(s=>s.id===p.id))throw new Error('Unknown scene.');raw.scenes3d=raw.scenes3d.filter(s=>s.id!==p.id);}else throw new Error('Unknown scene command.');validateShowcases(raw);}
+function rigState(scene){const p=scene.presets.find(p=>p.id===scene.rig.preset);return {...spherical(p.offset),pivot:[...p.pivot],lookAt:p.lookAtEnabled?[...p.lookAt]:[0,0,0],pending:[0,0,0],transition:null,hasUserDirected:false,direction:1,delay:1.5};}
+function transitionRig(state,preset,reduced=false){const target={...spherical(preset.offset),pivot:[...preset.pivot],lookAt:preset.lookAtEnabled?[...preset.lookAt]:[0,0,0]};state.pending=[0,0,0];if((preset.duration??1)<=0||reduced){Object.assign(state,target,{transition:null,delay:1.5});return;}const yawDelta=((target.yaw-state.yaw+540)%360)-180;target.yaw=state.yaw+(yawDelta===-180?180:yawDelta);state.transition={from:{yaw:state.yaw,pitch:state.pitch,distance:state.distance,pivot:[...state.pivot],lookAt:[...state.lookAt]},target,alpha:0,duration:preset.duration??1};}
+function stepRig(state,scene,dt,input={},reduced=false){dt=Math.max(0,Math.min(dt,.1));if(state.transition){const t=state.transition;t.alpha=Math.min(1,t.alpha+dt/t.duration);const a=Math.sin(t.alpha*Math.PI/2);for(const key of ['yaw','pitch','distance'])state[key]=t.from[key]+(t.target[key]-t.from[key])*a;for(const key of ['pivot','lookAt'])state[key]=t.from[key].map((n,i)=>n+(t.target[key][i]-n)*a);if(t.alpha===1){Object.assign(state,t.target);state.transition=null;state.delay=1.5;}return state;}
+ const active=(input.x||input.y||input.zoom||input.mouseX||input.mouseY||input.wheel);if(active){state.hasUserDirected=true;if(input.x||input.mouseX)state.direction=Math.sign(input.x||input.mouseX);}
+ if(scene.rig.mode!=='HeroShot'){state.pending[0]+=input.mouseX??0;state.pending[1]+=input.mouseY??0;state.pending[2]+=input.wheel??0;const mouse=state.pending.map((n,i)=>n*(1-Math.exp(-(i===2?8:12)*dt)));state.pending=state.pending.map((n,i)=>Math.abs(n-mouse[i])<.01?0:n-mouse[i]);state.yaw+=((input.x??0)*120*dt+mouse[0]*.36)*scene.rig.invertX;if(scene.rig.mode!=='1DAxisRotate')state.pitch+=((input.y??0)*80*dt+mouse[1]*.24)*scene.rig.invertY;if(scene.rig.mode==='2DAxisClampedOrbit')state.pitch=Math.max(-80,Math.min(80,state.pitch));const factor=Math.max(.1,Math.min(10,1-((input.zoom??0)*dt+mouse[2]*.15)*.2));state.distance=Math.max(200,Math.min(2000,state.distance*factor));}
+ state.delay=Math.max(0,state.delay-dt);if(scene.rig.autoRotate&&!reduced&&!state.hasUserDirected&&!state.delay&&scene.rig.mode!=='HeroShot')state.yaw+=state.direction*30*dt;return state;}
+;return {rigModes,spherical,offsetOf,unrealVector,cropValues,showcaseTemplate,validateShowcase,validateShowcases,editShowcase,rigState,transitionRig,stepRig};})();
+modules["spec"]=(()=>{const { validateShowcases }=modules["showcase"];
+const { validVector }=modules["google-assets"];
 const { validateGrids }=modules["grid"];
 const { validateHierarchy }=modules["hierarchy"];
 const MAX_SPEC_BYTES = 256 * 1024;
@@ -242,7 +267,7 @@ function controls(entries, path, context, nested = false) {
   const { actions, settings, allControls, screenControls } = context;
   list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
     const at = path + '[' + index + ']';
-    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset', 'parent'];
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset', 'parent', 'sceneId'];
     const kind = entry?.type;
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
@@ -337,12 +362,12 @@ function reference(value, path, screenControls) {
 }
 
 function readSpec(raw) {
-  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids']);
+  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids', 'scenes3d']);
   check(raw.version === 1, 'spec.version', 'expected version 1');
   identifier(raw.id, 'spec.id');
   label(raw.title, 'spec.title');
   const presentation = validatePresentation(raw);
-  if(Array.isArray(raw.screens))validateGrids(raw);
+  if(Array.isArray(raw.screens)){validateGrids(raw);validateShowcases(raw);}
   const screens = new Map();
   const actions = new Map();
   const settings = new Map();
@@ -352,7 +377,7 @@ function readSpec(raw) {
   list(raw.screens, 'spec.screens', 1, 60).forEach((entry, index) => {
     const at = 'screens[' + index + ']';
     record(entry, at, ['id', 'kind', 'title', 'description', 'evidence', 'initialFocus', 'back', 'pause', 'controls', 'reference',
-      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups', 'grid']);
+      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups', 'grid', 'backdropScene']);
     unique(screens, entry, at);
     choice(entry.kind, at + '.kind', ['screen', 'menu', 'modal']);
     label(entry.title, at + '.title');
@@ -421,7 +446,7 @@ function readSpec(raw) {
       reference(screen.reference, at + '.reference', screenControls);
     }
   }
-  return { title: raw.title, start: raw.start, screens, actions, settings, ...presentation };
+  return { scenes3d:raw.scenes3d??[], title: raw.title, start: raw.start, screens, actions, settings, ...presentation };
 }
 
 function parseSpec(text) {
@@ -527,7 +552,7 @@ const componentRegistry = [
   {id:'container',name:'Panel',category:'Containers',type:'container',size:[600,400]},
   {id:'list',name:'Scrollable sample list',category:'Collections',type:'list',size:[400,320]},
   {id:'prompt',name:'Input prompt',category:'Navigation',type:'prompt',size:[320,48]},
-  {id:'scene',name:'3D placeholder',category:'Media',type:'scene',size:[480,320]},
+  {id:'scene',name:'3D scene · assign in 3D',category:'Media',type:'scene',size:[480,320]},
 ];
 
 const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
@@ -647,7 +672,8 @@ function validateBuilderRequest(working,input){
  return {projectId:working.id,screen:selected.screen,expectedRevision:input.expectedRevision,description:input.description,referenceScreens:[...references],componentIds:selected.controls};
 }
 ;return {validateSelection,validateBuilderRequest};})();
-modules["commands"]=(()=>{const { editGrid }=modules["grid"];
+modules["commands"]=(()=>{const { editShowcase }=modules["showcase"];
+const { editGrid }=modules["grid"];
 const { validateSelection }=modules["context"];
 const { allLayerControls }=modules["hierarchy"];
 const { editGroup }=modules["hierarchy"];
@@ -665,7 +691,8 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if(command.type==='grid.edit'){editGrid(working,payload);
+  if(command.type==='scene.edit'){editShowcase(working,payload);
+  } else if(command.type==='grid.edit'){editGrid(working,payload);
   } else if(command.type==='selection.set'){editor.selection=validateSelection(working,payload);
   } else if(command.type==='group.edit'){editGroup(working,payload);
   } else if (command.type === 'elements.append') {

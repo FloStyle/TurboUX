@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
-MODULES = ("hierarchy", "grid", "google-assets", "spec", "model", "input", "package-data", "material", "motion", "presentation", "view", "guide", "preset", "registry", "layout", "context", "commands", "editor", "devices", "geometry", "grid-view", "artboard", "interchange", "scene-review", "handoff", "routing", "element-browser", "flow", "builder", "service-ui", "asset-library", "shell-icons", "shell", "main")
+MODULES = ("hierarchy", "grid", "google-assets", "showcase", "spec", "model", "input", "package-data", "material", "motion", "showcase-render", "presentation", "view", "guide", "preset", "registry", "layout", "context", "commands", "editor", "devices", "geometry", "grid-view", "artboard", "interchange", "scene-review", "handoff", "routing", "element-browser", "showcase-ui", "flow", "builder", "service-ui", "asset-library", "shell-icons", "shell", "main")
 IMPORT = re.compile(r"^import \{([^}]+)\} from '\./([a-z-]+)\.js';[ \t]*$", re.M)
 EXPORT = re.compile(r"^export (?:async )?(?:function|const) ([A-Za-z_]\w*)", re.M)
 
@@ -42,10 +42,11 @@ def bundle_script():
         "} catch (error) {",
         "  document.getElementById('status').textContent = 'TurboUI could not start. ' + error.message;",
         "  document.getElementById('status').dataset.state = 'error';",
+        "  console.error(error); const failure=document.createElement('pre'); failure.className='startup-failure'; failure.textContent='TurboUI could not start. '+error.message; document.body.append(failure);",
         "}",
         "})();",
     ]
-    script = "\n".join(sections)
+    script = read(ROOT / "assets/vendor/three-0.187.0.js") + "\n" + "\n".join(sections)
     if "</script" in script.lower():
         raise ValueError("An executable source contains a closing script tag")
     return script

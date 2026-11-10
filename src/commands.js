@@ -1,3 +1,4 @@
+import { editShowcase } from './showcase.js';
 import { editGrid } from './grid.js';
 import { validateSelection } from './context.js';
 import { allLayerControls } from './hierarchy.js';
@@ -16,7 +17,8 @@ export function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if(command.type==='grid.edit'){editGrid(working,payload);
+  if(command.type==='scene.edit'){editShowcase(working,payload);
+  } else if(command.type==='grid.edit'){editGrid(working,payload);
   } else if(command.type==='selection.set'){editor.selection=validateSelection(working,payload);
   } else if(command.type==='group.edit'){editGroup(working,payload);
   } else if (command.type === 'elements.append') {

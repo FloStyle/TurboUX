@@ -1,3 +1,4 @@
+import { validateShowcases } from './showcase.js';
 import { validVector } from './google-assets.js';
 import { validateGrids } from './grid.js';
 import { validateHierarchy } from './hierarchy.js';
@@ -165,7 +166,7 @@ function controls(entries, path, context, nested = false) {
   const { actions, settings, allControls, screenControls } = context;
   list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
     const at = path + '[' + index + ']';
-    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset', 'parent'];
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset', 'parent', 'sceneId'];
     const kind = entry?.type;
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
@@ -260,12 +261,12 @@ function reference(value, path, screenControls) {
 }
 
 function readSpec(raw) {
-  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids']);
+  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids', 'scenes3d']);
   check(raw.version === 1, 'spec.version', 'expected version 1');
   identifier(raw.id, 'spec.id');
   label(raw.title, 'spec.title');
   const presentation = validatePresentation(raw);
-  if(Array.isArray(raw.screens))validateGrids(raw);
+  if(Array.isArray(raw.screens)){validateGrids(raw);validateShowcases(raw);}
   const screens = new Map();
   const actions = new Map();
   const settings = new Map();
@@ -275,7 +276,7 @@ function readSpec(raw) {
   list(raw.screens, 'spec.screens', 1, 60).forEach((entry, index) => {
     const at = 'screens[' + index + ']';
     record(entry, at, ['id', 'kind', 'title', 'description', 'evidence', 'initialFocus', 'back', 'pause', 'controls', 'reference',
-      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups', 'grid']);
+      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups', 'grid', 'backdropScene']);
     unique(screens, entry, at);
     choice(entry.kind, at + '.kind', ['screen', 'menu', 'modal']);
     label(entry.title, at + '.title');
@@ -344,7 +345,7 @@ function readSpec(raw) {
       reference(screen.reference, at + '.reference', screenControls);
     }
   }
-  return { title: raw.title, start: raw.start, screens, actions, settings, ...presentation };
+  return { scenes3d:raw.scenes3d??[], title: raw.title, start: raw.start, screens, actions, settings, ...presentation };
 }
 
 export function parseSpec(text) {
