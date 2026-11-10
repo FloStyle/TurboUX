@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-pJHTAEHyPztfpUipY092P7ORZ3gM2kiK0RQYcvhtAJQ='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-UeH53ra6G0lhrZ6ylsowWYtY1HE3j/Y7JJqq89fXKEA='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1259,7 +1259,24 @@ button:disabled{opacity:.38;cursor:not-allowed!important}.workbar,.workbar .quic
 
 .palette-reference-hint{padding:8px 0;display:grid;gap:6px}.palette-reference-hint[hidden]{display:none}.palette-reference-hint small{font-size:11px;line-height:1.4}.input-mappings{margin-bottom:18px}.input-mappings label{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:8px;padding:5px 0;font-size:11px}.input-mappings select,.input-mappings input{min-width:0;width:100%}.input-mappings details{display:grid;gap:6px;margin:8px 0}.input-mappings small{display:block;line-height:1.4;color:#aaa}
 
-.shell-left:has(#grid-panel:not([hidden])) :is(#screen-picker,#canvas-palette,#flow-add-screen){display:none!important}.grid-factory h2{font-size:16px}.grid-factory h3{font-size:12px;color:#bbb}.grid-factory select,.grid-factory input:not([type=checkbox]){width:100%;min-width:0}.grid-factory .grid-field{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;margin:6px 0;font-size:11px}.grid-factory details{padding:8px 0;border-bottom:1px solid #ffffff10}.grid-factory-actions{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.grid-factory button{font-size:11px;margin:4px 0}.grid-factory small{display:block;color:#aaa;font-size:11px;line-height:1.4}.grid-factory fieldset{border:1px solid #555;margin:8px 0;padding:8px}.grid-factory output{display:block;color:#ddd;font-size:12px}.author-grid svg{display:block;overflow:hidden;pointer-events:none}</style>
+.shell-left:has(#grid-panel:not([hidden])) :is(#screen-picker,#canvas-palette,#flow-add-screen){display:none!important}.grid-factory h2{font-size:16px}.grid-factory h3{font-size:12px;color:#bbb}.grid-factory select,.grid-factory input:not([type=checkbox]){width:100%;min-width:0}.grid-factory .grid-field{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;margin:6px 0;font-size:11px}.grid-factory details{padding:8px 0;border-bottom:1px solid #ffffff10}.grid-factory-actions{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.grid-factory button{font-size:11px;margin:4px 0}.grid-factory small{display:block;color:#aaa;font-size:11px;line-height:1.4}.grid-factory fieldset{border:1px solid #555;margin:8px 0;padding:8px}.grid-factory output{display:block;color:#ddd;font-size:12px}.author-grid svg{display:block;overflow:hidden;pointer-events:none}
+
+/* Compact application shell: explicit zero track when closed, one command row. */
+#flow-workspace{grid-template-rows:minmax(0,1fr);grid-template-areas:"rail left canvas right"}
+#flow-workspace.left-collapsed{grid-template-columns:var(--shell-rail) 0 minmax(0,1fr) auto;--shell-left:0px}
+#flow-workspace.left-collapsed>.shell-left{display:none!important;width:0;padding:0}
+.workbar{height:38px;min-height:38px;padding:0 10px;gap:10px;justify-content:flex-start}
+.workbar .identity{flex:none}.workbar .brand h1{font-size:13px}.workbar .brand svg{width:15px}
+.application-menus{display:flex;align-items:center;gap:2px}.application-menus summary,.fit-menu>summary{list-style:none;cursor:pointer;padding:6px 9px;font-size:12px;border-radius:4px}.application-menus summary::-webkit-details-marker,.fit-menu>summary::-webkit-details-marker{display:none}
+.application-menus details[open]>summary,.application-menus summary:hover{background:#363636}
+.app-menu{position:relative}.app-menu-body,.application-menus .project-menu>div{position:absolute;top:calc(100% + 4px);left:0;z-index:100;min-width:200px;max-height:70vh;overflow:auto;background:#292929;padding:6px;border:1px solid #ffffff14;border-radius:7px;box-shadow:0 8px 24px #0006}
+.app-menu-body>button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:7px 10px;color:#ddd;font-size:12px}.app-menu-body>button:hover{background:#414141}.app-menu-body .active-view-tools{margin:0;padding:8px 0}.app-menu-body .canvas-link-options>div{position:static;padding:8px;box-shadow:none;border:0}
+.workbar .editor-modes{margin-left:8px;flex:none}.workbar .editor-modes button{min-height:26px;padding:4px 9px;font-size:12px;border:0}.workbar .quick{margin-left:auto;gap:6px}.workbar .quick #project-save-state{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.project-tabs{height:29px;padding-left:var(--shell-rail);min-height:0}.project-tabs:empty{display:none}.project-tab{padding-block:3px!important;font-size:11px}
+#flow-workspace>.canvas-topline,.redundant-exit{display:none!important}
+#flow-workspace>.canvas-float-tools{min-height:28px;padding:1px 4px;gap:1px;border:0;border-radius:6px;background:#242424e8;box-shadow:0 2px 8px #0002;bottom:12px;right:12px}
+.canvas-float-tools button,.canvas-float-tools summary{min-height:25px;padding:3px 7px;font-size:11px}.canvas-float-tools output{min-width:35px;text-align:center;font-size:11px}.fit-menu .app-menu-body{top:auto;bottom:calc(100% + 8px);left:auto;right:0;min-width:140px}
+@media(max-width:900px){.workbar{gap:4px;padding-inline:6px}.workbar .brand h1{display:none}.application-menus summary{padding-inline:6px}.workbar .editor-modes{margin-left:2px}.workbar .quick #project-save-state{display:none}}</style>
 </head>
 <body>
   <header class="workbar">
@@ -4594,7 +4611,7 @@ function createFlow({ editor, preview, editScreen }) {
   });
   document.addEventListener('keydown', event => {
     if ($('flow-workspace').hidden || document.querySelector('dialog[open]')) return;
-    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"]');
+    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"],.app-menu,.project-menu,.export-menu');
     if (event.key === 'Escape') {
       if (artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
       if (!$('bundle-panel').hidden) { $('bundle-panel').hidden = true; event.preventDefault(); event.stopImmediatePropagation(); return; }
@@ -4731,13 +4748,13 @@ const { node } = modules["view"];
 function mountShell() {
  const $=id=>document.getElementById(id), workspace=$('flow-workspace');
  const native=$('project-selector'),picker=node('details','project-menu'),summary=node('summary','','Project'),menu=node('div'),search=node('input'),results=node('div');search.type='search';search.placeholder='Find a project or action';search.setAttribute('aria-label','Search projects');menu.append(search,results);picker.append(summary,menu);native.hidden=true;native.closest('label').append(picker);
- function projects(){summary.textContent=native.selectedOptions[0]?.textContent??'Project';results.replaceChildren();for(const option of native.options){if(!option.textContent.toLowerCase().includes(search.value.toLowerCase()))continue;const button=node('button','',option.textContent);button.type='button';button.onclick=()=>{native.value=option.value;native.dispatchEvent(new Event('change'));picker.open=false;};results.append(button);}}
+ function projects(){summary.textContent='Project';summary.title=native.selectedOptions[0]?.textContent??'Project';results.replaceChildren();for(const option of native.options){if(!option.textContent.toLowerCase().includes(search.value.toLowerCase()))continue;const button=node('button','',option.textContent);button.type='button';button.onclick=()=>{native.value=option.value;native.dispatchEvent(new Event('change'));picker.open=false;};results.append(button);}}
  search.oninput=projects;new MutationObserver(projects).observe(native,{childList:true,subtree:true});projects();
  const tabs=node('nav','project-tabs');tabs.id='project-tabs';tabs.setAttribute('aria-label','Open projects');tabs.setAttribute('role','tablist');document.querySelector('.workbar').after(tabs);
  const rail=node('nav','shell-rail');rail.setAttribute('aria-label','Editor panels');
  const left=node('aside','shell-left');left.id='shell-left';left.setAttribute('aria-label','Screens and elements');
  const right=node('aside','shell-right');right.id='shell-right';right.setAttribute('aria-label','Context inspector');
- const toggle=node('button','','Collapse');toggle.type='button';toggle.title='Collapse left panel';toggle.setAttribute('aria-expanded','true');toggle.onclick=()=>{const collapsed=workspace.classList.toggle('left-collapsed');toggle.setAttribute('aria-expanded',String(!collapsed));};
+ const toggle=node('button','','Collapse');toggle.type='button';toggle.title='Collapse left panel';toggle.setAttribute('aria-expanded','true');function syncCollapse(){const collapsed=workspace.classList.contains('left-collapsed');toggle.textContent=collapsed?'Open':'Hide';toggle.title=collapsed?'Open left panel':'Hide left panel';toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-expanded',String(!collapsed));}toggle.onclick=()=>{workspace.classList.toggle('left-collapsed');syncCollapse();};new MutationObserver(syncCollapse).observe(workspace,{attributes:true,attributeFilter:['class']});syncCollapse();
  const screens=node('button','','Screens');screens.type='button';screens.onclick=()=>{$('canvas-palette').hidden=true;workspace.classList.remove('left-collapsed');};
  const skills=node('button','','Library');skills.type='button';skills.onclick=()=>document.getElementById('skill-library-open')?.click();
  const references=node('button','','References');references.type='button';references.onclick=()=>document.querySelector('[data-workspace="guide"]').click();
@@ -4746,7 +4763,7 @@ function mountShell() {
  document.addEventListener('turboui-panel',event=>{workspace.classList.remove('left-collapsed');const grid=$('grid-panel');if(grid)grid.hidden=event.detail!=='grid';const panel=$('mcp-panel');if(panel)panel.hidden=event.detail!=='mcp';if(event.detail==='elements')$('canvas-palette').hidden=false;if(['mcp','grid'].includes(event.detail))$('canvas-palette').hidden=true;});
  screens.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'screens'})));
  $('canvas-components').addEventListener('click',()=>document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'elements'})));
- const popovers='.export-menu,.project-menu,.canvas-link-options';document.addEventListener('pointerdown',event=>{for(const pop of document.querySelectorAll(popovers))if(pop.open&&!pop.contains(event.target))pop.open=false;});document.addEventListener('click',event=>{if(event.target.closest('button'))for(const pop of document.querySelectorAll(popovers))if(pop.contains(event.target))pop.open=false;});document.addEventListener('keydown',event=>{if(event.key==='Escape'){let closed=false;for(const pop of document.querySelectorAll(popovers))if(pop.open){pop.open=false;closed=true;}if(closed){event.preventDefault();event.stopImmediatePropagation();}}},{capture:true});
+ const popovers='.export-menu,.project-menu,.canvas-link-options,.app-menu';document.addEventListener('pointerdown',event=>{for(const pop of document.querySelectorAll(popovers))if(pop.open&&!pop.contains(event.target))pop.open=false;});document.addEventListener('click',event=>{if(event.target.closest('button'))for(const pop of document.querySelectorAll(popovers))if(pop.contains(event.target))pop.open=false;});document.addEventListener('keydown',event=>{if(event.key==='Escape'){let closed=false;for(const pop of document.querySelectorAll(popovers))if(pop.open){pop.open=false;pop.querySelector('summary')?.focus();closed=true;}if(closed){event.preventDefault();event.stopImmediatePropagation();}}},{capture:true});
  const screenPicker=$('screen-picker');screenPicker.open=true;left.append(screenPicker,$('canvas-palette'));const mcpPanel=node('section');mcpPanel.id='mcp-panel';mcpPanel.hidden=true;mcpPanel.append(node('h2','','MCP connection'),node('p','','Start TurboUI.exe or its web service to connect agents and save shared projects.'));left.append(mcpPanel);
  right.append($('layer-panel'),$('canvas-properties-host'),$('canvas-input-host'));
  workspace.prepend(rail,left);workspace.append(right);
@@ -4755,7 +4772,17 @@ function mountShell() {
  // Input selection belongs with the input diagrams, not global project chrome.
  $('inspector-pane').prepend($('device-select'));
  document.querySelector('label[for="device-select"]').hidden=true;
- return {tabs};
+ function compactCommands(){
+ const bar=document.querySelector('.workbar'),quick=$('quick-tools'),nav=node('nav','application-menus');nav.setAttribute('aria-label','Application commands');bar.querySelector('.identity').after(nav);nav.append(picker);native.closest('label').hidden=true;
+ function menu(label){const details=node('details','app-menu'),title=node('summary','',label),body=node('div','app-menu-body');title.setAttribute('aria-label',label+' menu');details.append(title,body);nav.append(details);return body;}
+ const edit=menu('Edit');edit.append($('undo-command'),$('redo-command'));$('undo-command').textContent='Undo';$('redo-command').textContent='Redo';
+ const view=menu('View');view.append($('canvas-properties'),$('canvas-connections'));const tools=menu('Tools');for(const [label,action]of [['Elements',()=>$('canvas-components').click()],['Grid factory',()=>document.querySelector('.shell-rail button[title="Named artboard grids and layout guides"]')?.click()],['Inputs',()=>$('canvas-inputs').click()],['MCP',()=>mcp.click()],['Skill library',()=>skills.click()],['Documentation',()=>references.click()]]){const button=node('button','',label);button.type='button';button.onclick=action;tools.append(button);}
+ const modes=document.querySelector('.editor-modes');bar.insertBefore(modes,quick);const representation=$('active-view-tools');view.append(representation);view.append($('arrange-frames'),$('canvas-reset-zoom'));const cable=document.querySelector('.canvas-link-options:not(:has(.canvas-link-options))');if(cable)view.append(cable);document.querySelector('.canvas-float-tools > .canvas-link-options')?.remove();
+ const fit=node('details','app-menu fit-menu');fit.append(node('summary','','Fit'),node('div','app-menu-body'));fit.lastChild.append($('flow-fit'),$('fit-selection'));document.querySelector('.canvas-float-tools').append(fit);$('canvas-exit').hidden=true;$('canvas-exit').classList.add('redundant-exit');document.querySelector('.canvas-topline').hidden=true;
+ nav.addEventListener('toggle',event=>{if(event.target.open)for(const other of nav.querySelectorAll(':scope > details'))if(other!==event.target)other.open=false;},true);
+ document.addEventListener('keydown',event=>{const details=event.target.closest('.app-menu,.project-menu,.export-menu');if(!details)return;if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)&&!['INPUT','SELECT'].includes(event.target.tagName)){event.preventDefault();event.stopImmediatePropagation();details.open=true;const visible=[...details.querySelectorAll('button:not(:disabled),input:not([hidden]),select')].filter(item=>item.getClientRects().length);if(!visible.length)return;const index=visible.indexOf(document.activeElement);visible[event.key==='Home'?0:event.key==='End'?visible.length-1:(index+(event.key==='ArrowDown'?1:-1)+visible.length)%visible.length].focus();}},true);
+ }
+ return {tabs,compactCommands};
 }
 return {mountShell};
 })();
@@ -4901,6 +4928,7 @@ function selectScreen(id, edit = false) {
 }
 const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
+shell.compactCommands();
 const serviceReady=connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
 function rememberProject() {
   if (!currentSession) return;

@@ -501,7 +501,7 @@ export function createFlow({ editor, preview, editScreen }) {
   });
   document.addEventListener('keydown', event => {
     if ($('flow-workspace').hidden || document.querySelector('dialog[open]')) return;
-    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"]');
+    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"],.app-menu,.project-menu,.export-menu');
     if (event.key === 'Escape') {
       if (artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
       if (!$('bundle-panel').hidden) { $('bundle-panel').hidden = true; event.preventDefault(); event.stopImmediatePropagation(); return; }

@@ -14,3 +14,6 @@ Implementation and visual acceptance are separate in docs/delivery-plan.json. Cu
 
 ## Grid factory
 Contextual left-rail factory, ordinary compact fields and named presets. Artboard SVG guides stay separate from macro dots and game controls. Neutral low-opacity lines, zoom-aware minor density, no permanent additional toolbar. The annotated 15×5 unit is known; starter safe-area/zone/card dimensions are authored proposals.
+
+## Compact command shell
+One 38px command row: brand, Project/Edit/View/Tools, Canvas/Edit/Play, Save/Export and save state. Project tabs use 29px. No separate canvas toolbar row. Collapse explicitly zeroes the left track, with an Open rail affordance. Camera capsule contains only zoom and Fit; arrangement and connection display live in View. Native details controls support Tab/Enter, arrow traversal, Escape and outside dismissal.
