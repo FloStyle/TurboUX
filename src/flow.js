@@ -503,7 +503,7 @@ export function createFlow({ editor, preview, editScreen }) {
     if (event.key === '-') zoom(1 / 1.2);
     if (event.key === '0') zoom(1 / view.scale);
     if (event.key.toLowerCase() === 'f') selection.size ? fit([...selection]) : fit();
-    if (entered) return;
+    if (entered) {if(artboard.nudge(event))event.preventDefault();return;}
     if (event.key.startsWith('Arrow')) { event.preventDefault(); const delta = event.shiftKey ? 150 : 50; view.x += event.key === 'ArrowLeft' ? delta : event.key === 'ArrowRight' ? -delta : 0; view.y += event.key === 'ArrowUp' ? delta : event.key === 'ArrowDown' ? -delta : 0; setView(); }
   }, { capture: true });
   document.addEventListener('keyup', event => { if (event.key === ' ') space = false; });

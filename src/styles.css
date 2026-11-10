@@ -1207,3 +1207,7 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 .canvas-link-options > div { position:fixed; left:calc(var(--shell-rail) + var(--shell-left) + 12px); bottom:48px; max-height:65vh; overflow:auto; z-index:30; }.unplaced-actions > div { position:fixed; right:24px; bottom:48px; z-index:30; }
 
 .element-builder { width:min(760px,90vw); max-height:85vh; overflow:auto; padding:24px; background:#242424; color:#eee; border:1px solid #484848; border-radius:10px; }.element-builder header{display:flex;justify-content:space-between;align-items:center}.element-builder label{display:grid;gap:8px;margin:16px 0}.element-builder textarea{width:100%;background:#191919;color:#eee;padding:12px;border:1px solid #484848}.element-builder output{display:block;color:#bbb;font-size:13px;margin:12px 0}.builder-preview{position:relative;background:#171717;overflow:hidden}.builder-layer{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden}.builder-proposal{padding:16px 0;border-top:1px solid #444}.builder-proposal h3{font-size:15px}
+
+.layer-align{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}.layer-align button{font-size:12px;padding:6px;border:0;background:#303030;border-radius:4px}
+
+.layer-marquee{position:absolute;pointer-events:none;outline:1px solid #d0d0d0;background:#bdbdbd18}
