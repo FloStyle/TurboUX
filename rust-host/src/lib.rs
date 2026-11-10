@@ -1,4 +1,5 @@
 pub mod http;
+pub mod migrate;
 pub mod store;
 use rquickjs::{Context, Function, Runtime};
 use serde_json::Value;

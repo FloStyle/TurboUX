@@ -47,7 +47,7 @@ export function connectInput({ send, setDevice, setPad, inPlay, canPause, sample
     if (event.detail && inPlay(event.target)) setTimeout(() => setDevice('Pointer'), 0);
   }, { capture: true, passive: true });
   document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (document.querySelector('dialog[open]') || event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
     if (!inPlay(event.target)) return;
     setDevice('Keyboard');
     if(event.target.closest('select[data-control]'))return;

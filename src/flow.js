@@ -488,7 +488,7 @@ export function createFlow({ editor, preview, editScreen }) {
     host.addEventListener('pointermove', move); host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
   });
   document.addEventListener('keydown', event => {
-    if ($('flow-workspace').hidden) return;
+    if ($('flow-workspace').hidden || document.querySelector('dialog[open]')) return;
     const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"]');
     if (event.key === 'Escape') {
       if (artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }

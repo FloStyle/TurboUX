@@ -13,6 +13,16 @@ fn root() -> PathBuf {
         })
 }
 fn main() {
+    if let Some(result) = turboui_host::migrate::cli() {
+        match result {
+            Ok(report) => println!("{report}"),
+            Err(error) => {
+                eprintln!("Migration refused: {error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if std::env::args().any(|arg| arg == "--web") {
         let root = root();
         let data = std::env::var_os("TURBOUI_DATA_ROOT")

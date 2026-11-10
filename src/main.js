@@ -538,7 +538,7 @@ connectInput({
     const label = connected ? 'Standard gamepad detected' : 'No standard gamepad detected';
     if ($('pad-status').textContent !== label) $('pad-status').textContent = label;
   },
-  inPlay: target => !$('flow-workspace').hidden && flowEditor.isPlaying() && Boolean(state) && onCurrentSurface(target),
+  inPlay: target => !document.querySelector('dialog[open]') && !$('flow-workspace').hidden && flowEditor.isPlaying() && Boolean(state) && onCurrentSurface(target),
   canPause: () => Boolean(state && spec.screens.get(active(state).screen).pause)
 });
 

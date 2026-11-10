@@ -29,7 +29,9 @@
     "resources": {
       "../index.html": "app/index.html",
       "../assets/": "app/assets/",
-      "../skills/": "app/skills/"
+      "../skills/": "app/skills/",
+      "../adapters/figma/": "adapters/figma/",
+      "../docs/rust-preview.md": "README.md"
     }
   }
 }

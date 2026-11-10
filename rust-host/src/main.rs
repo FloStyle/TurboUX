@@ -1,5 +1,15 @@
 #[tokio::main]
 async fn main() {
+    if let Some(result) = turboui_host::migrate::cli() {
+        match result {
+            Ok(report) => println!("{report}"),
+            Err(error) => {
+                eprintln!("Migration refused: {error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     let root = std::env::var_os("TURBOUI_APP_ROOT")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::env::current_dir().unwrap());
