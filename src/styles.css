@@ -1092,9 +1092,9 @@
  .umg-mapping p { margin:8px 0; }
 }
 /* Portable rounded material tile: no backdrop-filter or native shader execution. */
-.material-tile { isolation:isolate; background:var(--tile-color) !important; border:0 !important; overflow:hidden !important; color:#171717; }
+.material-tile { isolation:isolate; background:transparent !important; border:0 !important; overflow:hidden !important; color:#171717; }
 .material-art,.material-outline { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.material-art { z-index:-1; overflow:hidden; border-radius:inherit; }
+.material-art { background:var(--tile-color); z-index:-1; overflow:hidden; border-radius:inherit; }
 .material-art img { position:absolute; inset:0; width:100%; height:100%; }
 .material-gradient { position:absolute; inset:0; background:linear-gradient(transparent 40%,#000b); }
 .material-outline { z-index:5; }
@@ -1223,3 +1223,9 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 .dropdown-preview{margin-left:auto;display:block;min-width:40%;padding:8px;background:#161616;border:1px solid #ffffff20;border-radius:3px}.author-layer[data-element-kind=dropdown]{justify-content:flex-start;gap:12px;padding:8px}
 
 .builder-reference{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.65}.builder-refine fieldset{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:6px;border:0;padding:8px 0}.builder-refine label{display:grid;font-size:12px;margin:0}.builder-refine input{width:100%;min-width:0;background:#191919;color:#eee;border:1px solid #444;padding:5px}
+
+.alignment-guide{position:absolute;z-index:30001;pointer-events:none;background:#c6d2de;opacity:.75}.alignment-guide.vertical{top:0;bottom:0;width:1px}.alignment-guide.horizontal{left:0;right:0;height:1px}
+
+.motion-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.motion-values label{display:grid;font-size:11px}.motion-values input,.motion-values select{min-width:0;width:100%}
+
+.export-menu{position:relative}.export-menu>summary{list-style:none;cursor:pointer;padding:6px 10px;font-size:18px}.export-menu>div{position:absolute;right:0;top:36px;z-index:90;min-width:210px;display:grid;padding:8px;background:#282828;border-radius:7px;box-shadow:0 8px 32px #0007}.export-menu>div button{text-align:left;border:0;background:transparent;padding:9px;font-size:12px}.export-menu>div button:hover{background:#ffffff0a}

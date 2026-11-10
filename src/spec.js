@@ -179,7 +179,8 @@ function controls(entries, path, context, nested = false) {
     }
     if (entry.material !== undefined) {
       const m=entry.material;
-      record(m,at+'.material',['recipe','overlayText','radius','pixelLocked','strokePixels','strokeRelative','safety','textureScale','fitWidth','backgroundFitWidth','colorTile','background','gradient','hoverBrightness','selected','showLabel','badgeNew','badgeLock','badgeOwned','color','stroke','image','backgroundImage']);
+      record(m,at+'.material',['recipe','opacity','overlayText','radius','pixelLocked','strokePixels','strokeRelative','safety','textureScale','fitWidth','backgroundFitWidth','colorTile','background','gradient','hoverBrightness','selected','showLabel','badgeNew','badgeLock','badgeOwned','color','stroke','image','backgroundImage']);
+      if(m.opacity!==undefined)check(Number.isFinite(m.opacity)&&m.opacity>=0&&m.opacity<=1,at+'.material.opacity','expected preview opacity in 0..1');
       if(m.overlayText!==undefined)check(typeof m.overlayText==='string'&&m.overlayText.length<=120,at+'.material.overlayText','expected text up to 120 characters');
       check(kind==='card' && m.recipe==='rounded-tile-v1',at+'.material','supported card recipe required');
       for(const [key,min,max] of [['radius',0,.6],['strokePixels',0,32],['strokeRelative',0,.5],['safety',0,1],['textureScale',0,2],['hoverBrightness',0,4]])check(Number.isFinite(m[key])&&m[key]>=min&&m[key]<=max,at+'.material.'+key,'value outside recipe bounds');

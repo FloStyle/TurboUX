@@ -235,7 +235,8 @@ function controls(entries, path, context, nested = false) {
     }
     if (entry.material !== undefined) {
       const m=entry.material;
-      record(m,at+'.material',['recipe','overlayText','radius','pixelLocked','strokePixels','strokeRelative','safety','textureScale','fitWidth','backgroundFitWidth','colorTile','background','gradient','hoverBrightness','selected','showLabel','badgeNew','badgeLock','badgeOwned','color','stroke','image','backgroundImage']);
+      record(m,at+'.material',['recipe','opacity','overlayText','radius','pixelLocked','strokePixels','strokeRelative','safety','textureScale','fitWidth','backgroundFitWidth','colorTile','background','gradient','hoverBrightness','selected','showLabel','badgeNew','badgeLock','badgeOwned','color','stroke','image','backgroundImage']);
+      if(m.opacity!==undefined)check(Number.isFinite(m.opacity)&&m.opacity>=0&&m.opacity<=1,at+'.material.opacity','expected preview opacity in 0..1');
       if(m.overlayText!==undefined)check(typeof m.overlayText==='string'&&m.overlayText.length<=120,at+'.material.overlayText','expected text up to 120 characters');
       check(kind==='card' && m.recipe==='rounded-tile-v1',at+'.material','supported card recipe required');
       for(const [key,min,max] of [['radius',0,.6],['strokePixels',0,32],['strokeRelative',0,.5],['safety',0,1],['textureScale',0,2],['hoverBrightness',0,4]])check(Number.isFinite(m[key])&&m[key]>=min&&m[key]<=max,at+'.material.'+key,'value outside recipe bounds');
@@ -443,7 +444,7 @@ function glassPreset() {
   const p=paletteEvidence?.glass.params;
   const vector=(name,fallback)=>p?.[name]?.value ? ['r','g','b'].map(channel=>p[name].value[channel]) : fallback;
   const variant=paletteEvidence?.glass.variants?.[0];
-  return { ...(variant?{image:variant.image}:{}), recipe:'rounded-tile-v1', overlayText:'', radius:p?.OuterCornersizes.value??.12, pixelLocked:true, strokePixels:3, strokeRelative:.06, safety:1, textureScale:1, fitWidth:true, backgroundFitWidth:true, colorTile:!variant, background:false, gradient:true, hoverBrightness:2, selected:false, showLabel:!variant, badgeNew:false, badgeLock:false, badgeOwned:false, color:[.12,.12,.12], stroke:vector('StrokeColor',[.75,.75,.75]) };
+  return { ...(variant?{image:variant.image}:{}), recipe:'rounded-tile-v1', opacity:1, overlayText:'', radius:p?.OuterCornersizes.value??.12, pixelLocked:true, strokePixels:3, strokeRelative:.06, safety:1, textureScale:1, fitWidth:true, backgroundFitWidth:true, colorTile:!variant, background:false, gradient:true, hoverBrightness:2, selected:false, showLabel:!variant, badgeNew:false, badgeLock:false, badgeOwned:false, color:[.12,.12,.12], stroke:vector('StrokeColor',[.75,.75,.75]) };
 }
 function linearHex(rgb) { return '#'+rgb.map(value=>Math.round(255*(value<=.0031308?12.92*value:1.055*Math.pow(value,1/2.4)-.055)).toString(16).padStart(2,'0')).join(''); }
 function hexLinear(hex) {return [1,3,5].map(index=>{const value=parseInt(hex.slice(index,index+2),16)/255;return value<=.04045?value/12.92:Math.pow((value+.055)/1.055,2.4);});}
@@ -452,13 +453,13 @@ function paintMaterial(host,control) {
   host.classList.add('material-tile');host.classList.toggle('material-selected',Boolean(m.selected));
   const box=control.box??{width:133,height:176}, radius=m.radius*Math.min(box.width,box.height), stroke=m.pixelLocked?m.strokePixels:m.strokeRelative*Math.min(box.width,box.height);
   host.style.borderRadius=(radius/box.width*100)+'% / '+(radius/box.height*100)+'%';host.style.setProperty('--tile-stroke',Math.min(stroke,radius*m.safety)+'px');host.style.setProperty('--tile-stroke-color',linearHex(m.stroke));host.style.setProperty('--tile-color',m.colorTile?linearHex(m.color):'#e5e5e5');host.style.setProperty('--tile-brightness',m.hoverBrightness);
-  const art=document.createElement('span');art.className='material-art';
+  const art=document.createElement('span');art.className='material-art';art.style.opacity=String(m.opacity??1);
   if(m.background&&m.backgroundImage){const image=document.createElement('img');image.src=referenceAsset(m.backgroundImage);image.alt='';image.className='material-background';image.style.objectFit='cover';art.append(image);}
   if(!m.colorTile&&m.image){const image=document.createElement('img');image.src=referenceAsset(m.image);image.alt='';image.style.objectFit='cover';image.style.transform='scale('+m.textureScale+')';art.append(image);}
   if(m.background&&m.gradient){const fade=document.createElement('span');fade.className='material-gradient';art.append(fade);}host.prepend(art);
   for(const [key,label] of [['badgeNew','◆'],['badgeLock','▣'],['badgeOwned','✓']])if(m[key]){const badge=document.createElement('span');badge.className='tile-badge '+key;badge.textContent=label;badge.setAttribute('aria-label',key.slice(5));host.append(badge);}
   if(m.overlayText){const slot=document.createElement('span');slot.className='material-overlay-slot';slot.textContent=m.overlayText;host.append(slot);}
-  const ns='http://www.w3.org/2000/svg',outline=document.createElementNS(ns,'svg');outline.setAttribute('viewBox','0 0 '+box.width+' '+box.height);outline.setAttribute('preserveAspectRatio','none');outline.classList.add('material-outline');
+  const ns='http://www.w3.org/2000/svg',outline=document.createElementNS(ns,'svg');outline.setAttribute('viewBox','0 0 '+box.width+' '+box.height);outline.setAttribute('preserveAspectRatio','none');outline.classList.add('material-outline');outline.style.opacity=String(m.opacity??1);
   const rect=document.createElementNS(ns,'rect'),thickness=Math.min(stroke,radius*m.safety);for(const [key,value] of Object.entries({x:thickness/2,y:thickness/2,width:Math.max(0,box.width-thickness),height:Math.max(0,box.height-thickness),rx:Math.max(0,radius-thickness/2),fill:'none',stroke:linearHex(m.stroke),'stroke-width':thickness}))rect.setAttribute(key,value);outline.append(rect);host.append(outline);
   host.classList.toggle('tile-no-label',!m.showLabel);
 }
@@ -470,6 +471,7 @@ function validatePreset(input){
  if(typeof value.name!=='string'||!value.name.trim()||value.name.length>80)throw new Error('Preset name requires 1–80 characters.');
  value.id??='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
  if(!/^[a-z][a-z0-9._-]{0,79}$/.test(value.id)||value.id.includes('..'))throw new Error('Invalid stable preset ID.');
+ if(['glass-card','button','card','toggle','tabs','icon-tabs','dropdown','dialog','slider','text','image','container','list','prompt','scene'].includes(value.id)||value.id.startsWith('sample-'))throw new Error('Preset ID is reserved for a bundled component.');
  if(!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Reusable presets currently support leaf elements.');
  value.size??=[360,64];if(!Array.isArray(value.size)||value.size.length!==2||value.size.some(n=>!Number.isFinite(n)||n<8||n>3840))throw new Error('Invalid preset size.');
  for(const key of ['license','provenance']){value[key]??=key==='license'?'Private authored content; no redistribution license granted.':'Authored in TurboUI.';if(typeof value[key]!=='string'||value[key].length>2000)throw new Error('Invalid preset '+key);}

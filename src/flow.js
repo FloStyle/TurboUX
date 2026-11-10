@@ -1,3 +1,5 @@
+import { exportHandoff } from './handoff.js';
+import { routeCable, cablePath } from './routing.js';
 import { exportScene, importScene } from './interchange.js';
 import { node } from './view.js';
 import { referenceAsset, paletteEvidence } from './package-data.js';
@@ -88,7 +90,7 @@ export function createFlow({ editor, preview, editScreen }) {
     const point = positions[id]; if (!point) return;
     const width = id === selected ? frameWidth() : 480;
     view.scale = scale;
-    view.x = Math.max(20, (host.clientWidth - (properties.hidden ? 0 : 370) - width * scale) / 2) - point.x * scale;
+    view.x = Math.max(20, (host.clientWidth - width * scale) / 2) - point.x * scale;
     view.y = 90 - point.y * scale; setView();
   }
   function fit(ids) {
@@ -133,30 +135,25 @@ export function createFlow({ editor, preview, editScreen }) {
       const id = cablePrefs.bundle ? JSON.stringify([route.source,route.effect.screen]) : key(route);
       if (!pairs.has(id)) pairs.set(id, []); pairs.get(id).push(route);
     }
-    const trunks = new Set();
+    const ratio=(snapshot.working.viewport?.width??1920)/(snapshot.working.viewport?.height??1080);
+    const obstacles=Object.values(positions).map(point=>({...point,width:480,height:36+480/ratio}));
     for (const items of pairs.values()) {
       const route = items[0], target = positions[route.effect.screen], at = positions[route.source]; if (!target || !at) continue;
       const kind = cableKind(route), width = route.source === selected ? frameWidth() : 480;
       const back = target.x <= at.x, a = cablePrefs.bundle ? { x: at.x + width + 10, y: at.y + 56 } : sourcePoint(route);
       const b = { x: target.x - 6, y: target.y + (back ? 80 : 100) };
-      const junction = { x: a.x + (back ? 44 : 60), y: a.y };
-      const trunkKey = JSON.stringify([route.source,back,kind]);
       const className = 'spatial-cable cable-' + kind + (cablePrefs.colors ? ' tinted' : '');
-      if (cablePrefs.bundle && !back && !trunks.has(trunkKey)) {
-        trunks.add(trunkKey); const trunk = element('g', { class: className + ' cable-trunk' });
-        trunk.append(element('path', { d: `M${a.x} ${a.y} L${junction.x} ${junction.y}`, 'vector-effect':'non-scaling-stroke' })); wires.append(trunk);
-      }
-      // Back/self links travel above endpoint frames. All cables render behind captures.
-      const start = cablePrefs.bundle ? junction : a;
-      const upper = Math.min(at.y,target.y) - 30 - (kind === 'in' ? 14 : 0);
-      const pathData = back ? `M${at.x-6} ${at.y+80} C${at.x-35} ${at.y+80},${target.x+width+35} ${target.y+56},${target.x+width+6} ${target.y+56}` : cablePrefs.bundle ? `M${start.x} ${start.y} L${start.x} ${b.y-24} Q${start.x} ${b.y},${start.x+24} ${b.y} L${b.x} ${b.y}` : cable(start,b);
+      const from=back?{x:at.x-10,y:at.y+80}:a,to=back?{x:target.x+480+10,y:target.y+56}:b;
+      const points=routeCable(from,to,obstacles,back);
+      const pathData=points?cablePath(points):`M${from.x} ${from.y} h${back?-16:16} M${to.x+(back?16:-16)} ${to.y} H${to.x}`;
       const group = element('g', { class: className + (back ? ' return-cable' : '') + (items.some(item => key(item) === selectedRoute) ? ' chosen' : ''), tabindex:0, role:'button', 'aria-label': items.length + ' routes from ' + route.source + ' to ' + route.effect.screen + '. Enter to choose a route.' });
       group.append(element('path', { d:pathData, class:'cable-hit', 'vector-effect':'non-scaling-stroke' }));
       group.append(element('path', { d:pathData, 'vector-effect':'non-scaling-stroke', 'marker-end':'url(#arrow-' + kind + ')' }));
-      const labelX = back ? at.x-120 : b.x-120, labelY = back ? at.y+65 : b.y-12;
-      if (items.length > 1) group.append(element('text', { class:'bundle-count', x:labelX, y:labelY }, '×' + items.length));
+      const labelPoint=points?.[Math.floor(points.length/2)]??from,labelX=labelPoint.x+8,labelY=labelPoint.y-10;
+      if(!points)group.append(element('text',{class:'bundle-count',x:labelX,y:labelY},'Route stub · open details'));
+      if (points && items.length > 1) group.append(element('text', { class:'bundle-count', x:labelX, y:labelY }, '×' + items.length));
       items.forEach((item,index) => group.append(element('text', { class:'route-detail', x:labelX, y:labelY + (index+1)*18 }, item.label.slice(0,65))));
-      group.append(element('title', {}, items.map(item => item.label).join('\n')));
+      group.append(element('title', {}, (points?'':'No bounded cable found for this frame layout. Routes remain available here.\n')+items.map(item => item.label).join('\n')));
       group.addEventListener('click', () => showBundle(items));
       group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showBundle(items); } });
       wires.append(group);
@@ -469,6 +466,7 @@ export function createFlow({ editor, preview, editScreen }) {
   function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value==='favorites'?!favorites.includes(button.dataset.preset):$('palette-category').value==='recent'?!recent.includes(button.dataset.preset):$('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
   $('palette-search').addEventListener('input', filterPalette); $('palette-category').addEventListener('change', filterPalette);
   $('macro-dots').addEventListener('change',event=>host.classList.toggle('no-dots',!event.target.checked));
+  $('umg-export').addEventListener('click',()=>{const report=exportHandoff(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=node('a');link.href=url;link.download=report.projectId+'.umg-handoff.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   $('scene-export').addEventListener('click',()=>{const value=exportScene(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   $('scene-import').addEventListener('click',()=>$('scene-file').click());
   $('scene-file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Scene exceeds 1 MiB');const imported=importScene(editor.snapshot(),JSON.parse(await file.text()));if(imported.losses.length&&!confirm('Import supported changes with this loss report?\n'+imported.losses.join('\n')))return;editor.change(raw=>Object.assign(raw,imported.working));message('Imported supported scene subset. '+imported.losses.length+' loss notes.');}catch(error){message(error.message);}finally{event.target.value='';}});
