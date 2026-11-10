@@ -1,3 +1,4 @@
+import { presetPreview, mountElementBrowser } from './element-browser.js';
 import { exportHandoff } from './handoff.js';
 import { routeCable, cablePath } from './routing.js';
 import { exportScene } from './interchange.js';
@@ -182,7 +183,8 @@ export function createFlow({ editor, preview, editScreen }) {
     if (play) editView = { ...view };
     entered = true; focused = true; playing = play; $('restart').hidden = !play;
     properties.hidden = true; $('active-view-tools').hidden = false;
-    $('canvas-palette').hidden = true;
+    $('canvas-palette').hidden = play;
+    if(!play)document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'elements'}));
     $('canvas-exit').hidden = false;
     $('canvas-play').setAttribute('aria-pressed', String(play));
     $('canvas-edit').setAttribute('aria-pressed', String(!play));
@@ -192,7 +194,7 @@ export function createFlow({ editor, preview, editScreen }) {
     message(play ? 'Play captures input inside this frame. Escape releases input.' : 'Editing proposed components. Captured pixels are immutable.');
   }
   function exitContents() {
-    if (playing && editReturn) { selected = editReturn; selection = new Set([selected]); playing = false; $('restart').hidden = true; $('canvas-play').setAttribute('aria-pressed','false'); $('canvas-edit').setAttribute('aria-pressed','true'); editor.open(selected); editScreen(selected); draw(); if(editView){view=editView;setView();}else fitFocused(); message('Returned to authored layers.'); return true; }
+    if (playing && editReturn) { selected = editReturn; selection = new Set([selected]); playing = false; $('restart').hidden = true; $('canvas-play').setAttribute('aria-pressed','false'); $('canvas-edit').setAttribute('aria-pressed','true'); editor.open(selected); editScreen(selected);document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'elements'}));draw(); if(editView){view=editView;setView();}else fitFocused(); message('Returned to authored layers.'); return true; }
     if (!editor.close()) return false;
     artboard.close(); editReturn = null;
     entered = false; playing = false; $('restart').hidden = true; $('active-view-tools').hidden = true; live.remove(); properties.hidden = true; inputs.hidden = true;
@@ -342,6 +344,8 @@ export function createFlow({ editor, preview, editScreen }) {
     const currentSearch = $('canvas-search').value;
     $('canvas-screen-list').replaceChildren(option('', 'Find a screen…'), ...raw.screens.filter(screen => screen.title.toLowerCase().includes(currentSearch.toLowerCase())).map(screen => option(screen.id, screen.title)));
     if (selected) $('canvas-screen-list').value = selected;
+    for(const id of ['canvas-edit','canvas-play','canvas-properties','canvas-inputs']){$(id).disabled=!selected;$(id).title=selected?'Open '+$(id).textContent.trim()+' for selected screen':'Select a screen first';}
+    $('canvas-macro').disabled=!entered;$('canvas-macro').title=entered?'Return to screen canvas':'Already in Canvas mode';
     drawScreenTree();
     $('canvas-macro').setAttribute('aria-pressed',String(!entered));$('canvas-edit').setAttribute('aria-pressed',String(entered&&!playing));$('canvas-play').setAttribute('aria-pressed',String(playing));host.dataset.mode=playing?'play':entered?'edit':'canvas'; if($('unplaced-actions')&&!playing)$('unplaced-actions').hidden=true;
   }
@@ -433,13 +437,17 @@ export function createFlow({ editor, preview, editScreen }) {
 
   $('canvas-macro').addEventListener('click',()=>{if(playing)exitContents();if(entered)exitContents();});
   $('canvas-edit').addEventListener('click', () => enterContents(false));
-  $('canvas-components').addEventListener('click', () => { if (!selected) { message('Select a frame before adding components.'); return; } if (!entered) enterContents(false); if (entered && !playing) { $('canvas-palette').hidden = !$('canvas-palette').hidden; inputs.hidden = true; fitFocused(); } });
+  $('canvas-components').addEventListener('click', () => { if (!selected) { message('Select a frame before adding components.'); return; } if (!entered) enterContents(false); if (entered && !playing) { $('canvas-palette').hidden = false; inputs.hidden = true; fitFocused(); } });
   $('canvas-play').addEventListener('click', () => enterContents(true));
   $('canvas-exit').addEventListener('click', exitContents);
   $('canvas-properties').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else properties.hidden = !properties.hidden; fitFocused(); });
   $('canvas-connections').addEventListener('click', () => { if (!selected) { message('Select a frame to inspect its connections.'); return; } showForm(); $('route-panel').hidden = !$('route-panel').hidden; });
   $('close-connections').addEventListener('click', () => $('route-panel').hidden = true);
-  $('canvas-inputs').addEventListener('click', () => { if (!selected) { message('Select a screen to inspect its mappings.'); return; } if (!entered) preview(selected); inputs.hidden = !inputs.hidden; $('canvas-palette').hidden = true; fitFocused(); });
+  $('canvas-inputs').addEventListener('click',()=>{if(!selected)return;if(!entered)preview(selected);inputs.hidden=!inputs.hidden;if(!inputs.hidden)showInputMappings();fitFocused();});
+  function showInputMappings(){let panel=$('input-mappings');if(!panel){panel=node('details','input-mappings');panel.id='input-mappings';panel.open=true;inputs.prepend(panel);}const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===selected);if(!screen)return;panel.replaceChildren(node('summary','','Configure inputs / actions'));const feedback=node('output');feedback.setAttribute('role','status');panel.append(feedback);const choices=['activate','secondary','tertiary','view','previous-tab','next-tab','up','down','left','right','back','pause'];
+   for(const intent of choices){const label=node('label'),select=node('select');label.append(node('span','',intent));select.append(option('','Default / unassigned'),...raw.actions.map(a=>option(a.id,a.label??a.id)));select.value=['back','pause'].includes(intent)?screen[intent]??'':screen.bindings?.[intent]??'';select.disabled=playing;select.onchange=()=>{try{editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screen.id);if(['back','pause'].includes(intent)){if(select.value)target[intent]=select.value;else delete target[intent];}else{target.bindings??={};if(select.value)target.bindings[intent]=select.value;else delete target.bindings[intent];}target.evidence={status:'proposed',method:'source-review',note:'Authored input mapping; native behavior unverified.'};},screen.id);showInputMappings();}catch(error){feedback.textContent=error.message;}};label.append(select);panel.append(label);}
+   const create=node('details');create.append(node('summary','','Create navigation action'));const name=node('input'),target=node('select'),intent=node('select'),button=node('button','','Create and bind');name.placeholder='Action label';name.setAttribute('aria-label','New action label');target.setAttribute('aria-label','Destination');intent.setAttribute('aria-label','Input action');target.append(option('__back','Return to previous screen'),...raw.screens.map(s=>option(s.id,s.title)));intent.append(...choices.map(value=>option(value,value)));button.type='button';button.disabled=playing;button.onclick=()=>{try{if(!name.value.trim())throw new Error('Enter an action label.');editor.change(candidate=>{let number=1;while(candidate.actions.some(a=>a.id==='input.action-'+number))number++;const id='input.action-'+number;candidate.actions.push({id,label:name.value.trim(),rules:[{effects:[target.value==='__back'?{type:'pop'}:{type:'push',screen:target.value}]}]});const screen=candidate.screens.find(s=>s.id===selected);if(['back','pause'].includes(intent.value))screen[intent.value]=id;else{screen.bindings??={};screen.bindings[intent.value]=id;}screen.evidence={status:'proposed',method:'source-review',note:'Authored navigation action and input mapping.'};});showInputMappings();}catch(error){feedback.textContent=error.message;}};create.append(name,target,intent,button);panel.append(create,node('small','','Semantic mappings use the displayed keyboard/controller profile. Native input assets are not generated.'));
+  }
   $('canvas-focus').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else fitFocused(); });
   $('canvas-reset-zoom').addEventListener('click', () => zoom(1 / view.scale));
   $('canvas-cables').value = cableMode;
@@ -448,6 +456,7 @@ export function createFlow({ editor, preview, editScreen }) {
   $('close-bundle').addEventListener('click', () => $('bundle-panel').hidden = true);
   $('canvas-search').addEventListener('input',drawScreenTree);
   $('canvas-screen-list').addEventListener('change', event => { if (event.target.value && chooseFrame(event.target.value)) focusFrame(event.target.value); });
+  const referenceHint=node('div','palette-reference-hint');referenceHint.hidden=$('canvas').dataset.mode!=='reference';referenceHint.append(node('small','','Reference pixels are locked. To add and edit proposed layers:'));const enableLayers=node('button','','Use Styled layer view');enableLayers.type='button';enableLayers.onclick=()=>document.querySelector('[data-view="styled"]').click();referenceHint.append(enableLayers);$('canvas-palette').prepend(referenceHint);document.addEventListener('turboui-view',event=>referenceHint.hidden=event.detail!=='reference');
   const palette = $('canvas-palette-items');
   let favorites=[];try{favorites=JSON.parse(localStorage.getItem('turboui.palette-favorites')??'[]');}catch{}
   $('palette-category').append(option('favorites','Favorites'),option('recent','Recent'));
@@ -455,13 +464,14 @@ export function createFlow({ editor, preview, editScreen }) {
   function drawPalette(){
     palette.replaceChildren();
   for (const brick of componentRegistry) {
-    const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview = node('span', 'brick-preview preview-' + brick.id, brick.thumbnail?'':brick.name); if(brick.thumbnail){const image=node('img');image.src=referenceAsset(brick.thumbnail);image.alt='Supplied reference for '+brick.name;preview.append(image);} preview.setAttribute('aria-hidden','true'); button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
+    const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview=presetPreview(brick);button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
     button.title = brick.native ? 'Editable browser approximation. Native evidence: '+brick.native : 'Generic editable preset. Native mapping unresolved.';
     button.addEventListener('dragstart', event => { event.dataTransfer.setData('application/x-turboui-brick', brick.id); event.dataTransfer.effectAllowed = 'copy'; });
     button.addEventListener('click', () => { recent=[brick.id,...recent.filter(id=>id!==brick.id)].slice(0,12);try{localStorage.setItem('turboui.palette-recent',JSON.stringify(recent));}catch{}addBrick(brick.id); }); const tile=node('div','palette-tile');tile.dataset.category=brick.category;tile.dataset.preset=brick.id;const favorite=node('button','preset-favorite',favorites.includes(brick.id)?'★':'☆');favorite.type='button';favorite.title='Toggle favorite '+brick.name;favorite.setAttribute('aria-label',favorite.title);favorite.setAttribute('aria-pressed',String(favorites.includes(brick.id)));favorite.onclick=()=>{favorites=favorites.includes(brick.id)?favorites.filter(id=>id!==brick.id):[...favorites,brick.id];try{localStorage.setItem('turboui.palette-favorites',JSON.stringify(favorites));}catch{}drawPalette();filterPalette();};tile.append(button,favorite);palette.append(tile);
   }
   for(const category of [...new Set(componentRegistry.map(item=>item.category))])if(![...$('palette-category').options].some(item=>item.value===category))$('palette-category').append(option(category,category));
   }
+  mountElementBrowser(editor,addBrick,message);
   drawPalette();document.addEventListener('turboui-presets',drawPalette);
   if(paletteEvidence){const evidence=node('details','palette-evidence');evidence.append(node('summary','',paletteEvidence.families.length+' SAMPLE reference families'));
     for(const category of [...new Set(paletteEvidence.families.map(item=>item.category))]){const group=node('details');group.append(node('summary','',category));for(const family of paletteEvidence.families.filter(item=>item.category===category)){const item=node('details');item.dataset.search=(family.name+' '+family.asset+' '+family.style).toLowerCase();item.append(node('summary','',family.name),node('small','',family.asset),node('p','',family.style),node('small','','Observed/source states: '+family.states),node('small','',componentRegistry.some(preset=>preset.source===family.id)?'Editable approximation available above; supplied native behavior is not verified.':'Reference-only: interactive structure/native mapping remains to implement.'));group.append(item);}evidence.append(group);}palette.parentElement.append(evidence);}
@@ -516,7 +526,8 @@ export function createFlow({ editor, preview, editScreen }) {
   $('canvas-properties-host').append(properties); properties.hidden = true;
   $('canvas-input-host').append(inputs); inputs.hidden = true;
   $('active-view-tools').append($('mode'), $('scenario').closest('label'), $('reference-status'));
-  document.querySelector('.canvas-float-tools').prepend($('active-view-tools'));
+  document.querySelector('.canvas-topline').append($('active-view-tools'));
+ const extra=node('details','canvas-link-options');extra.innerHTML='<summary title="Arrange and view options">More</summary><div></div>';extra.firstElementChild.setAttribute('aria-label','More canvas options');extra.lastElementChild.append($('arrange-frames'),$('canvas-reset-zoom'),document.querySelector('.canvas-link-options'));document.querySelector('.canvas-float-tools').append(extra);
   $('quick-tools').append($('project-save-state'));
   new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {

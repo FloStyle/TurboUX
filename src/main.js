@@ -65,6 +65,7 @@ $('workspaces').addEventListener('click', event => {
   const selected = event.target.closest('button[data-workspace]');
   if (!selected) return;
   const destination = selected.dataset.workspace;
+  if(noProject&&destination==='flow'){empty.hidden=false;return;}
   if (destination === activeWorkspace) return;
   workspaceScroll.set(activeWorkspace, window.scrollY);
   activeWorkspace = destination;
@@ -95,7 +96,7 @@ let selectedLocalFiles;
 let attachingImages = false;
 let applyingEdits = false;
 const sessions = new Map();
-let currentSession;
+let currentSession,noProject=false;
 let sessionSerial = 0;
 const sessionPrefix='session-'+Date.now()+'-';
 const recoveryKey='turboui.tabs.v1:'+location.pathname;
@@ -138,7 +139,7 @@ function selectScreen(id, edit = false) {
 }
 const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
-connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
+const serviceReady=connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
 function rememberProject() {
   if (!currentSession) return;
   sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive, camera: flowEditor.captureCamera(), representation: canvas.dataset.mode });
@@ -152,8 +153,13 @@ function renderProjects() {
   const group = node('optgroup'); group.label = 'Open projects (this session)'; group.append(...entries);
   const library = node('optgroup'); library.label = 'Examples and project actions'; library.append(...actions);
   picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'sample' : 'demo');
-  shell.tabs.replaceChildren(...[...sessions].map(([id,item])=>{const button=node('button','project-tab',item.project.working.title+(item.project.sessionDirty?' •':''));button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(id===currentSession));button.onclick=()=>{if(id===currentSession)return;picker.value=id;picker.dispatchEvent(new Event('change'));};button.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const all=[...shell.tabs.children],index=all.indexOf(button),next=event.key==='Home'?0:event.key==='End'?all.length-1:(index+(event.key==='ArrowRight'?1:-1)+all.length)%all.length;all[next].focus();all[next].click();};return button;}));
+  shell.tabs.replaceChildren(...[...sessions].map(([id,item])=>{const wrap=node('div','project-tab-wrap'),button=node('button','project-tab',item.project.working.title+(item.project.sessionDirty?' •':'')),close=node('button','tab-close','×');button.type=close.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(id===currentSession));button.onclick=()=>{if(id!==currentSession){picker.value=id;picker.dispatchEvent(new Event('change'));}};button.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const all=[...shell.tabs.querySelectorAll('[role=tab]')],index=all.indexOf(button),next=event.key==='Home'?0:event.key==='End'?all.length-1:(index+(event.key==='ArrowRight'?1:-1)+all.length)%all.length;all[next].focus();all[next].click();};close.title='Close '+item.project.working.title;close.setAttribute('aria-label',close.title);close.onclick=()=>closeProject(id);wrap.append(button,close);return wrap;}));const add=node('button','tab-new','+');add.type='button';add.title='New project';add.setAttribute('aria-label','New project');add.onclick=()=>{picker.value='new';picker.dispatchEvent(new Event('change'));};shell.tabs.append(add);
+
 }
+const empty=node('section','empty-workspace');empty.hidden=true;empty.innerHTML='<h2>Open a project to begin</h2><p>Create a menu or import an existing workflow.</p><button data-new>New project</button><button data-import>Import project</button>';shell.tabs.after(empty);for(const action of ['new','import'])empty.querySelector('[data-'+action+']').onclick=()=>{const picker=$('project-selector');picker.value=action;picker.dispatchEvent(new Event('change'));};
+async function closeProject(id){rememberProject();const entry=sessions.get(id);if(!entry)return;let choice='discard';if(entry.project.sessionDirty){choice=await new Promise(resolve=>{const dialog=node('dialog','close-project-dialog');dialog.innerHTML='<h2>Save changes before closing?</h2><p></p><output></output><footer></footer>';dialog.querySelector('p').textContent=entry.project.working.title;for(const [label,value]of [['Save','save'],['Discard','discard'],['Cancel','cancel']]){const button=node('button','',label);button.type='button';button.onclick=()=>{resolve(value);dialog.close();};dialog.querySelector('footer').append(button);}dialog.addEventListener('cancel',()=>resolve('cancel'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});}if(choice==='cancel')return;if(choice==='save'){try{if(id===currentSession&&editor.hasUnapplied())throw new Error('Apply the property form before saving and closing.');const service=await serviceReady;if(!service)throw new Error('Local Save requires the app service. Export your project first, or Cancel.');await service.saveSnapshot(entry.project);}catch(error){$('authoring-status').textContent=error.message;alert(error.message);return;}}
+ if(id===currentSession){editor.discardSession();currentSession=undefined;}sessions.delete(id);if(pendingRecovery)pendingRecovery.tabs=pendingRecovery.tabs.filter(t=>t.id!==id);if(!currentSession){const next=sessions.values().next().value;if(next)await load(()=>JSON.stringify({format:'turboui-project',version:1,...next.project}),next.files,false,next.private,next);else{noProject=true;document.body.dataset.empty='true';$('flow-workspace').hidden=true;$('guide').hidden=true;empty.hidden=false;}}renderProjects();persistRecovery();}
+
 document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); scheduleRecovery(); });
 document.addEventListener('pointerup',scheduleRecovery);document.addEventListener('wheel',scheduleRecovery,{passive:true});
 window.addEventListener('beforeunload', event => {
@@ -166,12 +172,8 @@ $('project-selector').addEventListener('change', async event => {
   if (choice === 'new') { $('new-project-panel').hidden = false; $('new-project-name').focus(); renderProjects(); return; }
   if (choice === 'import') { importFile.click(); renderProjects(); return; }
   if (choice === 'folder') { attachingImages = false; privateFolder.click(); renderProjects(); return; }
-  if (choice === 'remove') {
-    if (!editor.canReplace()) { renderProjects(); return; }
-    editor.discardForm();
-    sessions.delete(currentSession); currentSession = undefined;
-    await openExample(); renderProjects();persistRecovery(); return;
-  }
+  if(choice==='remove'){await closeProject(currentSession);return;}
+
   let entry = sessions.get(choice);
   if (!entry && ['sample', 'demo'].includes(choice)) {
     const id = choice === 'sample' ? 'local.current-game' : JSON.parse(packageText('examples/pause-settings.json')).id;
@@ -591,6 +593,7 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   privateActive = Boolean(selectedLocalFiles) || bundledPrivate;
   setLocalAssets(selectedLocalFiles);
   $('private-remove').hidden = !privateActive;
+  noProject=false;delete document.body.dataset.empty;empty.hidden=true;if(activeWorkspace==='flow')$('flow-workspace').hidden=false;
   spec = candidate;
   sampleInput = project.working.id === 'local.current-game';
   editor.accept(project);

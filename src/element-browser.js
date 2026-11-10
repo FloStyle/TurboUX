@@ -1,0 +1,29 @@
+import { node } from './view.js';
+import { componentRegistry, appendBrick, saveUserPreset } from './registry.js';
+import { referenceAsset, paletteEvidence } from './package-data.js';
+import { allLayerControls } from './hierarchy.js';
+export function presetPreview(preset){
+ const host=node('span','preset-visual');host.setAttribute('aria-hidden','true');const image=preset.thumbnail??(preset.id==='glass-card'?paletteEvidence?.glass.variants?.[0]?.image:null)??preset.template?.material?.image??preset.template?.appearance?.image;
+ if(image){const img=node('img');img.src=referenceAsset(image);img.alt='';host.append(img);return host;}
+ const kind=preset.type??preset.id;host.dataset.kind=kind;
+ if(['tabs','icon-tabs'].includes(kind)){const tabs=node('span','mini-tabs');for(const label of preset.icons?['◆','●','▦']:['Menu','Items','Info'])tabs.append(node('i','',label));host.append(tabs,node('span','mini-lines'));}
+ else if(kind==='toggle')host.append(node('span','mini-label','Setting'),node('span','mini-toggle'));
+ else if(kind==='slider')host.append(node('span','mini-label','Volume'),node('span','mini-slider'));
+ else if(kind==='dropdown')host.append(node('span','mini-select','Choose option  ▾'));
+ else if(kind==='dialog')host.append(node('span','mini-dialog','Confirm action'),node('span','mini-button','Continue'));
+ else if(['list','container','scene'].includes(kind)){host.append(node('span','mini-label',kind==='scene'?'◇  Scene':'Section'));for(let i=0;i<3;i++)host.append(node('span','mini-line'));}
+ else if(kind==='text')host.append(node('span','mini-heading','Heading'),node('span','mini-label','Supporting text'));
+ else if(kind==='prompt')host.append(node('span','mini-key','A'),node('span','mini-label','Continue'));
+ else if(kind==='image')host.append(node('span','mini-image','▧'));
+ else if(kind==='glass-card'||kind==='card'){host.classList.add('mini-card');host.append(node('span','mini-art','◇'),node('span','mini-label','Card title'));}
+ else host.append(node('span','mini-button',preset.name));return host;
+}
+export function mountElementBrowser(editor,insert,message){
+ const dialog=node('dialog','element-browser');dialog.setAttribute('aria-label','Element browser and preset factory');dialog.innerHTML='<header><h2>Elements</h2><button data-close>Close</button></header><p>Browse common UI, configure a leaf preset, then reuse it in your project.</p><input data-search type="search" placeholder="Search elements and categories" aria-label="Search elements"><div class="element-browser-layout"><div data-grid></div><form data-factory><h3>Preset factory</h3><div data-preview></div><label>Name<input name="name" required></label><label>Width<input name="width" type="number" min="8" max="3840" required></label><label>Height<input name="height" type="number" min="8" max="3840" required></label><label>Fill<input name="fill" type="color"></label><label>Text<input name="ink" type="color"></label><button type="submit">Save reusable preset</button><button type="button" data-insert>Insert selected preset</button><output data-status></output></form></div>';
+ document.body.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('[data-status]');let chosen=null,control=null;
+ function select(preset){chosen=preset;dialog.querySelector('[data-preview]').replaceChildren(presetPreview(preset));const raw=structuredClone(editor.snapshot().working),screen=raw.screens.find(s=>s.id===raw.start);screen.controls=[];screen.layout={type:'list'};delete screen.initialFocus;delete screen.navigation;try{const id=appendBrick(raw,screen.id,preset.id);control=allLayerControls(screen).find(c=>c.id===id);form.elements.name.value=preset.name;form.elements.width.value=preset.size?.[0]??360;form.elements.height.value=preset.size?.[1]??64;form.elements.fill.value=control.appearance?.fill??'#303030';form.elements.ink.value=control.appearance?.ink??'#ededed';form.querySelector('[type=submit]').disabled=control.type==='tabs'||preset.type==='dialog'||preset.id==='dialog';status.textContent=form.querySelector('[type=submit]').disabled?'Compound structures can be inserted; reusable factory currently saves leaf elements.':'Save the same custom name to update its reusable preset, or use a new name to create a variant.';}catch(error){control=null;status.textContent=error.message;}}
+ function draw(){const query=dialog.querySelector('[data-search]').value.toLowerCase(),grid=dialog.querySelector('[data-grid]');grid.replaceChildren();for(const preset of componentRegistry.filter(p=>(p.name+' '+p.category).toLowerCase().includes(query))){const button=node('button','browser-preset');button.type='button';button.append(presetPreview(preset),node('strong','',preset.name),node('small','',preset.category));button.onclick=()=>select(preset);grid.append(button);}}
+ dialog.querySelector('[data-search]').oninput=draw;dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('[data-insert]').onclick=()=>{if(chosen){dialog.close();insert(chosen.id);}};
+ form.onsubmit=async event=>{event.preventDefault();if(!control)return;try{const value=structuredClone(control);value.box={x:0,y:0,width:Number(form.elements.width.value),height:Number(form.elements.height.value)};value.appearance={...value.appearance,fill:form.elements.fill.value,ink:form.elements.ink.value};const saved=await saveUserPreset(value,form.elements.name.value);document.dispatchEvent(new Event('turboui-presets'));chosen=saved;status.textContent='Preset saved to '+saved.savedTo+'. Select Insert to add it to the screen.';draw();}catch(error){status.textContent=error.message;}};
+ const launch=node('button','','Browse / create presets');launch.type='button';launch.onclick=()=>{if(!editor.snapshot()){message('Open a project first.');return;}draw();select(componentRegistry[0]);dialog.showModal();};document.getElementById('canvas-palette').prepend(launch);
+}

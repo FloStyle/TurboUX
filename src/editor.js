@@ -55,7 +55,7 @@ export function createEditor({ apply, attach, inspect }) {
     $('authoring-status').dataset.error = String(error);
   };
   function status() {
-    $('project-save-state').textContent = formDirty ? 'Unapplied edits' : dirty ? 'Not downloaded' : downloaded || 'Session only';
+    $('project-save-state').textContent = formDirty ? 'Unapplied edits' : dirty ? 'Unsaved changes' : downloaded || 'Not saved locally';
     $('project-save-state').dataset.dirty = String(dirty || formDirty);
     $('undo-command').disabled = !undoStack.length; $('redo-command').disabled = !redoStack.length;
   }
@@ -383,7 +383,7 @@ export function createEditor({ apply, attach, inspect }) {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const link = node('a'); link.href = url; link.download = working.id + '.turboui.json';
       document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
-      dirty = false; downloaded = 'Download requested'; status();
+      status();
       message('Download requested. Keep the JSON and original image folder together. This does not save over any source file.');
     } catch (error) { message(error.message, true); }
   });
@@ -410,9 +410,11 @@ export function createEditor({ apply, attach, inspect }) {
     },
     canReplace() { return !(dirty || formDirty) || window.confirm('Replace this working copy? Download the project first to keep your edits.'); },
     isEditing() { return editing; },
-    snapshot() { return working ? { baseline: clone(baseline), working: clone(working), editor: clone(metadata), revision, sessionDirty: dirty } : null; },
-    markSaved(value) { dirty = false; downloaded = 'Saved to disk · r' + value; status(); },
+    snapshot() { return working ? { baseline: clone(baseline), working: clone(working), editor: clone(metadata), revision, sessionDirty: dirty || formDirty } : null; },
+    markSaved(value) { dirty = false; downloaded = 'Saved locally';$('project-save-state').title='Local library revision '+value;status();announce(); },
     markNew() { dirty = true; status(); announce(); },
+    hasUnapplied(){return formDirty;},
+    discardSession(){dirty=false;formDirty=false;status();},
     discardForm() { formDirty = false; draw(); },
     prepareSwitch() { if (!confirmDraft()) return false; formDirty = false; draw(); return true; },
     change(mutator, screenId = selected) {
