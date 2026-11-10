@@ -12,11 +12,12 @@
     "package": "python tools/package-app.py"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
     "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.4.0"
+    "@modelcontextprotocol/client": "2.4.0",
+    "@tauri-apps/cli": "^2.12.4"
   }
 }

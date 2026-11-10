@@ -1,0 +1,575 @@
+'use strict'; const modules=Object.create(null); globalThis.structuredClone=value=>JSON.parse(JSON.stringify(value));
+modules["spec"]=(()=>{const MAX_SPEC_BYTES = 256 * 1024;
+
+const idPattern = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
+const assetPattern = /^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp|svg)$/i;
+
+function check(ok, path, expected) {
+  if (!ok) throw new Error(path + ': ' + expected);
+}
+
+function record(value, path, fields) {
+  check(value && typeof value === 'object' && !Array.isArray(value), path, 'expected an object');
+  for (const key of Object.keys(value)) {
+    check(fields.includes(key), path, 'unknown field "' + key + '"');
+  }
+}
+
+function list(value, path, min, max) {
+  check(Array.isArray(value) && value.length >= min && value.length <= max, path,
+    'expected an array with ' + min + ' to ' + max + ' entries');
+  return value;
+}
+
+function label(value, path, limit = 200) {
+  check(typeof value === 'string' && value.trim().length > 0 && value.length <= limit, path,
+    'expected text up to ' + limit + ' characters');
+}
+
+function identifier(value, path) {
+  check(typeof value === 'string' && value.length <= 80 && value.trim() === value && idPattern.test(value), path, 'expected a stable ID');
+}
+
+function choice(value, path, allowed) {
+  check(allowed.includes(value), path, 'expected one of ' + allowed.join(', '));
+}
+
+function unique(map, entry, path) {
+  identifier(entry.id, path + '.id');
+  check(!map.has(entry.id), path + '.id', 'duplicate ID ' + entry.id);
+  map.set(entry.id, entry);
+}
+
+function member(map, value, path) {
+  identifier(value, path);
+  check(map.has(value), path, 'unknown ID ' + value);
+}
+
+function evidence(value, path) {
+  record(value, path, ['status', 'method', 'note']);
+  choice(value.status, path + '.status', ['observed', 'proposed']);
+  choice(value.method, path + '.method', ['synthetic', 'native-capture', 'source-review', 'browser-replay']);
+  check(value.status !== 'observed' || value.method !== 'synthetic', path,
+    'synthetic examples must be marked proposed');
+  label(value.note, path + '.note', 400);
+}
+
+function setting(entry, path, settings) {
+  const fields = ['id', 'type', 'initial'];
+  if (entry?.type === 'integer') fields.push('min', 'max', 'step');
+  record(entry, path, fields);
+  unique(settings, entry, path);
+  choice(entry.type, path + '.type', ['boolean', 'integer']);
+  if (entry.type === 'boolean') {
+    check(typeof entry.initial === 'boolean', path + '.initial', 'expected a boolean');
+    return;
+  }
+  check([entry.min, entry.max, entry.step, entry.initial].every(Number.isSafeInteger), path,
+    'expected safe integers for min, max, step and initial');
+  const span = entry.max - entry.min;
+  check(Number.isSafeInteger(span) && span > 0 && entry.step > 0 && span % entry.step === 0 &&
+    entry.initial >= entry.min && entry.initial <= entry.max &&
+    (entry.initial - entry.min) % entry.step === 0, path, 'range and initial must align to the step');
+}
+
+const art = ['orbit', 'signal', 'terrain', 'tower'];
+const directions = ['up', 'down', 'left', 'right'];
+
+function validatePresentation(raw) {
+  const viewport = raw.viewport === undefined ? { width: 1920, height: 1080, safeArea: 0.06 } : raw.viewport;
+  const theme = raw.theme === undefined ? { palette: 'ember', density: 'standard' } : raw.theme;
+  record(viewport, 'viewport', ['width', 'height', 'safeArea']);
+  check(Number.isInteger(viewport.width) && viewport.width >= 320 && viewport.width <= 3840 &&
+    Number.isInteger(viewport.height) && viewport.height >= 180 && viewport.height <= 2160 &&
+    viewport.width / viewport.height >= 0.6 && viewport.width / viewport.height <= 3.5,
+    'viewport', 'expected canvas dimensions with an aspect ratio between 0.6 and 3.5');
+  check(Number.isFinite(viewport.safeArea) && viewport.safeArea >= 0 && viewport.safeArea <= 0.15,
+    'viewport.safeArea', 'expected a fraction from 0 to 0.15');
+  record(theme, 'theme', ['palette', 'density']);
+  choice(theme.palette, 'theme.palette', ['ember', 'aqua', 'violet']);
+  choice(theme.density, 'theme.density', ['standard', 'compact']);
+  return { viewport, theme };
+}
+
+function validateScreenPreview(screen, screens, start, path, screenControls) {
+  if (screen.lane !== undefined) label(screen.lane, path + '.lane', 50);
+  if (screen.layout !== undefined) {
+    const at = path + '.layout';
+    const layout = screen.layout;
+    record(layout, at, ['type', 'columns', 'eyebrow', 'art', 'detailTitle']);
+    const types = screen.kind === 'modal' ? ['dialog'] : ['list', 'detail', 'grid', 'hero'];
+    choice(layout.type, at + '.type', types);
+    if (layout.eyebrow !== undefined) label(layout.eyebrow, at + '.eyebrow', 60);
+    if (layout.detailTitle !== undefined) label(layout.detailTitle, at + '.detailTitle', 60);
+    if (layout.art !== undefined) choice(layout.art, at + '.art', art);
+    if (layout.type === 'grid' || layout.type === 'dialog') {
+      check(Number.isInteger(layout.columns) && layout.columns >= 1 && layout.columns <= 4,
+        at + '.columns', 'expected one to four columns');
+      check(!screen.controls.some(control => control.type === 'tabs'), at, 'grids and dialogs use a flat control list');
+    } else {
+      check(layout.columns === undefined, at + '.columns', 'only grids and dialogs define columns');
+    }
+  }
+  if (screen.navigation !== undefined) {
+    const at = path + '.navigation';
+    const nav = screen.navigation;
+    record(nav, at, ['mode', 'wrap', 'links']);
+    if (nav.mode !== undefined) choice(nav.mode, at + '.mode', ['linear', 'horizontal', 'grid']);
+    if (nav.mode === 'grid') {
+      check(screen.layout?.type === 'grid' || screen.kind === 'modal', at + '.mode', 'expected a grid or dialog layout');
+    }
+    if (nav.wrap !== undefined) check(typeof nav.wrap === 'boolean', at + '.wrap', 'expected a boolean');
+    const sources = new Set();
+    list(nav.links === undefined ? [] : nav.links, at + '.links', 0, 80).forEach((link, index) => {
+      const edge = at + '.links[' + index + ']';
+      record(link, edge, ['from', ...directions]);
+      member(screenControls, link.from, edge + '.from');
+      check(!sources.has(link.from), edge + '.from', 'duplicate navigation source');
+      sources.add(link.from);
+      for (const direction of directions) {
+        if (link[direction] !== undefined) member(screenControls, link[direction], edge + '.' + direction);
+      }
+    });
+  }
+  if (screen.states !== undefined) {
+    const ids = new Map();
+    list(screen.states, path + '.states', 1, 8).forEach((state, index) => {
+      const at = path + '.states[' + index + ']';
+      record(state, at, ['id', 'label', 'kind', 'title', 'message']);
+      unique(ids, state, at);
+      choice(state.kind, at + '.kind', ['loading', 'empty', 'notice']);
+      label(state.label, at + '.label', 50);
+      label(state.title, at + '.title', 80);
+      label(state.message, at + '.message', 400);
+    });
+  }
+  if (screen.previewPath !== undefined) {
+    const at = path + '.previewPath';
+    const route = list(screen.previewPath, at, 1, 16);
+    check(route[0] === start && route.at(-1) === screen.id && new Set(route).size === route.length,
+      at, 'expected a unique path from the root to this screen');
+    let modal = false;
+    for (const id of route) {
+      member(screens, id, at);
+      const kind = screens.get(id).kind;
+      check(!modal || kind === 'modal', at, 'a menu cannot open above a modal');
+      modal = kind === 'modal';
+    }
+  }
+}
+
+function controls(entries, path, context, nested = false) {
+  let hasTabs = false;
+  const { actions, settings, allControls, screenControls } = context;
+  list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
+    const at = path + '[' + index + ']';
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset'];
+    const kind = entry?.type;
+    if (kind === 'tabs') fields.push('initial', 'tabs');
+    else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
+    if (kind === 'button' || kind === 'card') fields.push('action');
+    if (kind === 'toggle' || kind === 'slider') fields.push('setting');
+    record(entry, at, fields);
+    if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
+    if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','align','image','items']);for(const key of ['fill','ink','border'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
+    if(entry.motion!==undefined){
+      list(entry.motion,at+'.motion',0,8).forEach((track,index)=>{const where=at+'.motion['+index+']';record(track,where,['trigger','duration','easing','from','to']);choice(track.trigger,where+'.trigger',['enter','exit','hover','focus','press']);choice(track.easing,where+'.easing',['linear','ease-in','ease-out','ease-in-out']);check(Number.isFinite(track.duration)&&track.duration>=0&&track.duration<=2000,where+'.duration','duration must be 0..2000 ms');for(const side of ['from','to']){record(track[side],where+'.'+side,['opacity','x','y','scale','brightness']);for(const [key,value]of Object.entries(track[side])){const limits={opacity:[0,1],x:[-500,500],y:[-500,500],scale:[.1,3],brightness:[0,4]}[key];check(Number.isFinite(value)&&value>=limits[0]&&value<=limits[1],where+'.'+side+'.'+key,'value outside motion bounds');}}});
+    }
+    if (entry.material !== undefined) {
+      const m=entry.material;
+      record(m,at+'.material',['recipe','overlayText','radius','pixelLocked','strokePixels','strokeRelative','safety','textureScale','fitWidth','backgroundFitWidth','colorTile','background','gradient','hoverBrightness','selected','showLabel','badgeNew','badgeLock','badgeOwned','color','stroke','image','backgroundImage']);
+      if(m.overlayText!==undefined)check(typeof m.overlayText==='string'&&m.overlayText.length<=120,at+'.material.overlayText','expected text up to 120 characters');
+      check(kind==='card' && m.recipe==='rounded-tile-v1',at+'.material','supported card recipe required');
+      for(const [key,min,max] of [['radius',0,.6],['strokePixels',0,32],['strokeRelative',0,.5],['safety',0,1],['textureScale',0,2],['hoverBrightness',0,4]])check(Number.isFinite(m[key])&&m[key]>=min&&m[key]<=max,at+'.material.'+key,'value outside recipe bounds');
+      for(const key of ['pixelLocked','fitWidth','backgroundFitWidth','colorTile','background','gradient','selected','showLabel','badgeNew','badgeLock','badgeOwned'])check(typeof m[key]==='boolean',at+'.material.'+key,'expected boolean');
+      for(const key of ['color','stroke'])check(Array.isArray(m[key])&&m[key].length===3&&m[key].every(v=>Number.isFinite(v)&&v>=0&&v<=1),at+'.material.'+key,'expected linear RGB in 0..1');
+      for(const key of ['image','backgroundImage'])if(m[key]!==undefined)check(typeof m[key]==='string'&&assetPattern.test(m[key]),at+'.material.'+key,'expected local assets image path');
+    }
+    if (entry.box !== undefined) {
+      record(entry.box, at + '.box', ['x','y','width','height','hidden','locked','order']);
+      check(!nested && kind !== 'tabs', at + '.box', 'spatial placement supports top-level leaf components only');
+      for (const key of ['x','y','width','height']) check(Number.isFinite(entry.box[key]) && entry.box[key] >= (key === 'width' || key === 'height' ? 8 : 0) && entry.box[key] <= 10000, at + '.box.' + key, 'expected bounded artboard units');
+      for (const key of ['hidden','locked']) if (entry.box[key] !== undefined) check(typeof entry.box[key] === 'boolean', at + '.box.' + key, 'expected boolean');
+      if (entry.box.order !== undefined) check(Number.isInteger(entry.box.order) && Math.abs(entry.box.order) <= 10000, at + '.box.order', 'expected bounded integer');
+    }
+    unique(allControls, entry, at);
+    label(entry.label, at + '.label');
+    if (entry.detail !== undefined) label(entry.detail, at + '.detail', 400);
+    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'tabs', 'text', 'image', 'container', 'list', 'prompt', 'scene']);
+    if (kind === 'tabs') {
+      check(!nested && !hasTabs, at, 'one top-level tab set is allowed per screen');
+      hasTabs = true;
+      const tabs = new Map();
+      list(entry.tabs, at + '.tabs', 2, 8).forEach((tab, tabIndex) => {
+        const tabPath = at + '.tabs[' + tabIndex + ']';
+        record(tab, tabPath, ['id', 'label', 'controls']);
+        unique(allControls, tab, tabPath);
+        tabs.set(tab.id, tab);
+        screenControls.add(tab.id);
+        label(tab.label, tabPath + '.label');
+        controls(tab.controls, tabPath + '.controls', context, true);
+      });
+      member(tabs, entry.initial, at + '.initial');
+      return;
+    }
+    screenControls.add(entry.id);
+    if (entry.art !== undefined) choice(entry.art, at + '.art', art);
+    if (entry.tone !== undefined) choice(entry.tone, at + '.tone', ['primary', 'quiet']);
+    if (entry.badge !== undefined) label(entry.badge, at + '.badge', 45);
+    if (entry.disabled !== undefined) check(typeof entry.disabled === 'boolean', at + '.disabled', 'expected a boolean');
+    if (entry.enabledWhen !== undefined) choice(entry.enabledWhen, at + '.enabledWhen', ['dirty', 'clean']);
+    if (kind === 'button' || kind === 'card') {
+      if (entry.disabled !== true || entry.action !== undefined) member(actions, entry.action, at + '.action');
+    } else if(kind==='toggle'||kind==='slider') {
+      member(settings, entry.setting, at + '.setting');
+      const expectedType = kind === 'toggle' ? 'boolean' : 'integer';
+      check(settings.get(entry.setting).type === expectedType, at + '.setting', 'expected a ' + expectedType + ' setting');
+    }
+  });
+}
+
+function reference(value, path, screenControls) {
+  record(value, path, ['image', 'alt', 'width', 'height', 'evidence', 'hotspots']);
+  check(typeof value.image === 'string' && value.image.length <= 180 && assetPattern.test(value.image) &&
+    value.image.startsWith('assets/') && value.image.trim() === value.image, path + '.image', 'expected a safe raster or SVG path under assets/');
+  label(value.alt, path + '.alt');
+  for (const dimension of ['width', 'height']) {
+    const number = value[dimension];
+    check(Number.isSafeInteger(number) && number > 0 && number <= 16384, path + '.' + dimension,
+      'expected a positive pixel dimension up to 16384');
+  }
+  evidence(value.evidence, path + '.evidence');
+  const seen = new Set();
+  list(value.hotspots, path + '.hotspots', 0, 80).forEach((spot, index) => {
+    const at = path + '.hotspots[' + index + ']';
+    record(spot, at, ['control', 'x', 'y', 'w', 'h']);
+    member(screenControls, spot.control, at + '.control');
+    check(!seen.has(spot.control), at, 'duplicate hotspot control');
+    seen.add(spot.control);
+    check([spot.x, spot.y, spot.w, spot.h].every(Number.isFinite) &&
+      spot.x >= 0 && spot.y >= 0 && spot.w > 0 && spot.h > 0 &&
+      spot.x + spot.w <= 1 && spot.y + spot.h <= 1, at, 'expected normalized bounds inside the image');
+  });
+}
+
+function readSpec(raw) {
+  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme']);
+  check(raw.version === 1, 'spec.version', 'expected version 1');
+  identifier(raw.id, 'spec.id');
+  label(raw.title, 'spec.title');
+  const presentation = validatePresentation(raw);
+  const screens = new Map();
+  const actions = new Map();
+  const settings = new Map();
+  const allControls = new Map();
+
+  list(raw.settings, 'spec.settings', 0, 60).forEach((entry, index) => setting(entry, 'settings[' + index + ']', settings));
+  list(raw.screens, 'spec.screens', 1, 60).forEach((entry, index) => {
+    const at = 'screens[' + index + ']';
+    record(entry, at, ['id', 'kind', 'title', 'description', 'evidence', 'initialFocus', 'back', 'pause', 'controls', 'reference',
+      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings']);
+    unique(screens, entry, at);
+    choice(entry.kind, at + '.kind', ['screen', 'menu', 'modal']);
+    label(entry.title, at + '.title');
+    label(entry.description, at + '.description', 400);
+    evidence(entry.evidence, at + '.evidence');
+  });
+  member(screens, raw.start, 'spec.start');
+  check(screens.get(raw.start).kind === 'screen', 'spec.start', 'expected a root screen');
+  check([...screens.values()].filter(screen => screen.kind === 'screen').length === 1, 'screens',
+    'expected exactly one root screen');
+
+  list(raw.actions, 'spec.actions', 0, 160).forEach((entry, index) => {
+    const at = 'actions[' + index + ']';
+    record(entry, at, ['id', 'rules', 'label']);
+    unique(actions, entry, at);
+    if (entry.label !== undefined) label(entry.label, at + '.label', 80);
+    const conditions = new Set();
+    const rules = list(entry.rules, at + '.rules', 1, 3);
+    rules.forEach((rule, ruleIndex) => {
+      const rulePath = at + '.rules[' + ruleIndex + ']';
+      record(rule, rulePath, ['when', 'effects']);
+      if (rule.when === undefined) {
+        check(ruleIndex === rules.length - 1, rulePath, 'the default rule must be last');
+      } else {
+        choice(rule.when, rulePath + '.when', ['dirty', 'clean']);
+        check(!conditions.has(rule.when), rulePath, 'duplicate guard');
+        conditions.add(rule.when);
+      }
+      list(rule.effects, rulePath + '.effects', 1, 6).forEach((effect, effectIndex) => {
+        const effectPath = rulePath + '.effects[' + effectIndex + ']';
+        const hasTarget = effect?.type === 'push' || effect?.type === 'visit';
+        const fields = hasTarget ? ['type', 'screen', 'context'] : ['type'];
+        record(effect, effectPath, fields);
+        choice(effect.type, effectPath + '.type', ['push', 'visit', 'pop', 'commit', 'discard']);
+        if (hasTarget) {
+          member(screens, effect.screen, effectPath + '.screen');
+          if (effect.context !== undefined) label(effect.context, effectPath + '.context', 200);
+          if (effect.type === 'push') check(screens.get(effect.screen).kind !== 'screen',
+            effectPath + '.screen', 'cannot push the root screen');
+        }
+      });
+    });
+  });
+  for (const screen of screens.values()) {
+    const at = 'screen ' + screen.id;
+    const screenControls = new Set();
+    controls(screen.controls, at + '.controls', { actions, settings, allControls, screenControls });
+    if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','tabs'].includes(control.type))) {
+      member(screenControls, screen.initialFocus, at + '.initialFocus');
+    }
+    if (screen.bindings !== undefined) {
+      record(screen.bindings, at + '.bindings',
+        ['activate', 'secondary', 'tertiary', 'view', 'previous-tab', 'next-tab', ...directions]);
+      for (const [intent, action] of Object.entries(screen.bindings)) {
+        member(actions, action, at + '.bindings.' + intent);
+      }
+    }
+    validateScreenPreview(screen, screens, raw.start, at, screenControls);
+    if (screen.back !== undefined) member(actions, screen.back, at + '.back');
+    if (screen.pause !== undefined) member(actions, screen.pause, at + '.pause');
+    if (screen.kind === 'modal') check(screen.back !== undefined, at + '.back', 'expected a Back action for a modal');
+    if (screen.reference !== undefined) {
+      check(screen.kind !== 'modal', at + '.reference', 'attach the capture to the underlying screen');
+      reference(screen.reference, at + '.reference', screenControls);
+    }
+  }
+  return { title: raw.title, start: raw.start, screens, actions, settings, ...presentation };
+}
+
+function parseSpec(text) {
+  if (new TextEncoder().encode(text).byteLength > MAX_SPEC_BYTES) {
+    throw new Error('Spec exceeds the 256 KiB limit.');
+  }
+  return readSpec(JSON.parse(text));
+}
+
+;return {MAX_SPEC_BYTES,parseSpec};})();
+modules["package-data"]=(()=>{const data = typeof document === 'undefined' ? { guide:[],text:{},images:{} } : JSON.parse(document.getElementById('turboui-package').textContent);
+let localFiles;
+const localUrls = new Map();
+
+const paletteEvidence = data.privateEntry ? data.paletteEvidence : null;
+const guideSections = data.guide;
+const startupFlow = data.privateEntry ? data.startup : null;
+
+function packageText(path) {
+  if (!Object.hasOwn(data.text, path)) throw new Error('Missing packaged file: ' + path);
+  return data.text[path];
+}
+
+function setLocalAssets(files) {
+  for (const url of localUrls.values()) URL.revokeObjectURL(url);
+  localUrls.clear();
+  localFiles = files;
+}
+
+function referenceAsset(path) {
+  if (localFiles) {
+    const file = localFiles.get(path);
+    if (!file) return null;
+    if (!localUrls.has(path)) localUrls.set(path, URL.createObjectURL(file));
+    return localUrls.get(path);
+  }
+  if (Object.hasOwn(data.images, path)) return data.images[path];
+  return new URL(path, document.baseURI).href;
+}
+
+;return {paletteEvidence,guideSections,startupFlow,packageText,setLocalAssets,referenceAsset};})();
+modules["material"]=(()=>{const { referenceAsset, paletteEvidence }=modules["package-data"];
+function glassPreset() {
+  const p=paletteEvidence?.glass.params;
+  const vector=(name,fallback)=>p?.[name]?.value ? ['r','g','b'].map(channel=>p[name].value[channel]) : fallback;
+  const variant=paletteEvidence?.glass.variants?.[0];
+  return { ...(variant?{image:variant.image}:{}), recipe:'rounded-tile-v1', overlayText:'', radius:p?.OuterCornersizes.value??.12, pixelLocked:true, strokePixels:3, strokeRelative:.06, safety:1, textureScale:1, fitWidth:true, backgroundFitWidth:true, colorTile:!variant, background:false, gradient:true, hoverBrightness:2, selected:false, showLabel:!variant, badgeNew:false, badgeLock:false, badgeOwned:false, color:[.12,.12,.12], stroke:vector('StrokeColor',[.75,.75,.75]) };
+}
+function linearHex(rgb) { return '#'+rgb.map(value=>Math.round(255*(value<=.0031308?12.92*value:1.055*Math.pow(value,1/2.4)-.055)).toString(16).padStart(2,'0')).join(''); }
+function hexLinear(hex) {return [1,3,5].map(index=>{const value=parseInt(hex.slice(index,index+2),16)/255;return value<=.04045?value/12.92:Math.pow((value+.055)/1.055,2.4);});}
+function paintMaterial(host,control) {
+  const m=control.material;if(!m)return;
+  host.classList.add('material-tile');host.classList.toggle('material-selected',Boolean(m.selected));
+  const box=control.box??{width:133,height:176}, radius=m.radius*Math.min(box.width,box.height), stroke=m.pixelLocked?m.strokePixels:m.strokeRelative*Math.min(box.width,box.height);
+  host.style.borderRadius=(radius/box.width*100)+'% / '+(radius/box.height*100)+'%';host.style.setProperty('--tile-stroke',Math.min(stroke,radius*m.safety)+'px');host.style.setProperty('--tile-stroke-color',linearHex(m.stroke));host.style.setProperty('--tile-color',m.colorTile?linearHex(m.color):'#e5e5e5');host.style.setProperty('--tile-brightness',m.hoverBrightness);
+  const art=document.createElement('span');art.className='material-art';
+  if(m.background&&m.backgroundImage){const image=document.createElement('img');image.src=referenceAsset(m.backgroundImage);image.alt='';image.className='material-background';image.style.objectFit='cover';art.append(image);}
+  if(!m.colorTile&&m.image){const image=document.createElement('img');image.src=referenceAsset(m.image);image.alt='';image.style.objectFit='cover';image.style.transform='scale('+m.textureScale+')';art.append(image);}
+  if(m.background&&m.gradient){const fade=document.createElement('span');fade.className='material-gradient';art.append(fade);}host.prepend(art);
+  for(const [key,label] of [['badgeNew','◆'],['badgeLock','▣'],['badgeOwned','✓']])if(m[key]){const badge=document.createElement('span');badge.className='tile-badge '+key;badge.textContent=label;badge.setAttribute('aria-label',key.slice(5));host.append(badge);}
+  if(m.overlayText){const slot=document.createElement('span');slot.className='material-overlay-slot';slot.textContent=m.overlayText;host.append(slot);}
+  const ns='http://www.w3.org/2000/svg',outline=document.createElementNS(ns,'svg');outline.setAttribute('viewBox','0 0 '+box.width+' '+box.height);outline.setAttribute('preserveAspectRatio','none');outline.classList.add('material-outline');
+  const rect=document.createElementNS(ns,'rect'),thickness=Math.min(stroke,radius*m.safety);for(const [key,value] of Object.entries({x:thickness/2,y:thickness/2,width:Math.max(0,box.width-thickness),height:Math.max(0,box.height-thickness),rx:Math.max(0,radius-thickness/2),fill:'none',stroke:linearHex(m.stroke),'stroke-width':thickness}))rect.setAttribute(key,value);outline.append(rect);host.append(outline);
+  host.classList.toggle('tile-no-label',!m.showLabel);
+}
+;return {glassPreset,linearHex,hexLinear,paintMaterial};})();
+modules["registry"]=(()=>{const { paletteEvidence }=modules["package-data"];
+const { glassPreset }=modules["material"];
+// Provisional browser bricks. Claude's incoming catalogue can supply native mappings later.
+const componentRegistry = [
+  { id: 'glass-card', name: 'Glass card', category: 'Cards', slots: ['overlay'], native: null, size:[266,352] },
+  { id: 'button', name: 'Button', category: 'Actions', slots: [], native: null },
+  { id: 'card', name: 'Card', category: 'Actions', slots: [], native: null },
+  { id: 'toggle', name: 'Toggle', category: 'Settings', slots: [], native: null },
+  { id: 'slider', name: 'Slider', category: 'Settings', slots: [], native: null },
+  {id:'text',name:'Text',category:'Text',type:'text',size:[400,80]},
+  {id:'image',name:'Image',category:'Media',type:'image',size:[480,270]},
+  {id:'container',name:'Panel',category:'Containers',type:'container',size:[600,400]},
+  {id:'list',name:'Scrollable sample list',category:'Collections',type:'list',size:[400,320]},
+  {id:'prompt',name:'Input prompt',category:'Navigation',type:'prompt',size:[320,48]},
+  {id:'scene',name:'3D placeholder',category:'Media',type:'scene',size:[480,320]},
+];
+
+const familyTypes={text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
+for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
+
+function registerUserPreset(value){
+ if(!value||typeof value.name!=='string'||value.name.length>80||!['button','card','toggle','slider','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Unsupported preset');
+ const id='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60);const template={};for(const key of ['appearance','material','motion'])if(value[key])template[key]=structuredClone(value[key]);
+ const preset={id,name:value.name,category:'My presets',type:value.type,size:value.size??[360,64],template};
+ const existing=componentRegistry.findIndex(item=>item.id===id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);
+ return preset;
+}
+try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
+function saveUserPreset(control,name){const value={name,type:control.type,size:[control.box?.width??360,control.box?.height??64]};for(const key of ['appearance','material','motion'])if(control[key])value[key]=structuredClone(control[key]);const stored=componentRegistry.filter(item=>item.category==='My presets').map(item=>({name:item.name,type:item.type,size:item.size,...item.template})).filter(item=>item.name!==name);if(stored.length>=100)throw new Error('Maximum 100 user presets');localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));return registerUserPreset(value);}
+
+function appendBrick(raw, screenId, type, label) {
+  const preset=componentRegistry.find(item=>item.id===type);
+  if (!preset) throw new Error('Unsupported provisional brick.');
+  const screen = raw.screens.find(item => item.id === screenId);
+  if (!screen) throw new Error('Choose a screen first.');
+  const existing = JSON.stringify(raw);
+  let serial = 1; while (existing.includes('"authored.' + type + '-' + serial + '"')) serial++;
+  const id = 'authored.' + type + '-' + serial;
+  const control = { id, type: preset.type??(type === 'glass-card' ? 'card' : type), label: label || preset.name, preset:type };
+  if (type === 'glass-card'||preset.glass) control.material = glassPreset();
+  const kind=control.type;
+  control.appearance={fill:kind==='text'||kind==='prompt'?'#202020':'#303030',ink:'#ededed',radius:4,fontSize:kind==='text'?32:20};
+  if(type==='sample-button_base_light')Object.assign(control.appearance,{fill:'#e5e5e5',ink:'#151515'});
+  if(type==='sample-button_cta')Object.assign(control.appearance,{fill:'#d8ba4b',ink:'#151515'});
+  if(kind==='list')control.appearance.items=['Sample item 1','Sample item 2','Sample item 3'];
+  if (kind === 'toggle' || kind === 'slider') {
+    let number = 1; while (raw.settings.some(item => item.id === 'authored.setting-' + number)) number++;
+    control.setting = 'authored.setting-' + number;
+    raw.settings.push(kind === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
+  } else if(['button','card'].includes(kind)) { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
+  if(preset.template)Object.assign(control,structuredClone(preset.template));
+  screen.controls.push(control);
+  if(['button','card','toggle','slider'].includes(kind))screen.initialFocus ??= id;
+  screen.evidence = { status: 'proposed', method: 'source-review', note: 'User-authored controls; original screenshot pixels remain unchanged.' };
+  return id;
+}
+;return {componentRegistry,registerUserPreset,saveUserPreset,appendBrick};})();
+modules["layout"]=(()=>{// Stable best-effort navigation progression, not a recorded temporal history.
+function arrangeFrames(raw) {
+  const byId = new Map(raw.screens.map(screen => [screen.id, screen]));
+  const actions = new Map(raw.actions.map(action => [action.id, action]));
+  const positions = {}, visited = new Set();
+  let nextLane = 1;
+  function targets(screen, primary) {
+    const controls = screen.controls.flatMap(item => item.type === 'tabs' ? item.tabs.flatMap(tab => tab.controls) : [item]);
+    const ids = primary
+      ? [...controls.map(control => control.action), screen.bindings?.activate, screen.bindings?.['next-tab']]
+      : [...controls.map(control => control.action), ...Object.values(screen.bindings ?? {}), screen.pause, screen.back];
+    return [...new Set(ids.filter(Boolean).flatMap(id => actions.get(id)?.rules.flatMap(rule => rule.effects.filter(effect => effect.screen).map(effect => effect.screen)) ?? []))]
+      .filter(id => byId.has(id) && id !== screen.id && (!primary || byId.get(id).kind !== 'modal')); 
+  }
+  function walk(start, depth, lane, primary) {
+    const queue = [{ id: start, depth, lane }];
+    if (!visited.has(start)) { visited.add(start); positions[start] = { x: depth * 650, y: lane * 360 }; }
+    while (queue.length) {
+      const item = queue.shift();
+      let first = true;
+      for (const id of targets(byId.get(item.id), primary)) {
+        if (visited.has(id)) continue; // Cycles/back-links never increase rank.
+        const branch = first ? item.lane : nextLane++; first = false;
+        visited.add(id); positions[id] = { x: (item.depth + 1) * 650, y: branch * 360 };
+        queue.push({ id, depth: item.depth + 1, lane: branch });
+      }
+    }
+  }
+  walk(raw.start, 0, 0, true);
+  // Global/modal/secondary entry points get separate branch lanes after main progression.
+  for (const screen of raw.screens) {
+    if (!visited.has(screen.id)) continue;
+    for (const id of targets(screen, false)) if (!visited.has(id)) walk(id, Math.round(positions[screen.id].x / 650) + 1, nextLane++, true);
+  }
+  // Disconnected screens remain explicit independent lanes, never fabricated edges.
+  for (const screen of raw.screens) if (!visited.has(screen.id)) walk(screen.id, 0, nextLane++, true);
+  return positions;
+}
+;return {arrangeFrames};})();
+modules["commands"]=(()=>{const { parseSpec }=modules["spec"];
+const { appendBrick }=modules["registry"];
+const { arrangeFrames }=modules["layout"];
+
+// Pure domain boundary: no DOM, filesystem, network, native writes or executable payloads.
+function executeProjectCommand(current, command) {
+  if (!Number.isSafeInteger(current.revision) || current.revision < 0 || current.revision >= Number.MAX_SAFE_INTEGER) throw new Error('Invalid current revision.');
+  if (!command || command.expectedRevision !== current.revision) throw new Error('Stale revision. Read the current project and retry the intended change.');
+  if (!['human', 'assistant', 'import'].includes(command.origin)) throw new Error('Command origin must be human, assistant or import.');
+  if (typeof command.summary !== 'string' || !command.summary.trim() || command.summary.length > 200) throw new Error('Provide a concise change summary (1–200 characters).');
+  const copy = value => JSON.parse(JSON.stringify(value));
+  let working = copy(current.working), editor = copy(current.editor);
+  const payload = command.payload ?? {};
+  let result = null;
+  if (command.type === 'elements.append') {
+    const screen=working.screens.find(item=>item.id===payload.screen);
+    if(!screen||!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>20)throw new Error('Choose a screen and propose 1–20 controls.');
+    for(const control of payload.controls){if(control.type==='tabs')throw new Error('Builder currently accepts leaf components only.');screen.controls.push(copy(control));if(['button','card','toggle','slider'].includes(control.type))screen.initialFocus??=control.id;}
+    screen.evidence={status:'proposed',method:'source-review',note:'Accepted agent-proposed editable elements; native behavior unverified.'};
+  } else if (command.type === 'project.replace') {
+    // Used by existing property forms. Baseline is deliberately outside this boundary.
+    working = copy(payload.working);
+  } else if (command.type === 'screen.patch') {
+    const screen = working.screens.find(item => item.id === payload.screen);
+    if (!screen) throw new Error('Unknown screen: ' + payload.screen);
+    for (const [key, value] of Object.entries(payload.fields ?? {})) {
+      if (!['title', 'description', 'lane'].includes(key)) throw new Error('Unsupported screen field: ' + key);
+      screen[key] = value;
+    }
+    screen.evidence = { status: 'proposed', method: 'source-review', note: 'Authored screen properties; native implementation unverified.' };
+  } else if (command.type === 'component.add') {
+    result = appendBrick(working, payload.screen, payload.component, payload.label);
+    if (payload.box) working.screens.find(item => item.id === payload.screen).controls.find(item => item.id === result).box = copy(payload.box);
+  } else if (command.type === 'frames.arrange') {
+    editor.positions = arrangeFrames(working);
+  } else if (command.type === 'frames.move') {
+    for (const [id, point] of Object.entries(payload.positions ?? {})) {
+      if (!working.screens.some(screen => screen.id === id) || !point || ![point.x, point.y].every(value => Number.isFinite(value) && Math.abs(value) <= 100000)) throw new Error('Invalid frame position: ' + id);
+      editor.positions[id] = { x: point.x, y: point.y };
+    }
+  } else if (command.type === 'frame.move') {
+    if (!working.screens.some(item => item.id === payload.screen)) throw new Error('Unknown frame: ' + payload.screen);
+    if (![payload.x, payload.y].every(value => Number.isFinite(value) && Math.abs(value) <= 100000)) throw new Error('Frame coordinates must be finite and within ±100000.');
+    editor.positions[payload.screen] = { x: payload.x, y: payload.y };
+  } else throw new Error('Unsupported command: ' + command.type);
+  parseSpec(JSON.stringify(working));
+  const defaults = working.screens.some(screen => !Object.hasOwn(editor.positions, screen.id)) ? arrangeFrames(working) : {};
+  for (const screen of working.screens) if (!Object.hasOwn(editor.positions, screen.id)) {
+    const point = { ...defaults[screen.id] };
+    while (Object.values(editor.positions).some(other => Math.abs(other.x - point.x) < 520 && Math.abs(other.y - point.y) < 330)) point.y += 360;
+    editor.positions[screen.id] = point;
+  }
+  for (const id of Object.keys(editor.positions)) if (!working.screens.some(screen => screen.id === id)) delete editor.positions[id];
+  return {
+    working, editor, revision: current.revision + 1, result,
+    change: { revision: current.revision + 1, origin: command.origin, type: command.type, summary: command.summary }
+  };
+}
+;return {executeProjectCommand};})();
+modules["skill"]=(()=>{const validId=id=>typeof id==='string'&&/^[a-z][a-z0-9._-]{0,79}$/.test(id)&&!id.includes('..');
+function check(value,message){if(!value)throw new Error(message);}
+function validateSkill(value){
+ check(value&&Object.keys(value).every(key=>['id','title','description','license','provenance','markdown','resources'].includes(key)),'Unknown skill metadata field');
+ check(value&&validId(value.id),'Invalid stable skill ID');check(typeof value.title==='string'&&value.title.trim()&&value.title.length<=160,'Skill title required');
+ check(typeof value.description==='string'&&value.description.trim()&&value.description.length<=1000,'Skill description required');
+ check(typeof value.license==='string'&&value.license.trim()&&value.license.length<=300,'Preserve a license or explicit rights status');
+ check(typeof value.provenance==='string'&&value.provenance.trim()&&value.provenance.length<=2000,'Preserve provenance');
+ check(typeof value.markdown==='string'&&value.markdown.length<=100000&&value.markdown.startsWith('---\n'),'SKILL.md needs YAML front matter');
+ const match=value.markdown.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);check(match,'Complete YAML front matter required');const front=match[1];check(front.split('\n').includes('name: '+value.id)&&/^description: .+/m.test(front),'Front matter name must match stable ID and include description');
+ const resources=value.resources??{};check(typeof resources==='object'&&!Array.isArray(resources),'Resources must be a text resource map');check(Object.keys(resources).length<=32,'Maximum 32 supporting text resources');
+ for(const [name,text] of Object.entries(resources)){check(/^(?:references\/)?[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(md|json|txt)$/.test(name)&&!name.includes('..'),'Unsupported resource path');check(typeof text==='string'&&text.length<=100000,'Resource exceeds size limit');}
+ check(new TextEncoder().encode(JSON.stringify(value)).length<=500000,'Skill package too large');return structuredClone({...value,resources});
+}
+;return {validateSkill};})();
+globalThis.TextEncoder=class {encode(text){const bytes=[];for(const character of String(text)){let c=character.codePointAt(0);if(c>=0xd800&&c<=0xdfff)c=0xfffd;if(c<128)bytes.push(c);else if(c<2048)bytes.push(192|(c>>6),128|(c&63));else if(c<65536)bytes.push(224|(c>>12),128|((c>>6)&63),128|(c&63));else bytes.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));}return new Uint8Array(bytes);}};
+globalThis.turbouiDomain=(operation,text)=>{try{const input=JSON.parse(text);let value;if(operation==='validate'){modules.spec.parseSpec(JSON.stringify(input));value=input;}else if(operation==='skill'){value=modules.skill.validateSkill(input);}else if(operation==='command'){value=modules.commands.executeProjectCommand(input.current,input.command);}else throw new Error('Unsupported domain operation');return JSON.stringify({ok:true,value});}catch(error){return JSON.stringify({ok:false,error:String(error.message).slice(0,2000)});}};

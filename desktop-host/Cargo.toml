@@ -1,0 +1,10 @@
+[package]
+name = "turboui-desktop"
+version = "0.1.0"
+edition = "2021"
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+[dependencies]
+tauri = { version = "=2.12.5", features = [] }
+turboui-host = { path = "../rust-host" }
+tokio = { version = "1", features = ["rt-multi-thread"] }

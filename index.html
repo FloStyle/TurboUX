@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-35vFEJLKy7qDvnssYBx6t+OtNbVWFY770kyo/Y1KSeg='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-PBaASWbZr1Hh/Kex0dkxvQ7VHnE1tjTPx10hOkY61fo='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1210,7 +1210,11 @@
 body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 .project-picker { font-size:0; }.project-menu { position:relative; font-size:13px; }.project-menu summary { cursor:pointer; padding:6px 10px; max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.project-menu>div { position:fixed; top:44px; right:16px; width:300px; max-height:60vh; overflow:auto; z-index:40; background:#292929; padding:12px; border:1px solid #484848; box-shadow:0 8px 24px #0006; }.project-menu input { width:100%; }.project-menu>div>div { display:grid; gap:3px; margin-top:8px; }.project-menu button { text-align:left; border:0; background:transparent; }.project-menu button:hover{background:#3a3a3a}.passive-element.element-list { pointer-events:auto; }
 
-.palette-tile { position:relative; min-width:0; }.palette-tile>.palette-brick { width:100%; height:100%; }.palette-tile>.preset-favorite { position:absolute; top:2px; right:2px; padding:0; width:22px; min-height:22px; background:#222c; border:0; }</style>
+.palette-tile { position:relative; min-width:0; }.palette-tile>.palette-brick { width:100%; height:100%; }.palette-tile>.preset-favorite { position:absolute; top:2px; right:2px; padding:0; width:22px; min-height:22px; background:#222c; border:0; }
+
+.canvas-link-options > div { position:fixed; left:calc(var(--shell-rail) + var(--shell-left) + 12px); bottom:48px; max-height:65vh; overflow:auto; z-index:30; }.unplaced-actions > div { position:fixed; right:24px; bottom:48px; z-index:30; }
+
+.element-builder { width:min(760px,90vw); max-height:85vh; overflow:auto; padding:24px; background:#242424; color:#eee; border:1px solid #484848; border-radius:10px; }.element-builder header{display:flex;justify-content:space-between;align-items:center}.element-builder label{display:grid;gap:8px;margin:16px 0}.element-builder textarea{width:100%;background:#191919;color:#eee;padding:12px;border:1px solid #484848}.element-builder output{display:block;color:#bbb;font-size:13px;margin:12px 0}.builder-preview{position:relative;background:#171717;overflow:hidden}.builder-layer{position:absolute;display:flex;align-items:center;justify-content:center;overflow:hidden}.builder-proposal{padding:16px 0;border-top:1px solid #444}.builder-proposal h3{font-size:15px}</style>
 </head>
 <body>
   <header class="workbar">
@@ -2953,7 +2957,12 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if (command.type === 'project.replace') {
+  if (command.type === 'elements.append') {
+    const screen=working.screens.find(item=>item.id===payload.screen);
+    if(!screen||!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>20)throw new Error('Choose a screen and propose 1–20 controls.');
+    for(const control of payload.controls){if(control.type==='tabs')throw new Error('Builder currently accepts leaf components only.');screen.controls.push(copy(control));if(['button','card','toggle','slider'].includes(control.type))screen.initialFocus??=control.id;}
+    screen.evidence={status:'proposed',method:'source-review',note:'Accepted agent-proposed editable elements; native behavior unverified.'};
+  } else if (command.type === 'project.replace') {
     // Used by existing property forms. Baseline is deliberately outside this boundary.
     working = copy(payload.working);
   } else if (command.type === 'screen.patch') {
@@ -3986,7 +3995,7 @@ function createFlow({ editor, preview, editScreen }) {
 
   function drawScreenTree(){
     const raw=snapshot.working,query=$('canvas-search').value.toLowerCase(),tree=$('screen-tree');tree.replaceChildren();
-    for(const lane of [...new Set(raw.screens.map(screen=>screen.lane??'Screens'))]){const group=node('details');group.open=true;group.append(node('summary','',lane));for(const screen of raw.screens.filter(s=>(s.lane??'Screens')===lane&&(s.title+' '+s.id).toLowerCase().includes(query))){const button=node('button','',screen.title);button.type='button';button.append(node('small','',screen.id));button.setAttribute('aria-current',String(screen.id===selected));button.onclick=()=>{if(entered){if(playing)exitContents();if(!exitContents())return;}if(chooseFrame(screen.id)){focusFrame(screen.id);$('screen-picker').open=false;}};group.append(button);}if(group.children.length>1)tree.append(group);}
+    for(const lane of [...new Set(raw.screens.map(screen=>screen.lane??'Screens'))]){const group=node('details');group.open=true;group.append(node('summary','',lane));for(const screen of raw.screens.filter(s=>(s.lane??'Screens')===lane&&(s.title+' '+s.id).toLowerCase().includes(query))){const button=node('button','',screen.title);button.type='button';button.append(node('small','',screen.id));button.setAttribute('aria-current',String(screen.id===selected));button.onclick=()=>{if(entered){if(playing)exitContents();if(!exitContents())return;}if(chooseFrame(screen.id)){focusFrame(screen.id);if(!$('screen-picker').closest('.shell-left'))$('screen-picker').open=false;}};group.append(button);}if(group.children.length>1)tree.append(group);}
   }
   function key(route) { return JSON.stringify([route.source, route.caller.token, route.ri, route.ei]); }
   function showForm() {
@@ -4156,7 +4165,7 @@ function createFlow({ editor, preview, editScreen }) {
   $('quick-tools').append($('project-save-state'));
   new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {
-    captureCamera(){return {view:{...view},selected,selection:[...selection],previousView:previousView?{...previousView}:null};},
+    captureCamera(){return {view:{...(previousView??view)},selected,selection:[...selection]};},
     restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
     show: draw,
     select(id, edit = false) { if (chooseFrame(id)) { focusFrame(id); if (edit) enterContents(); } },
@@ -4168,10 +4177,14 @@ function createFlow({ editor, preview, editScreen }) {
 return {createFlow};
 })();
 modules["service-ui"] = (() => {
+const { executeProjectCommand } = modules["commands"];
+const { paintPresentation } = modules["presentation"];
+const { paintMaterial } = modules["material"];
 const { node } = modules["view"];
-async function connectService(editor,loadProject){
+async function connectService(editor,loadProject,getSelection=()=>null){
  const launch=node('button','','Skill Library');launch.id='skill-library-open';launch.type='button';launch.title='Create and edit reusable SKILL.md packages';document.querySelector('[data-workspace="guide"]').textContent='References';document.querySelector('.workspace-nav').append(launch);
- if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'){launch.onclick=()=>alert('Launch the local app with npm start to edit shared skills and save projects. Offline reference reading remains available.');return;}
+ const builderLaunch=node('button','','Build with agent');builderLaunch.type='button';document.getElementById('canvas-palette').prepend(builderLaunch);
+ if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'){builderLaunch.onclick=launch.onclick=()=>alert('Launch TurboUI.exe or its --web mode to edit shared skills and save projects. Offline reference reading remains available.');return;}
  let key;try{key=(await(await fetch('/api/session')).json()).key;}catch{return;}
  async function api(path,data){const response=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'X-TurboUI-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error);return value;}
  const known=new Map();const save=node('button','','▣');save.setAttribute('aria-label','Save project to local service');save.type='button';save.title='Save current project to local service';const open=node('button','','Saved projects');open.type='button';const monitor=node('details','service-monitor');monitor.innerHTML='<summary>Local app · MCP</summary><div><output></output><button type="button" data-review>Review pending changes</button></div>';document.getElementById('quick-tools').append(save,monitor);monitor.querySelector('div').prepend(open);
@@ -4179,6 +4192,10 @@ async function connectService(editor,loadProject){
  save.onclick=async()=>{try{const snapshot=editor.snapshot(),id=snapshot.working.id;if(!known.has(id)){const existing=await api('projects/'+id);if(existing)throw new Error('A saved revision exists. Open it first to establish a conflict-safe editing base; export this local draft before switching.');known.set(id,0);}const record=await api('projects/save',{id,expectedRevision:known.get(id),data:snapshot});known.set(id,record.revision);editor.markSaved(record.revision);output.textContent='Saved project revision '+record.revision;}catch(error){output.textContent=error.message;monitor.open=true;}};
  open.onclick=async()=>{try{const list=await api('projects');const id=prompt('Saved project ID:\n'+list.map(r=>r.id+' · r'+r.revision).join('\n'));if(!id)return;const record=await api('projects/'+id);if(!record)throw new Error('Project not found');if(await loadProject(record.data)){known.set(id,record.revision);editor.markSaved(record.revision);}}catch(e){output.textContent=e.message;monitor.open=true;}};
  monitor.querySelector('[data-review]').onclick=async()=>{try{const list=await api('proposals');const id=prompt('Proposal ID to inspect:\n'+list.map(r=>r.id).join('\n'));if(!id)return;const record=await api('proposals/'+id);if(!record)throw new Error('Proposal not found');if(confirm(JSON.stringify(record.data,null,2)+'\nApply through revision checks?'))await api('proposals/apply',{id});}catch(e){output.textContent=e.message;monitor.open=true;}};
+ const builder=node('dialog','element-builder');builder.innerHTML='<header><strong>Element proposal builder</strong><button data-close>Close</button></header><p data-context></p><label>Describe the editable element or composition<textarea data-description rows="4" maxlength="2000" placeholder="Use this screen reference to propose a card with title and a disabled action…"></textarea></label><div><button data-request>Send local request</button><button data-refresh>Refresh proposals</button></div><output data-status>External agent via MCP · no cloud provider connected</output><div data-proposals></div>';document.body.append(builder);const builderStatus=builder.querySelector('[data-status]');
+ builderLaunch.onclick=()=>{const snapshot=editor.snapshot(),screen=getSelection();builder.querySelector('[data-context]').textContent=snapshot.working.title+' / '+(screen??'Select a screen first')+' · references stay local';builder.showModal();};builder.querySelector('[data-close]').onclick=()=>builder.close();
+ builder.querySelector('[data-request]').onclick=async()=>{try{const snapshot=editor.snapshot(),id=snapshot.working.id,screen=getSelection();if(!known.has(id)||snapshot.sessionDirty)throw new Error('Save this project to the local service first so the agent and editor share a revision.');if(!screen)throw new Error('Select a screen first.');const record=await api('builder/request',{projectId:id,screen,expectedRevision:known.get(id),description:builder.querySelector('[data-description]').value});builderStatus.textContent='Request '+record.id+' saved. Ask your connected agent to inspect proposals and return an elements.append proposal. Nothing has been generated or applied yet.';}catch(e){builderStatus.textContent=e.message;}};
+ builder.querySelector('[data-refresh]').onclick=async()=>{try{const list=await api('proposals'),container=builder.querySelector('[data-proposals]');container.replaceChildren();let count=0;for(const item of list){const record=await api('proposals/'+item.id),data=record.data;if(data.status!=='pending'||data.operation!=='project.command'||data.payload.id!==editor.snapshot().working.id||data.payload.command.type!=='elements.append')continue;count++;const current=await api('projects/'+data.payload.id);const result=executeProjectCommand({...current.data,revision:current.revision},data.payload.command);const article=node('section','builder-proposal');article.append(node('h3','',data.summary));const preview=node('div','builder-preview');const viewport=result.working.viewport??{width:1920,height:1080};preview.style.aspectRatio=viewport.width+'/'+viewport.height;for(const control of data.payload.command.payload.controls){const element=node('div','builder-layer',control.label),box=control.box;if(!box)continue;Object.assign(element.style,{left:box.x/viewport.width*100+'%',top:box.y/viewport.height*100+'%',width:box.width/viewport.width*100+'%',height:box.height/viewport.height*100+'%'});paintPresentation(element,control);paintMaterial(element,control);preview.append(element);}article.append(preview,node('p','',data.payload.command.payload.controls.length+' new editable layers. Existing layers/routes remain unchanged.'));const apply=node('button','','Accept proposal');apply.type='button';apply.onclick=async()=>{try{if(editor.snapshot().sessionDirty)throw new Error('Save or export your local draft before accepting remote changes.');if(!editor.canReplace())return;const applied=await api('proposals/apply',{id:record.id});if(await loadProject(applied.data)){known.set(applied.id,applied.revision);editor.markSaved(applied.revision);}builderStatus.textContent='Applied revision '+applied.revision+'. Refine layers in Edit and save a reusable preset.';builder.close();}catch(e){builderStatus.textContent=e.message;}};article.append(apply);container.append(article);}builderStatus.textContent=count?count+' validated proposals ready for review.':'No matching agent proposal yet. No generation is running in this app.';}catch(e){builderStatus.textContent=e.message;}};
  const dialog=node('dialog','skill-editor');dialog.innerHTML='<header><strong>Shared Skill Library</strong><button data-close>Close</button></header><div class="skill-layout"><aside><input data-search type="search" placeholder="Search reusable skills"><button data-new>New skill</button><div data-list></div></aside><form><output data-status>No skill selected</output><label>Stable ID<input name="id" required></label><label>Title<input name="title" required></label><label>Description<input name="description" required></label><label>License / rights<input name="license" required></label><label>Provenance<textarea name="provenance" rows="2"></textarea></label><label>SKILL.md<textarea name="markdown" rows="14" spellcheck="false"></textarea></label><details><summary>Supporting text resources</summary><label>Path → content JSON<textarea name="resources" rows="5" spellcheck="false"></textarea></label></details><footer><button type="submit">Save revision</button><button type="button" data-reload>Reload latest</button><button type="button" data-history>Recover revision</button><button type="button" data-draft>Recover local draft</button></footer></form></div>';document.body.append(dialog);
  const form=dialog.querySelector('form'),status=dialog.querySelector('[data-status]');let current=null,revision=0,dirty=false,items=[];
  const fields=['id','title','description','license','provenance','markdown','resources'];const input=name=>form.elements.namedItem(name);
@@ -4359,7 +4376,7 @@ function selectScreen(id, edit = false) {
 }
 const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
-connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; });
+connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected);
 function rememberProject() {
   if (!currentSession) return;
   sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive, camera: flowEditor.captureCamera(), representation: canvas.dataset.mode });

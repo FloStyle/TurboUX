@@ -349,7 +349,7 @@ export function createFlow({ editor, preview, editScreen }) {
 
   function drawScreenTree(){
     const raw=snapshot.working,query=$('canvas-search').value.toLowerCase(),tree=$('screen-tree');tree.replaceChildren();
-    for(const lane of [...new Set(raw.screens.map(screen=>screen.lane??'Screens'))]){const group=node('details');group.open=true;group.append(node('summary','',lane));for(const screen of raw.screens.filter(s=>(s.lane??'Screens')===lane&&(s.title+' '+s.id).toLowerCase().includes(query))){const button=node('button','',screen.title);button.type='button';button.append(node('small','',screen.id));button.setAttribute('aria-current',String(screen.id===selected));button.onclick=()=>{if(entered){if(playing)exitContents();if(!exitContents())return;}if(chooseFrame(screen.id)){focusFrame(screen.id);$('screen-picker').open=false;}};group.append(button);}if(group.children.length>1)tree.append(group);}
+    for(const lane of [...new Set(raw.screens.map(screen=>screen.lane??'Screens'))]){const group=node('details');group.open=true;group.append(node('summary','',lane));for(const screen of raw.screens.filter(s=>(s.lane??'Screens')===lane&&(s.title+' '+s.id).toLowerCase().includes(query))){const button=node('button','',screen.title);button.type='button';button.append(node('small','',screen.id));button.setAttribute('aria-current',String(screen.id===selected));button.onclick=()=>{if(entered){if(playing)exitContents();if(!exitContents())return;}if(chooseFrame(screen.id)){focusFrame(screen.id);if(!$('screen-picker').closest('.shell-left'))$('screen-picker').open=false;}};group.append(button);}if(group.children.length>1)tree.append(group);}
   }
   function key(route) { return JSON.stringify([route.source, route.caller.token, route.ri, route.ei]); }
   function showForm() {
@@ -519,7 +519,7 @@ export function createFlow({ editor, preview, editScreen }) {
   $('quick-tools').append($('project-save-state'));
   new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {
-    captureCamera(){return {view:{...view},selected,selection:[...selection],previousView:previousView?{...previousView}:null};},
+    captureCamera(){return {view:{...(previousView??view)},selected,selection:[...selection]};},
     restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
     show: draw,
     select(id, edit = false) { if (chooseFrame(id)) { focusFrame(id); if (edit) enterContents(); } },

@@ -6,3 +6,10 @@ dist/
 .env*
 __pycache__/
 *.pyc
+
+rust-host/target/
+
+.runtime-rust-preview/
+
+desktop-host/target/
+desktop-host/gen/
