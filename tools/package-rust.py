@@ -20,6 +20,9 @@ for private in (False, True):
             if file.is_symlink():
                 raise ValueError("Symlink refused: " + str(file))
             entries.append((file, "app/" + file.relative_to(ROOT).as_posix()))
+    for file in (ROOT / "adapters/figma").iterdir():
+        if file.is_file() and not file.is_symlink():
+            entries.append((file, "adapters/figma/" + file.name))
     target = OUT / ("TurboUI-0.1.0-rust-preview-" + ("private-SAMPLE" if private else "generic") + ".zip")
     manifest = []
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:

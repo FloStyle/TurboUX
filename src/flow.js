@@ -1,11 +1,13 @@
 import { exportHandoff } from './handoff.js';
 import { routeCable, cablePath } from './routing.js';
-import { exportScene, importScene } from './interchange.js';
+import { exportScene } from './interchange.js';
+import { reviewSceneImport } from './scene-review.js';
 import { node } from './view.js';
 import { referenceAsset, paletteEvidence } from './package-data.js';
 import { componentRegistry } from './registry.js';
 import { createArtboard } from './artboard.js';
 
+function download(name,value){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'})),link=node('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const NS = 'http://www.w3.org/2000/svg';
 const proposal = { status: 'proposed', method: 'source-review', note: 'User-authored flow connection; not observed game behavior.' };
 function element(tag, attrs = {}, text) {
@@ -469,7 +471,7 @@ export function createFlow({ editor, preview, editScreen }) {
   $('umg-export').addEventListener('click',()=>{const report=exportHandoff(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=node('a');link.href=url;link.download=report.projectId+'.umg-handoff.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   $('scene-export').addEventListener('click',()=>{const value=exportScene(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   $('scene-import').addEventListener('click',()=>$('scene-file').click());
-  $('scene-file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Scene exceeds 1 MiB');const imported=importScene(editor.snapshot(),JSON.parse(await file.text()));if(imported.losses.length&&!confirm('Import supported changes with this loss report?\n'+imported.losses.join('\n')))return;editor.change(raw=>Object.assign(raw,imported.working));message('Imported supported scene subset. '+imported.losses.length+' loss notes.');}catch(error){message(error.message);}finally{event.target.value='';}});
+  $('scene-file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Scene exceeds 1 MiB');reviewSceneImport(editor,JSON.parse(await file.text()),download,message);}catch(error){message(error.message);}finally{event.target.value='';}});
   $('undo-command').addEventListener('click', () => editor.undo()); $('redo-command').addEventListener('click', () => editor.redo());
   host.addEventListener('wheel', event => {
     if (playing && live.contains(event.target)) return;

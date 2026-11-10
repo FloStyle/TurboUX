@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-MaMOJLBBYpHeQPh0n8o6UKfc7b92JVz0X733SD+Ih9s='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-GlKlgsKJbllCox5u0941sfcileUxeVRR787tZEMlHEE='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1236,7 +1236,9 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 
 .motion-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.motion-values label{display:grid;font-size:11px}.motion-values input,.motion-values select{min-width:0;width:100%}
 
-.export-menu{position:relative}.export-menu>summary{list-style:none;cursor:pointer;padding:6px 10px;font-size:18px}.export-menu>div{position:absolute;right:0;top:36px;z-index:90;min-width:210px;display:grid;padding:8px;background:#282828;border-radius:7px;box-shadow:0 8px 32px #0007}.export-menu>div button{text-align:left;border:0;background:transparent;padding:9px;font-size:12px}.export-menu>div button:hover{background:#ffffff0a}</style>
+.export-menu{position:relative}.export-menu>summary{list-style:none;cursor:pointer;padding:6px 10px;font-size:18px}.export-menu>div{position:absolute;right:0;top:36px;z-index:90;min-width:210px;display:grid;padding:8px;background:#282828;border-radius:7px;box-shadow:0 8px 32px #0007}.export-menu>div button{text-align:left;border:0;background:transparent;padding:9px;font-size:12px}.export-menu>div button:hover{background:#ffffff0a}
+
+.scene-review{width:min(900px,90vw);max-height:85vh;background:#242424;color:#eee;border:1px solid #555;border-radius:12px;padding:24px}.scene-review::backdrop{background:#0009}.scene-review h2{margin:0 0 16px}.scene-review-body{max-height:60vh;overflow:auto}.scene-review-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:16px}.scene-change{padding:10px 0;border-bottom:1px solid #ffffff14}.scene-before-after{display:grid;grid-template-columns:1fr 1fr;gap:16px}.scene-before-after pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px ui-monospace,monospace;max-height:260px;overflow:auto}.scene-change dd{margin:8px 0}.scene-change label{display:inline-flex;gap:8px;align-items:center}</style>
 </head>
 <body>
   <header class="workbar">
@@ -3894,6 +3896,21 @@ function importScene(current,scene){
 }
 return {exportScene, importScene};
 })();
+modules["scene-review"] = (() => {
+const { importScene, exportScene } = modules["interchange"];
+const { node } = modules["view"];
+function reviewSceneImport(editor,scene,download,message){
+ const current=editor.snapshot(),dialog=node('dialog','scene-review');dialog.setAttribute('aria-label','Review scene import');
+ const heading=node('h2','','Review scene changes'),body=node('div','scene-review-body'),footer=node('div','scene-review-actions'),cancel=node('button','','Keep current project');cancel.type='button';cancel.onclick=()=>dialog.close();footer.append(cancel);dialog.append(heading,body,footer);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ let imported;try{imported=importScene(current,scene);}catch(error){body.append(node('p','',error.message));if(scene.baseRevision!==current.revision){body.append(node('p','','Incoming changes were not applied. Export the current revision and rebase the design edits against it.'));const fresh=node('button','','Export current scene');fresh.type='button';fresh.onclick=()=>download(current.working.id+'.scene.json',exportScene(current));footer.append(fresh);}dialog.showModal();return;}
+ const selected=new Set(),changed=[];
+ for(const screen of imported.working.screens){const before=current.working.screens.find(item=>item.id===screen.id);if(JSON.stringify({...before,evidence:null})===JSON.stringify({...screen,evidence:null}))continue;changed.push(screen);selected.add(screen.id);const row=node('details','scene-change'),summary=node('summary'),label=node('label'),check=node('input');check.type='checkbox';check.checked=true;check.onchange=()=>{if(check.checked)selected.add(screen.id);else selected.delete(screen.id);};label.append(check,document.createTextNode(' Import '+screen.title+' · '+screen.id));summary.append(label);row.append(summary);const list=node('dl');for(const key of ['title','groups','controls'])if(JSON.stringify(before[key])!==JSON.stringify(screen[key])){list.append(node('dt','',key),node('dd',''));const values=node('div','scene-before-after');for(const [title,value] of [['Current',before[key]],['Incoming',screen[key]]]){const column=node('div');column.append(node('strong','',title),node('pre','',JSON.stringify(value??null,null,2)));values.append(column);}list.lastChild.append(values);}row.append(list);body.append(row);}
+ body.prepend(node('p','',changed.length+' changed screens. Uncheck a screen to retain its current layers. Routes and baseline captures remain in the project.'));
+ if(imported.losses.length){const notes=node('details');notes.append(node('summary','',imported.losses.length+' loss / preservation notes'));const list=node('ul');for(const loss of imported.losses)list.append(node('li','',loss));notes.append(list);body.append(notes);}
+ const apply=node('button','','Apply selected screens');apply.type='button';apply.disabled=!changed.length;apply.onclick=()=>{try{if(editor.snapshot().revision!==current.revision)throw new Error('Project changed while reviewing. Close and import again.');if(!selected.size){dialog.close();return;}editor.change(raw=>{for(const screen of changed)if(selected.has(screen.id))raw.screens[raw.screens.findIndex(item=>item.id===screen.id)]=structuredClone(screen);});dialog.close();message('Imported '+selected.size+' reviewed screens. Undo is available.');}catch(error){message(error.message);}};footer.append(apply);dialog.showModal();
+}
+return {reviewSceneImport};
+})();
 modules["handoff"] = (() => {
 const { componentRegistry } = modules["registry"];
 const { paletteEvidence } = modules["package-data"];
@@ -3944,12 +3961,14 @@ return {routeCable, cablePath};
 modules["flow"] = (() => {
 const { exportHandoff } = modules["handoff"];
 const { routeCable, cablePath } = modules["routing"];
-const { exportScene, importScene } = modules["interchange"];
+const { exportScene } = modules["interchange"];
+const { reviewSceneImport } = modules["scene-review"];
 const { node } = modules["view"];
 const { referenceAsset, paletteEvidence } = modules["package-data"];
 const { componentRegistry } = modules["registry"];
 const { createArtboard } = modules["artboard"];
 
+function download(name,value){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'})),link=node('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const NS = 'http://www.w3.org/2000/svg';
 const proposal = { status: 'proposed', method: 'source-review', note: 'User-authored flow connection; not observed game behavior.' };
 function element(tag, attrs = {}, text) {
@@ -4413,7 +4432,7 @@ function createFlow({ editor, preview, editScreen }) {
   $('umg-export').addEventListener('click',()=>{const report=exportHandoff(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=node('a');link.href=url;link.download=report.projectId+'.umg-handoff.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   $('scene-export').addEventListener('click',()=>{const value=exportScene(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   $('scene-import').addEventListener('click',()=>$('scene-file').click());
-  $('scene-file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Scene exceeds 1 MiB');const imported=importScene(editor.snapshot(),JSON.parse(await file.text()));if(imported.losses.length&&!confirm('Import supported changes with this loss report?\n'+imported.losses.join('\n')))return;editor.change(raw=>Object.assign(raw,imported.working));message('Imported supported scene subset. '+imported.losses.length+' loss notes.');}catch(error){message(error.message);}finally{event.target.value='';}});
+  $('scene-file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Scene exceeds 1 MiB');reviewSceneImport(editor,JSON.parse(await file.text()),download,message);}catch(error){message(error.message);}finally{event.target.value='';}});
   $('undo-command').addEventListener('click', () => editor.undo()); $('redo-command').addEventListener('click', () => editor.redo());
   host.addEventListener('wheel', event => {
     if (playing && live.contains(event.target)) return;

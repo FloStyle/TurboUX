@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
-MODULES = ("hierarchy", "spec", "model", "input", "package-data", "material", "motion", "presentation", "view", "guide", "preset", "registry", "layout", "commands", "editor", "devices", "geometry", "artboard", "interchange", "handoff", "routing", "flow", "builder", "service-ui", "shell", "main")
+MODULES = ("hierarchy", "spec", "model", "input", "package-data", "material", "motion", "presentation", "view", "guide", "preset", "registry", "layout", "commands", "editor", "devices", "geometry", "artboard", "interchange", "scene-review", "handoff", "routing", "flow", "builder", "service-ui", "shell", "main")
 IMPORT = re.compile(r"^import \{([^}]+)\} from '\./([a-z-]+)\.js';[ \t]*$", re.M)
 EXPORT = re.compile(r"^export (?:async )?(?:function|const) ([A-Za-z_]\w*)", re.M)
 
