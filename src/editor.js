@@ -1,3 +1,4 @@
+import { validateSelection } from './context.js';
 import { userPresetDocument } from './registry.js';
 import { parseSpec } from './spec.js';
 import { node } from './view.js';
@@ -19,7 +20,7 @@ export function readProject(text) {
   parseSpec(JSON.stringify(value.baseline));
   parseSpec(JSON.stringify(value.working));
   for (const key of Object.keys(value)) if (!['format', 'version', 'baseline', 'working', 'editor', 'sessionDirty', 'revision'].includes(key)) throw new Error('Unsupported project field: ' + key + '. Import refused to avoid losing data.');
-  for (const key of Object.keys(value.editor ?? {})) if (!['positions', 'space'].includes(key)) throw new Error('Unsupported editor metadata: ' + key + '. Import refused to avoid losing data.');
+  for (const key of Object.keys(value.editor ?? {})) if (!['positions', 'space', 'selection'].includes(key)) throw new Error('Unsupported editor metadata: ' + key + '. Import refused to avoid losing data.');
   if (value.editor?.space !== undefined && value.editor.space !== 'frames-v1') throw new Error('Unsupported editor coordinate space; import refused.');
   const positions = value.editor?.positions ?? {};
   if (!positions || typeof positions !== 'object' || Array.isArray(positions)) throw new Error('Invalid editor positions.');
@@ -28,7 +29,7 @@ export function readProject(text) {
     if (Object.keys(point).some(key => !['x', 'y'].includes(key))) throw new Error('Unsupported frame-position field on ' + id);
   }
   if (value.revision !== undefined && (!Number.isSafeInteger(value.revision) || value.revision < 0)) throw new Error('Invalid project revision.');
-  return { baseline: value.baseline, working: value.working, editor: { positions, space: value.editor?.space }, revision: value.revision ?? 0 };
+  return { baseline: value.baseline, working: value.working, editor: { positions, space: value.editor?.space, ...(value.editor?.selection?{selection:validateSelection(value.working,value.editor.selection)}:{}) }, revision: value.revision ?? 0 };
 }
 
 export function createEditor({ apply, attach, inspect }) {

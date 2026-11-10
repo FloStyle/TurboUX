@@ -7,7 +7,16 @@ use std::time::{Duration, Instant};
 
 /// Executes only the compiled-in domain bundle; requests are JSON values, never code.
 pub fn domain(operation: &str, input: &Value) -> Result<Value, String> {
-    if !["validate", "command", "skill", "preset"].contains(&operation) {
+    if ![
+        "validate",
+        "command",
+        "skill",
+        "preset",
+        "selection",
+        "builder.request",
+    ]
+    .contains(&operation)
+    {
         return Err("Unsupported domain operation".into());
     }
     let text = serde_json::to_string(input).map_err(|e| e.to_string())?;

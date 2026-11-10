@@ -510,6 +510,7 @@ export function createFlow({ editor, preview, editScreen }) {
   window.addEventListener('blur', () => { space = false; if (wireDrag) wireDrag.cancel(); if (cancelFrame) cancelFrame(); if (cancelPan) cancelPan(); });
   document.addEventListener('turboui-project', event => {
     if (event.detail?.replace) { artboard.close(); editReturn = null; selected = null; selection.clear(); selectedRoute = ''; entered = false; playing = false; focused = false; view = { x: 36, y: 36, scale: .72 }; properties.hidden = true; inputs.hidden = true; $('route-panel').hidden = true; $('canvas-palette').hidden = true; $('active-view-tools').hidden = true; $('restart').hidden = true; }
+    if(event.detail?.replace){const requested=editor.snapshot()?.editor.selection;if(requested){selected=requested.screen;selection=new Set([selected]);}}
     draw();
   });
   $('canvas-properties-host').append(properties); properties.hidden = true;
@@ -519,6 +520,7 @@ export function createFlow({ editor, preview, editScreen }) {
   $('quick-tools').append($('project-save-state'));
   new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {
+    selectionContext(){return selected?{screen:selected,controls:entered&&!playing?artboard.selection():[]}:null;},
     captureCamera(){return {view:{...(previousView??view)},selected,selection:[...selection]};},
     restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
     show: draw,

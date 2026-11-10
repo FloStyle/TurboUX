@@ -198,7 +198,14 @@ impl Store {
         if expected >= 9007199254740991 {
             return Err("Revision exhausted".into());
         }
+        let selection = domain(
+            "selection",
+            &json!({"working":data["working"],"selection":data["editor"]["selection"]}),
+        )?;
         data["editor"] = json!({"positions":data["editor"]["positions"],"space":"frames-v1"});
+        if !selection.is_null() {
+            data["editor"]["selection"] = selection;
+        }
         data["revision"] = json!(expected + 1);
         self.write("projects", id, expected, data, actor, "project.save")
     }

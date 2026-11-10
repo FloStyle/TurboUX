@@ -1,3 +1,4 @@
+import { validateSelection } from './context.js';
 import { allLayerControls } from './hierarchy.js';
 import { editGroup } from './hierarchy.js';
 import { parseSpec } from './spec.js';
@@ -14,7 +15,8 @@ export function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if(command.type==='group.edit'){editGroup(working,payload);
+  if(command.type==='selection.set'){editor.selection=validateSelection(working,payload);
+  } else if(command.type==='group.edit'){editGroup(working,payload);
   } else if (command.type === 'elements.append') {
     const screen=working.screens.find(item=>item.id===payload.screen);
     if(!screen||!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>20)throw new Error('Choose a screen and propose 1–20 controls.');
@@ -47,6 +49,7 @@ export function executeProjectCommand(current, command) {
     editor.positions[payload.screen] = { x: payload.x, y: payload.y };
   } else throw new Error('Unsupported command: ' + command.type);
   parseSpec(JSON.stringify(working));
+  if(editor.selection){const screen=working.screens.find(s=>s.id===editor.selection.screen);if(!screen)delete editor.selection;else editor.selection=validateSelection(working,{screen:screen.id,controls:editor.selection.controls.filter(id=>allLayerControls(screen).some(c=>c.id===id))});}
   const defaults = working.screens.some(screen => !Object.hasOwn(editor.positions, screen.id)) ? arrangeFrames(working) : {};
   for (const screen of working.screens) if (!Object.hasOwn(editor.positions, screen.id)) {
     const point = { ...defaults[screen.id] };

@@ -23,7 +23,7 @@ export function createArtboard(editor, inspect, message) {
   function nudge(event){if(!currentBody||!selection.size||!event.key.startsWith('Arrow'))return false;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),items=movable(screen,selection),amount=event.shiftKey?10:1;changeBoxes(items,moveBoxes(items.map(c=>c.box),event.key==='ArrowLeft'?-amount:event.key==='ArrowRight'?amount:0,event.key==='ArrowUp'?-amount:event.key==='ArrowDown'?amount:0,raw.viewport));return true;}
   function position(style, box, viewport) { Object.assign(style, { left: box.x / viewport.width * 100 + '%', top: box.y / viewport.height * 100 + '%', width: box.width / viewport.width * 100 + '%', height: box.height / viewport.height * 100 + '%', zIndex: String((box.order ?? 0) + 10001) }); }
   function render(body, screen, raw) {
-    if (screenId !== screen.id) {selected = null;selection.clear();selectedGroup=null;insertTab=null;}
+    if (screenId !== screen.id) {const requested=editor.snapshot().editor.selection;selection=new Set(requested?.screen===screen.id?requested.controls:[]);selected=[...selection][0]??null;selectedGroup=null;insertTab=null;for(const tabs of screen.controls.filter(c=>c.type==='tabs')){const page=tabs.tabs.find(t=>t.controls.some(c=>c.id===selected));if(page){activeTabs.set(tabs.id,page.id);insertTab=page.id;}}}
     selection=new Set([...selection].filter(id=>allLayerControls(screen).some(c=>c.id===id)));
     screenId = screen.id; currentBody = body; body.replaceChildren(); body.classList.add('author-artboard');
     const vp = raw.viewport ?? { width:1920,height:1080,safeArea:.06 };
@@ -172,5 +172,5 @@ export function createArtboard(editor, inspect, message) {
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
-  return {render,add,refreshGrid,nudge,close(){cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
+  return {render,add,refreshGrid,nudge,selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
 }

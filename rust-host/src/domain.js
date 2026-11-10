@@ -607,7 +607,24 @@ function arrangeFrames(raw) {
   return positions;
 }
 ;return {arrangeFrames};})();
-modules["commands"]=(()=>{const { allLayerControls }=modules["hierarchy"];
+modules["context"]=(()=>{const { allLayerControls }=modules["hierarchy"];
+function validateSelection(working,value){
+ if(value==null)return null;
+ if(typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['screen','controls'].includes(k)))throw new Error('Selection requires screen and optional control IDs.');
+ const screen=working.screens.find(s=>s.id===value.screen);if(!screen)throw new Error('Unknown selected screen.');
+ const controls=value.controls??[];if(!Array.isArray(controls)||controls.length>40||new Set(controls).size!==controls.length||controls.some(id=>!allLayerControls(screen).some(c=>c.id===id)))throw new Error('Selected controls must belong to the selected screen (maximum 40).');
+ return {screen:screen.id,controls:[...controls]};
+}
+function validateBuilderRequest(working,input){
+ if(!input||Object.keys(input).some(k=>!['projectId','screen','expectedRevision','description','referenceScreens','componentIds'].includes(k)))throw new Error('Unsupported builder request fields.');
+ const selected=validateSelection(working,{screen:input.screen,controls:input.componentIds??[]});
+ if(input.projectId!==working.id||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.description!=='string'||!input.description.trim()||input.description.length>2000)throw new Error('Choose a saved project and description up to 2000 characters.');
+ const references=input.referenceScreens??[];if(!Array.isArray(references)||references.length>8||new Set(references).size!==references.length||references.some(id=>!working.screens.some(s=>s.id===id&&s.reference)))throw new Error('Choose up to 8 existing screen references.');
+ return {projectId:working.id,screen:selected.screen,expectedRevision:input.expectedRevision,description:input.description,referenceScreens:[...references],componentIds:selected.controls};
+}
+;return {validateSelection,validateBuilderRequest};})();
+modules["commands"]=(()=>{const { validateSelection }=modules["context"];
+const { allLayerControls }=modules["hierarchy"];
 const { editGroup }=modules["hierarchy"];
 const { parseSpec }=modules["spec"];
 const { appendBrick }=modules["registry"];
@@ -623,7 +640,8 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if(command.type==='group.edit'){editGroup(working,payload);
+  if(command.type==='selection.set'){editor.selection=validateSelection(working,payload);
+  } else if(command.type==='group.edit'){editGroup(working,payload);
   } else if (command.type === 'elements.append') {
     const screen=working.screens.find(item=>item.id===payload.screen);
     if(!screen||!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>20)throw new Error('Choose a screen and propose 1–20 controls.');
@@ -656,6 +674,7 @@ function executeProjectCommand(current, command) {
     editor.positions[payload.screen] = { x: payload.x, y: payload.y };
   } else throw new Error('Unsupported command: ' + command.type);
   parseSpec(JSON.stringify(working));
+  if(editor.selection){const screen=working.screens.find(s=>s.id===editor.selection.screen);if(!screen)delete editor.selection;else editor.selection=validateSelection(working,{screen:screen.id,controls:editor.selection.controls.filter(id=>allLayerControls(screen).some(c=>c.id===id))});}
   const defaults = working.screens.some(screen => !Object.hasOwn(editor.positions, screen.id)) ? arrangeFrames(working) : {};
   for (const screen of working.screens) if (!Object.hasOwn(editor.positions, screen.id)) {
     const point = { ...defaults[screen.id] };
@@ -687,4 +706,4 @@ function validateSkill(value){
 }
 ;return {validateSkill};})();
 globalThis.TextEncoder=class {encode(text){const bytes=[];for(const character of String(text)){let c=character.codePointAt(0);if(c>=0xd800&&c<=0xdfff)c=0xfffd;if(c<128)bytes.push(c);else if(c<2048)bytes.push(192|(c>>6),128|(c&63));else if(c<65536)bytes.push(224|(c>>12),128|((c>>6)&63),128|(c&63));else bytes.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));}return new Uint8Array(bytes);}};
-globalThis.turbouiDomain=(operation,text)=>{try{const input=JSON.parse(text);let value;if(operation==='validate'){modules.spec.parseSpec(JSON.stringify(input));value=input;}else if(operation==='preset'){value=modules.preset.validatePreset(input);}else if(operation==='skill'){value=modules.skill.validateSkill(input);}else if(operation==='command'){value=modules.commands.executeProjectCommand(input.current,input.command);}else throw new Error('Unsupported domain operation');return JSON.stringify({ok:true,value});}catch(error){return JSON.stringify({ok:false,error:String(error.message).slice(0,2000)});}};
+globalThis.turbouiDomain=(operation,text)=>{try{const input=JSON.parse(text);let value;if(operation==='selection'){value=modules.context.validateSelection(input.working,input.selection);}else if(operation==='builder.request'){value=modules.context.validateBuilderRequest(input.working,input.request);}else if(operation==='validate'){modules.spec.parseSpec(JSON.stringify(input));value=input;}else if(operation==='preset'){value=modules.preset.validatePreset(input);}else if(operation==='skill'){value=modules.skill.validateSkill(input);}else if(operation==='command'){value=modules.commands.executeProjectCommand(input.current,input.command);}else throw new Error('Unsupported domain operation');return JSON.stringify({ok:true,value});}catch(error){return JSON.stringify({ok:false,error:String(error.message).slice(0,2000)});}};
