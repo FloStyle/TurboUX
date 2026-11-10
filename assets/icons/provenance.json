@@ -1,0 +1,14 @@
+{
+  "license": "Apache-2.0",
+  "source": "https://developers.google.com/fonts/docs/material_symbols",
+  "subset": [
+    "dashboard",
+    "grid_on",
+    "hub",
+    "library_books",
+    "menu_open",
+    "sports_esports",
+    "view_sidebar",
+    "widgets"
+  ]
+}

@@ -1,0 +1,11 @@
+# Fonts and icons
+
+Noto Sans is bundled in both standalone HTML entries and offline packages. `assets/fonts/OFL.txt` and `provenance.json` retain Google source/license details. The editor uses this family; existing authored game typography is not globally replaced. The shell uses a small local Material Symbols Outlined SVG subset with Apache-2.0 license, visible text labels and decorative aria-hidden icons.
+
+Open **Library** in the rail, choose Fonts or Icons, enter a family/exact icon name or official Google URL, then **Download and keep offline**. Preview it and **Apply to selection** after selecting authored elements in Edit. Import never executes downloaded CSS or SVG scripts: the font importer extracts allowlisted gstatic binary URLs, and the icon importer retains validated path geometry only. Font imports require a verified OFL.txt from the official google/fonts repository. Regular styles only; non-OFL families or unresolved repository slugs fail clearly. Internet is required only for download. Credentials are omitted and redirects refused.
+
+Assets persist in this browser origin's IndexedDB. **Export offline library** downloads font binaries, icon geometry and source/license metadata; import that file on another machine or app origin. This is separate from shared skills/presets and is not an MCP-managed resource. Packages do not automatically absorb a user's browser library. Project JSON carries font-family references and icon geometry; font references fall back until the matching library is imported. No Figma font matching or native UMG font asset generation is promised. Remove deletes the local library record, not exported files or project references.
+
+Official references: https://developers.google.com/fonts/docs/css2 and https://developers.google.com/fonts/docs/material_symbols . Google Symbols supports individual SVG assets and self-hosting; this implementation avoids the full icon font.
+
+All five supplied screenshots were inspected. Header layout now places Project next to the brand, tabs across the left, mode/Save/Export/Input at the right. Input uses styled buttons rather than a native select popup. The reported blank column cannot be accepted as fixed from source: screenshots lack initialized rail/tabs and retain the old native Input control. Parent browser startup/version investigation remains pending.

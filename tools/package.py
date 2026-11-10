@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
-MODULES = ("hierarchy", "grid", "spec", "model", "input", "package-data", "material", "motion", "presentation", "view", "guide", "preset", "registry", "layout", "context", "commands", "editor", "devices", "geometry", "grid-view", "artboard", "interchange", "scene-review", "handoff", "routing", "element-browser", "flow", "builder", "service-ui", "shell", "main")
+MODULES = ("hierarchy", "grid", "google-assets", "spec", "model", "input", "package-data", "material", "motion", "presentation", "view", "guide", "preset", "registry", "layout", "context", "commands", "editor", "devices", "geometry", "grid-view", "artboard", "interchange", "scene-review", "handoff", "routing", "element-browser", "flow", "builder", "service-ui", "asset-library", "shell-icons", "shell", "main")
 IMPORT = re.compile(r"^import \{([^}]+)\} from '\./([a-z-]+)\.js';[ \t]*$", re.M)
 EXPORT = re.compile(r"^export (?:async )?(?:function|const) ([A-Za-z_]\w*)", re.M)
 
@@ -81,7 +81,7 @@ def package(private_sample=False):
     if "</style" in style.lower():
         raise ValueError("The stylesheet contains a closing style tag")
     values = {
-        "STYLES": style,
+        "STYLES": style.replace("@@NOTO_FONT@@", base64.b64encode((ROOT / "assets/fonts/NotoSans.ttf").read_bytes()).decode()),
         "PACKAGE_DATA": package_data(private_sample),
         "RUNTIME": script,
         "SCRIPT_HASH": base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii"),

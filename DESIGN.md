@@ -17,3 +17,6 @@ Contextual left-rail factory, ordinary compact fields and named presets. Artboar
 
 ## Compact command shell
 One 38px command row: brand, Project/Edit/View/Tools, Canvas/Edit/Play, Save/Export and save state. Project tabs use 29px. No separate canvas toolbar row. Collapse explicitly zeroes the left track, with an Open rail affordance. Camera capsule contains only zoom and Fit; arrangement and connection display live in View. Native details controls support Tab/Enter, arrow traversal, Escape and outside dismissal.
+
+## Fonts and icon library
+Bundled Noto Sans for editor chrome only. Small official outlined SVG shell subset with text labels; no icon font dependency. Project menu sits beside the brand, project tabs occupy the left of the command row, and Input is a styled popup on the right. Library groups skills/fonts/icons; fonts and icons are explicitly downloaded and saved in browser storage, with an offline transfer file. Source/license provenance stays with the data.

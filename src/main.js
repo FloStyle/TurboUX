@@ -1,3 +1,5 @@
+import { decorateShell } from './shell-icons.js';
+import { mountAssetLibrary } from './asset-library.js';
 import { mountShell } from './shell.js';
 import { retainExit } from './motion.js';
 import { connectService } from './service-ui.js';
@@ -140,6 +142,8 @@ function selectScreen(id, edit = false) {
 const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
 shell.compactCommands();
+decorateShell();
+const openAssets=mountAssetLibrary(editor,()=>flowEditor.selectionContext());document.addEventListener('turboui-assets',openAssets);
 const serviceReady=connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
 function rememberProject() {
   if (!currentSession) return;
