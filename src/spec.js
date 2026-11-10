@@ -162,13 +162,15 @@ function controls(entries, path, context, nested = false) {
   const { actions, settings, allControls, screenControls } = context;
   list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
     const at = path + '[' + index + ']';
-    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion'];
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset'];
     const kind = entry?.type;
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
     if (kind === 'button' || kind === 'card') fields.push('action');
     if (kind === 'toggle' || kind === 'slider') fields.push('setting');
     record(entry, at, fields);
+    if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
+    if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','align','image','items']);for(const key of ['fill','ink','border'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
     if(entry.motion!==undefined){
       list(entry.motion,at+'.motion',0,8).forEach((track,index)=>{const where=at+'.motion['+index+']';record(track,where,['trigger','duration','easing','from','to']);choice(track.trigger,where+'.trigger',['enter','exit','hover','focus','press']);choice(track.easing,where+'.easing',['linear','ease-in','ease-out','ease-in-out']);check(Number.isFinite(track.duration)&&track.duration>=0&&track.duration<=2000,where+'.duration','duration must be 0..2000 ms');for(const side of ['from','to']){record(track[side],where+'.'+side,['opacity','x','y','scale','brightness']);for(const [key,value]of Object.entries(track[side])){const limits={opacity:[0,1],x:[-500,500],y:[-500,500],scale:[.1,3],brightness:[0,4]}[key];check(Number.isFinite(value)&&value>=limits[0]&&value<=limits[1],where+'.'+side+'.'+key,'value outside motion bounds');}}});
     }
@@ -192,7 +194,7 @@ function controls(entries, path, context, nested = false) {
     unique(allControls, entry, at);
     label(entry.label, at + '.label');
     if (entry.detail !== undefined) label(entry.detail, at + '.detail', 400);
-    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'tabs']);
+    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'tabs', 'text', 'image', 'container', 'list', 'prompt', 'scene']);
     if (kind === 'tabs') {
       check(!nested && !hasTabs, at, 'one top-level tab set is allowed per screen');
       hasTabs = true;
@@ -217,7 +219,7 @@ function controls(entries, path, context, nested = false) {
     if (entry.enabledWhen !== undefined) choice(entry.enabledWhen, at + '.enabledWhen', ['dirty', 'clean']);
     if (kind === 'button' || kind === 'card') {
       if (entry.disabled !== true || entry.action !== undefined) member(actions, entry.action, at + '.action');
-    } else {
+    } else if(kind==='toggle'||kind==='slider') {
       member(settings, entry.setting, at + '.setting');
       const expectedType = kind === 'toggle' ? 'boolean' : 'integer';
       check(settings.get(entry.setting).type === expectedType, at + '.setting', 'expected a ' + expectedType + ' setting');
@@ -312,7 +314,7 @@ function readSpec(raw) {
     const at = 'screen ' + screen.id;
     const screenControls = new Set();
     controls(screen.controls, at + '.controls', { actions, settings, allControls, screenControls });
-    if (screen.initialFocus !== undefined || screen.controls.length) {
+    if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','tabs'].includes(control.type))) {
       member(screenControls, screen.initialFocus, at + '.initialFocus');
     }
     if (screen.bindings !== undefined) {

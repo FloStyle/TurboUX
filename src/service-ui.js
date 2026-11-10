@@ -1,6 +1,6 @@
 import { node } from './view.js';
 export async function connectService(editor,loadProject){
- const launch=node('button','','Skill Library');launch.type='button';launch.title='Create and edit reusable SKILL.md packages';document.querySelector('[data-workspace="guide"]').textContent='References';document.querySelector('.workspace-nav').append(launch);
+ const launch=node('button','','Skill Library');launch.id='skill-library-open';launch.type='button';launch.title='Create and edit reusable SKILL.md packages';document.querySelector('[data-workspace="guide"]').textContent='References';document.querySelector('.workspace-nav').append(launch);
  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'){launch.onclick=()=>alert('Launch the local app with npm start to edit shared skills and save projects. Offline reference reading remains available.');return;}
  let key;try{key=(await(await fetch('/api/session')).json()).key;}catch{return;}
  async function api(path,data){const response=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'X-TurboUI-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error);return value;}

@@ -1,3 +1,4 @@
+import { passiveTypes, paintPresentation } from './presentation.js';
 import { bindMotion } from './motion.js';
 import { paintMaterial } from './material.js';
 import { enabled, dirty, visibleControls } from './model.js';
@@ -31,6 +32,7 @@ function copy(control, format) {
 }
 
 function brick(control, spec, format) {
+  if(passiveTypes.includes(control.type)){const element=node('div','control passive-element',format(control.label));paintPresentation(element,control);bindMotion(element,control);return element;}
   if (control.type === 'slider') {
     const row = node('label', 'control setting slider');
     const input = node('input');
@@ -48,6 +50,7 @@ function brick(control, spec, format) {
     const range = node('span', 'range');
     range.append(input, value);
     row.append(copy(control, format), range);
+    paintPresentation(row,control);
     bindMotion(row,control);
     return row;
   }
@@ -70,6 +73,7 @@ function brick(control, spec, format) {
     body.append(value);
   }
   button.append(body);
+  paintPresentation(button,control);
   paintMaterial(button,control);
   bindMotion(button,control);
   return button;

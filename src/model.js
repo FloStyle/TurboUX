@@ -11,7 +11,7 @@ function passes(state, condition) {
 }
 
 export function enabled(state, control) {
-  return control.box?.hidden !== true && control.disabled !== true && passes(state, control.enabledWhen);
+  return !['text','image','container','list','prompt','scene'].includes(control.type) && control.box?.hidden !== true && control.disabled !== true && passes(state, control.enabledWhen);
 }
 
 export function tabSet(screen) {

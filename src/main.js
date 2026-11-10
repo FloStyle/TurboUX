@@ -1,3 +1,4 @@
+import { mountShell } from './shell.js';
 import { retainExit } from './motion.js';
 import { connectService } from './service-ui.js';
 import { parseSpec } from './spec.js';
@@ -124,11 +125,12 @@ function selectScreen(id, edit = false) {
   if (edit) editor.open(id);
   else if (editor.isEditing()) $('edit-toggle').click();
 }
+const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
 connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; });
 function rememberProject() {
   if (!currentSession) return;
-  sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive });
+  sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive, camera: flowEditor.captureCamera(), representation: canvas.dataset.mode });
 }
 function renderProjects() {
   const picker = $('project-selector');
@@ -139,6 +141,7 @@ function renderProjects() {
   const group = node('optgroup'); group.label = 'Open projects (this session)'; group.append(...entries);
   const library = node('optgroup'); library.label = 'Examples and project actions'; library.append(...actions);
   picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'sample' : 'demo');
+  shell.tabs.replaceChildren(...[...sessions].map(([id,item])=>{const button=node('button','project-tab',item.project.working.title+(item.project.sessionDirty?' •':''));button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(id===currentSession));button.onclick=()=>{if(id===currentSession)return;picker.value=id;picker.dispatchEvent(new Event('change'));};button.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const all=[...shell.tabs.children],index=all.indexOf(button),next=event.key==='Home'?0:event.key==='End'?all.length-1:(index+(event.key==='ArrowRight'?1:-1)+all.length)%all.length;all[next].focus();all[next].click();};return button;}));
 }
 document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); });
 window.addEventListener('beforeunload', event => {
@@ -590,7 +593,8 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   status.textContent = privateActive ? 'Private capture loaded for this session.' : 'Settings stay in this browser session.';
   try {
     restart();
-    if (privateActive || leavingPrivate) setMode(privateActive ? 'reference' : 'styled');
+    if(restored?.representation)setMode(restored.representation);else if (privateActive || leavingPrivate) setMode(privateActive ? 'reference' : 'styled');
+    if(restored?.camera)flowEditor.restoreCamera(restored.camera);
   } catch (error) {
     status.dataset.state = 'error';
     status.textContent = 'Could not open the flow. ' + error.message;

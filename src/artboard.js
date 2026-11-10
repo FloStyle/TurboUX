@@ -1,3 +1,5 @@
+import { paintPresentation } from './presentation.js';
+import { componentRegistry, saveUserPreset } from './registry.js';
 import { bindMotion, playMotion } from './motion.js';
 import { paintMaterial, linearHex, hexLinear } from './material.js';
 import { paletteEvidence } from './package-data.js';
@@ -24,7 +26,7 @@ export function createArtboard(editor, inspect, message) {
       const box = control.box ?? defaults(index); if (box.hidden) return;
       const layer = node('div','author-layer' + (selected === control.id ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
-      position(layer.style,box,vp); if(viewMode==='styled')paintMaterial(layer,{...control,box}); bindMotion(layer,control);
+      position(layer.style,box,vp); paintPresentation(layer,control); if(viewMode==='styled')paintMaterial(layer,{...control,box}); bindMotion(layer,control);
       layer.addEventListener('keydown',event => { if(event.key === 'Enter') { selected=control.id; render(body,screen,raw); } });
       layer.addEventListener('pointerdown',event => {
         if(event.button !== 0) return; event.preventDefault(); event.stopPropagation(); selected=control.id;
@@ -54,7 +56,8 @@ export function createArtboard(editor, inspect, message) {
   function add(type, point) {
     if(!currentBody||!screenId)return;
     const raw=editor.snapshot().working, vp=raw.viewport??{width:1920,height:1080}, screen=raw.screens.find(item=>item.id===screenId);
-    const box={x:Math.max(0,Math.min(vp.width-360,point?.x??vp.width/2-180)),y:Math.max(0,Math.min(vp.height-64,point?.y??vp.height/2-32)),width:Math.min(type==='glass-card'?133:360,vp.width),height:type==='glass-card'?176:64,order:Math.max(0,...screen.controls.map(c=>c.box?.order??0))+1};
+    const preset=componentRegistry.find(item=>item.id===type),size=preset?.size??[360,64];
+    const box={x:Math.max(0,Math.min(vp.width-360,point?.x??vp.width/2-180)),y:Math.max(0,Math.min(vp.height-64,point?.y??vp.height/2-32)),width:Math.min(size[0],vp.width),height:Math.min(size[1],vp.height),order:Math.max(0,...screen.controls.map(c=>c.box?.order??0))+1};
     if(snap){box.x=Math.max(0,Math.min(vp.width-box.width,Math.round(box.x/step)*step));box.y=Math.max(0,Math.min(vp.height-box.height,Math.round(box.y/step)*step));}
     try{selected=editor.addBrick(screenId,type,box);const next=editor.snapshot().working;render(currentBody,next.screens.find(item=>item.id===screenId),next);}catch(error){message(error.message);}
   }
@@ -77,9 +80,14 @@ export function createArtboard(editor, inspect, message) {
     });panel.append(tree);
     const control=screen.controls.find(c=>c.id===selected);if(!control)return;
     const box=control.box??defaults(screen.controls.indexOf(control));
+    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in this browser library.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>s.controls.some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}target.controls.push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
     if(!control.box){const place=node('button','','Place proposed layer');place.type='button';place.onclick=()=>change(control.id,c=>c.box={...defaults(0)});panel.append(place,node('small','','No observed rectangle. Place creates authored geometry; it does not locate pixels in the capture.'));return;}
     field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');
     for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(box.locked)throw new Error('Unlock this layer first.');change(control.id,c=>c.box={...box,[key]:value});});
+    const appearance=node('details','appearance-properties');appearance.append(node('summary','','Appearance'));
+    function appearanceField(label,key,type='text'){const wrap=node('label','layer-field'),input=node('input');input.type=type;input.value=control.appearance?.[key]??(type==='color'?'#333333':'');wrap.append(node('span','',label),input);input.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,[key]:type==='number'?Number(input.value):input.value});appearance.append(wrap);}
+    for(const [label,key,type]of [['Fill','fill','color'],['Text','ink','color'],['Border','border','color'],['Font size','fontSize','number'],['Radius','radius','number'],['Image path','image','text']])appearanceField(label,key,type);
+    if(control.type==='list'){const items=node('textarea');items.rows=4;items.value=(control.appearance?.items??[]).join('\n');items.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,items:items.value.split('\n').filter(Boolean)});appearance.append(items);}panel.append(appearance);
     if(control.material){
       const m=control.material;panel.append(node('strong','','Glass material'));
       if(paletteEvidence?.glass.variants){const variants=node('div','glass-variants');for(const variant of paletteEvidence.glass.variants){const button=node('button');button.type='button';button.title=variant.label;const image=node('img');image.src=referenceAsset(variant.image);image.alt=variant.label;button.append(image);button.onclick=()=>change(control.id,c=>c.material={...m,image:variant.image,colorTile:false,showLabel:false});variants.append(button);}panel.append(variants,node('small','','Reference-based variants use supplied baked card captures, not isolated illustrations or reconstructed native shaders.'));}
@@ -97,7 +105,7 @@ export function createArtboard(editor, inspect, message) {
     const mapping=node('details','umg-mapping');mapping.append(node('summary','','UMG mapping'));
     const evidence=paletteEvidence?.glass;
     if(control.material&&evidence){mapping.append(node('p','',evidence.class));mapping.append(node('pre','',evidence.hierarchy.join('\n')));mapping.append(node('small','','CONFIRMED in supplied evidence: '+evidence.confirmed.join('; ')));mapping.append(node('small','','LEAD: '+evidence.lead.join('; ')));const image=node('img','mapping-preview');image.src=referenceAsset(evidence.preview);image.alt='Supplied normal glass-card crop, reference only';mapping.append(image);}
-    else mapping.append(node('small','',control.material?'Generic recipe: SizeBox > Overlay > material Image + named overlay slot + optional label/badges. Native mapping unresolved.':'Generic '+control.type+' browser brick. Exact native widget, slots and properties unresolved.'));
+    else {const preset=componentRegistry.find(item=>item.id===control.preset);if(preset?.native)mapping.append(node('p','','Supplied native evidence: '+preset.native),node('small','','Editable browser approximation; native binding and state fidelity unverified.'));mapping.append(node('small','',control.material?'Generic recipe: SizeBox > Overlay > material Image + named overlay slot + optional label/badges. Native mapping unresolved.':'Generic '+control.type+' browser brick. Exact native widget, slots and properties unresolved.'));}
     mapping.append(node('small','','Geometry: SizeBox width/height; canvas offsets require a native parent/slot decision. State bindings are proposals until native readback.'));panel.append(mapping);
     const actions=node('div','layer-options');for(const [label,delta] of [['Back',-1],['Front',1]]){const button=node('button','',label);button.type='button';button.onclick=()=>{if(!box.locked) editor.change(candidate=>{const target=candidate.screens.find(item=>item.id===screenId);const layers=target.controls.filter(c=>c.type!=='tabs').sort((a,b)=>(a.box?.order??0)-(b.box?.order??0));const from=layers.findIndex(c=>c.id===control.id),to=Math.max(0,Math.min(layers.length-1,from+delta));[layers[from],layers[to]]=[layers[to],layers[from]];layers.forEach((c,index)=>c.box={...(c.box??defaults(index)),order:index});},screenId);};actions.append(button);}panel.append(actions);
   }

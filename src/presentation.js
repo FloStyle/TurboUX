@@ -1,0 +1,12 @@
+import { referenceAsset } from './package-data.js';
+export const passiveTypes=['text','image','container','list','prompt','scene'];
+export function paintPresentation(host,control){
+ const a=control.appearance??{};
+ for(const [key,property]of [['fill','backgroundColor'],['ink','color'],['border','borderColor']])if(a[key])host.style[property]=a[key];
+ if(a.fontSize!==undefined)host.style.fontSize=a.fontSize+'px';if(a.radius!==undefined)host.style.borderRadius=a.radius+'px';
+ if(a.align)host.style.textAlign=a.align;
+ if(a.image){const img=document.createElement('img');img.src=referenceAsset(a.image);img.alt=control.label;img.className='element-image';host.prepend(img);}
+ if(control.type==='list'){host.textContent='';const list=document.createElement('ul');for(const text of a.items??['Sample item 1','Sample item 2','Sample item 3']){const item=document.createElement('li');item.textContent=text;list.append(item);}host.append(list);host.classList.add('element-list');}
+ if(control.type==='scene'){host.textContent='3D scene placeholder';host.classList.add('element-scene');}
+ host.dataset.elementKind=control.type;
+}

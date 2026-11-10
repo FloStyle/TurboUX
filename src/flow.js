@@ -187,7 +187,7 @@ export function createFlow({ editor, preview, editScreen }) {
     $('canvas-exit').hidden = false;
     $('canvas-play').setAttribute('aria-pressed', String(play));
     $('canvas-edit').setAttribute('aria-pressed', String(!play));
-    if (play) { artboard.close(); preview(selected); document.querySelector('[data-view="styled"]').click(); } else { editScreen(selected); document.querySelector('[data-view="styled"]').click(); }
+    if (play) { artboard.close(); preview(selected);  } else { editScreen(selected);  }
     draw(); fitFocused();
     if (play) $('focus-flow').click();
     message(play ? 'Play captures input inside this frame. Escape releases input.' : 'Editing proposed components. Captured pixels are immutable.');
@@ -202,7 +202,7 @@ export function createFlow({ editor, preview, editScreen }) {
     if (focused) { focused = false; if (previousView) view = previousView; }
     draw(); message('Frame selection. Drag a header to arrange; double-click to edit proposed contents.'); return true;
   }
-  function fitFocused() { if (!selected || !entered) return; const width = frameWidth(), height = width * (snapshot.working.viewport?.height ?? 1080) / (snapshot.working.viewport?.width ?? 1920); const point = positions[selected]; const left = !inputs.hidden ? 354 : !$('canvas-palette').hidden ? 272 : 24; const right = !properties.hidden ? 378 : !$('layer-panel').hidden ? 310 : 24; const available = Math.max(160,host.clientWidth-left-right); view.scale = Math.max(.1,Math.min(1.6,available/width,(host.clientHeight-100)/height)); view.x = left+(available-width*view.scale)/2-point.x*view.scale; view.y = 36-point.y*view.scale; setView(); }
+  function fitFocused() { if (!selected || !entered) return; const width = frameWidth(), height = width * (snapshot.working.viewport?.height ?? 1080) / (snapshot.working.viewport?.width ?? 1920); const point = positions[selected]; const left = 24, right = 24; const available = Math.max(160,host.clientWidth-left-right); view.scale = Math.max(.1,Math.min(1.6,available/width,(host.clientHeight-100)/height)); view.x = left+(available-width*view.scale)/2-point.x*view.scale; view.y = 36-point.y*view.scale; setView(); }
   function mountRuntime() {
     if (!entered || !selected) { live.remove(); return; }
     const frame = [...host.querySelectorAll('.screen-frame')].find(item => item.dataset.screen === selected);
@@ -450,15 +450,23 @@ export function createFlow({ editor, preview, editScreen }) {
   $('canvas-search').addEventListener('input',drawScreenTree);
   $('canvas-screen-list').addEventListener('change', event => { if (event.target.value && chooseFrame(event.target.value)) focusFrame(event.target.value); });
   const palette = $('canvas-palette-items');
+  let favorites=[];try{favorites=JSON.parse(localStorage.getItem('turboui.palette-favorites')??'[]');}catch{}
+  $('palette-category').append(option('favorites','Favorites'),option('recent','Recent'));
+  let recent=[];try{recent=JSON.parse(localStorage.getItem('turboui.palette-recent')??'[]');}catch{}
+  function drawPalette(){
+    palette.replaceChildren();
   for (const brick of componentRegistry) {
-    const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview = node('span', 'brick-preview preview-' + brick.id, ({button:'Continue',card:'▧',toggle:'● ━',slider:'━ ● ━','glass-card':'◇'})[brick.id]); preview.setAttribute('aria-hidden','true'); button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
-    button.title = 'Provisional browser brick. Native mapping unresolved.';
+    const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview = node('span', 'brick-preview preview-' + brick.id, brick.thumbnail?'':brick.name); if(brick.thumbnail){const image=node('img');image.src=referenceAsset(brick.thumbnail);image.alt='Supplied reference for '+brick.name;preview.append(image);} preview.setAttribute('aria-hidden','true'); button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
+    button.title = brick.native ? 'Editable browser approximation. Native evidence: '+brick.native : 'Generic editable preset. Native mapping unresolved.';
     button.addEventListener('dragstart', event => { event.dataTransfer.setData('application/x-turboui-brick', brick.id); event.dataTransfer.effectAllowed = 'copy'; });
-    button.addEventListener('click', () => addBrick(brick.id)); palette.append(button);
+    button.addEventListener('click', () => { recent=[brick.id,...recent.filter(id=>id!==brick.id)].slice(0,12);try{localStorage.setItem('turboui.palette-recent',JSON.stringify(recent));}catch{}addBrick(brick.id); }); const tile=node('div','palette-tile');tile.dataset.category=brick.category;tile.dataset.preset=brick.id;const favorite=node('button','preset-favorite',favorites.includes(brick.id)?'★':'☆');favorite.type='button';favorite.title='Toggle favorite '+brick.name;favorite.setAttribute('aria-label',favorite.title);favorite.setAttribute('aria-pressed',String(favorites.includes(brick.id)));favorite.onclick=()=>{favorites=favorites.includes(brick.id)?favorites.filter(id=>id!==brick.id):[...favorites,brick.id];try{localStorage.setItem('turboui.palette-favorites',JSON.stringify(favorites));}catch{}drawPalette();filterPalette();};tile.append(button,favorite);palette.append(tile);
   }
+  for(const category of [...new Set(componentRegistry.map(item=>item.category))])if(![...$('palette-category').options].some(item=>item.value===category))$('palette-category').append(option(category,category));
+  }
+  drawPalette();document.addEventListener('turboui-presets',drawPalette);
   if(paletteEvidence){const evidence=node('details','palette-evidence');evidence.append(node('summary','',paletteEvidence.families.length+' SAMPLE reference families'));
-    for(const category of [...new Set(paletteEvidence.families.map(item=>item.category))]){const group=node('details');group.append(node('summary','',category));for(const family of paletteEvidence.families.filter(item=>item.category===category)){const item=node('details');item.dataset.search=(family.name+' '+family.asset+' '+family.style).toLowerCase();item.append(node('summary','',family.name),node('small','',family.asset),node('p','',family.style),node('small','','Observed/source states: '+family.states),node('small','','Reference family; not an implemented draggable native widget.'));group.append(item);}evidence.append(group);}palette.parentElement.append(evidence);}
-  function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
+    for(const category of [...new Set(paletteEvidence.families.map(item=>item.category))]){const group=node('details');group.append(node('summary','',category));for(const family of paletteEvidence.families.filter(item=>item.category===category)){const item=node('details');item.dataset.search=(family.name+' '+family.asset+' '+family.style).toLowerCase();item.append(node('summary','',family.name),node('small','',family.asset),node('p','',family.style),node('small','','Observed/source states: '+family.states),node('small','',componentRegistry.some(preset=>preset.source===family.id)?'Editable approximation available above; supplied native behavior is not verified.':'Reference-only: interactive structure/native mapping remains to implement.'));group.append(item);}evidence.append(group);}palette.parentElement.append(evidence);}
+  function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value==='favorites'?!favorites.includes(button.dataset.preset):$('palette-category').value==='recent'?!recent.includes(button.dataset.preset):$('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
   $('palette-search').addEventListener('input', filterPalette); $('palette-category').addEventListener('change', filterPalette);
   $('macro-dots').addEventListener('change',event=>host.classList.toggle('no-dots',!event.target.checked));
   $('scene-export').addEventListener('click',()=>{const value=exportScene(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
@@ -509,7 +517,10 @@ export function createFlow({ editor, preview, editScreen }) {
   $('active-view-tools').append($('mode'), $('scenario').closest('label'), $('reference-status'));
   document.querySelector('.canvas-float-tools').prepend($('active-view-tools'));
   $('quick-tools').append($('project-save-state'));
+  new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {
+    captureCamera(){return {view:{...view},selected,selection:[...selection],previousView:previousView?{...previousView}:null};},
+    restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
     show: draw,
     select(id, edit = false) { if (chooseFrame(id)) { focusFrame(id); if (edit) enterContents(); } },
     isPlaying() { return playing && entered; },

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-BljuK7nYGZfa0n5uBa7ggt6i/dDNYo7YCW5moILjkxU='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-35vFEJLKy7qDvnssYBx6t+OtNbVWFY770kyo/Y1KSeg='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1169,7 +1169,48 @@
 @media(max-width:1250px){.canvas-topline { gap:2px; }.canvas-topline button { padding-inline:5px; font-size:12px; }.canvas-topline .canvas-search { width:100px; }}
 
 .glass-variants { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-.glass-variants img { width:100%; height:80px; object-fit:contain; }</style>
+.glass-variants img { width:100%; height:80px; object-fit:contain; }
+
+/* AcmeAI-inspired shell: content canvas, quiet rail, structurally reserved panels. */
+:root { --shell-rail:64px; --shell-left:220px; --shell-right:300px; }
+.workbar { min-height:44px; height:44px; flex:none; flex-wrap:nowrap; padding:0 16px; background:#202020; }
+.workbar .workspace-nav { display:none; }
+.workbar .quick { flex-wrap:nowrap; gap:8px; }
+.project-tabs { height:36px; flex:none; display:flex; padding-left:64px; background:#252525; overflow-x:auto; }
+.project-tab { flex:none; padding:6px 20px; border:0; border-radius:0; background:transparent; color:#a9a9a9; font-size:13px; }
+.project-tab[aria-selected="true"] { background:#171717; color:#f0f0f0; }
+#flow-workspace { display:grid; grid-template-columns:var(--shell-rail) var(--shell-left) minmax(0,1fr) auto; grid-template-rows:42px minmax(0,1fr) 42px; grid-template-areas:"rail left toolbar right" "rail left canvas right" "rail left footer right"; }
+.shell-rail { grid-area:rail; display:flex; flex-direction:column; gap:6px; padding:10px 4px; background:#202020; border-right:1px solid #ffffff08; }
+.shell-rail button { border:0; border-radius:5px; background:transparent; min-height:42px; padding:5px 1px; color:#bcbcbc; font-size:11px; }
+.shell-rail button:hover { background:#343434; color:white; }
+.shell-left { grid-area:left; background:#232323; overflow:auto; padding:12px; min-width:0; }
+.shell-right { grid-area:right; width:var(--shell-right); min-height:0; background:#232323; overflow:auto; }
+.shell-right:not(:has(.layer-panel:not([hidden]),.edit-pane:not([hidden]),.inspection:not([hidden]))) { display:none; }
+.left-collapsed { --shell-left:0px; }.left-collapsed .shell-left { display:none; }
+#flow-workspace > .canvas-topline { grid-area:toolbar; min-width:0; padding:4px 12px; gap:8px; }
+#flow-canvas { grid-area:canvas; width:100%; height:100%; }
+#flow-workspace > .canvas-float-tools { grid-area:footer; width:auto; min-width:0; overflow-x:auto; justify-content:flex-start; }
+.shell-left #screen-picker { display:block; }.shell-left #screen-picker > summary { display:none; }
+.shell-left #screen-picker > div { position:static; width:auto; max-height:none; padding:12px 0; border:0; box-shadow:none; background:transparent; }
+.shell-left #canvas-search { width:100%; }.shell-left #screen-tree button { width:100%; }
+.shell-left:has(#canvas-palette:not([hidden])) #screen-picker { display:none; }
+.shell-left #canvas-palette { position:static; width:auto; padding:12px 0; max-height:none; box-shadow:none; background:transparent; }
+.shell-right #layer-panel,.shell-right #canvas-properties-host .edit-pane,.shell-right #canvas-input-host .inspection { position:static; width:auto; max-height:none; padding:16px; border:0; border-radius:0; box-shadow:none; }
+.shell-right:has(.edit-pane:not([hidden])) #layer-panel,.shell-right:has(.inspection:not([hidden])) #layer-panel { display:none; }
+.shell-right #canvas-input-host .inspection { font-size:12px; }
+.shell-right #canvas-input-host .inspection .rail-summary { min-height:0; padding:0 0 12px; }
+.canvas-topline #canvas-connections { margin-left:auto; }
+#canvas-exit { font-size:12px; } #canvas-focus { display:none; }
+@media(max-width:1250px){:root{--shell-left:190px;--shell-right:270px;}.workbar .project-picker{font-size:0}.workbar .project-picker select{font-size:12px;max-width:210px}.canvas-topline{gap:4px!important;}.canvas-topline button{font-size:12px}.service-monitor>summary{font-size:11px;}}
+@media(max-width:900px){:root{--shell-left:160px;--shell-right:240px;}.shell-rail{width:52px}.project-tabs{padding-left:52px}#flow-workspace{--shell-rail:52px}.canvas-topline #canvas-properties{font-size:0}.canvas-topline #canvas-properties::after{content:'Inspect';font-size:12px}}
+
+.brick-preview img { width:100%; height:74px; object-fit:contain; }.palette-brick { min-width:0; }.palette-brick>span:last-child { font-size:11px; line-height:1.3; }
+.element-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }.element-list { overflow:auto!important; text-align:left; }.element-list ul { width:100%; list-style:none; padding:12px; margin:0; }.element-list li { padding:10px 0; border-bottom:1px solid #ffffff14; }.passive-element { pointer-events:none; }.element-scene { background:linear-gradient(150deg,#343434,#171717); border:1px dashed #6a6a6a; }.appearance-properties { padding-block:10px; }.appearance-properties summary { margin-bottom:10px; }
+
+body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
+.project-picker { font-size:0; }.project-menu { position:relative; font-size:13px; }.project-menu summary { cursor:pointer; padding:6px 10px; max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.project-menu>div { position:fixed; top:44px; right:16px; width:300px; max-height:60vh; overflow:auto; z-index:40; background:#292929; padding:12px; border:1px solid #484848; box-shadow:0 8px 24px #0006; }.project-menu input { width:100%; }.project-menu>div>div { display:grid; gap:3px; margin-top:8px; }.project-menu button { text-align:left; border:0; background:transparent; }.project-menu button:hover{background:#3a3a3a}.passive-element.element-list { pointer-events:auto; }
+
+.palette-tile { position:relative; min-width:0; }.palette-tile>.palette-brick { width:100%; height:100%; }.palette-tile>.preset-favorite { position:absolute; top:2px; right:2px; padding:0; width:22px; min-height:22px; background:#222c; border:0; }</style>
 </head>
 <body>
   <header class="workbar">
@@ -1550,13 +1591,15 @@ function controls(entries, path, context, nested = false) {
   const { actions, settings, allControls, screenControls } = context;
   list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
     const at = path + '[' + index + ']';
-    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion'];
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset'];
     const kind = entry?.type;
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
     if (kind === 'button' || kind === 'card') fields.push('action');
     if (kind === 'toggle' || kind === 'slider') fields.push('setting');
     record(entry, at, fields);
+    if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
+    if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','align','image','items']);for(const key of ['fill','ink','border'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
     if(entry.motion!==undefined){
       list(entry.motion,at+'.motion',0,8).forEach((track,index)=>{const where=at+'.motion['+index+']';record(track,where,['trigger','duration','easing','from','to']);choice(track.trigger,where+'.trigger',['enter','exit','hover','focus','press']);choice(track.easing,where+'.easing',['linear','ease-in','ease-out','ease-in-out']);check(Number.isFinite(track.duration)&&track.duration>=0&&track.duration<=2000,where+'.duration','duration must be 0..2000 ms');for(const side of ['from','to']){record(track[side],where+'.'+side,['opacity','x','y','scale','brightness']);for(const [key,value]of Object.entries(track[side])){const limits={opacity:[0,1],x:[-500,500],y:[-500,500],scale:[.1,3],brightness:[0,4]}[key];check(Number.isFinite(value)&&value>=limits[0]&&value<=limits[1],where+'.'+side+'.'+key,'value outside motion bounds');}}});
     }
@@ -1580,7 +1623,7 @@ function controls(entries, path, context, nested = false) {
     unique(allControls, entry, at);
     label(entry.label, at + '.label');
     if (entry.detail !== undefined) label(entry.detail, at + '.detail', 400);
-    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'tabs']);
+    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'tabs', 'text', 'image', 'container', 'list', 'prompt', 'scene']);
     if (kind === 'tabs') {
       check(!nested && !hasTabs, at, 'one top-level tab set is allowed per screen');
       hasTabs = true;
@@ -1605,7 +1648,7 @@ function controls(entries, path, context, nested = false) {
     if (entry.enabledWhen !== undefined) choice(entry.enabledWhen, at + '.enabledWhen', ['dirty', 'clean']);
     if (kind === 'button' || kind === 'card') {
       if (entry.disabled !== true || entry.action !== undefined) member(actions, entry.action, at + '.action');
-    } else {
+    } else if(kind==='toggle'||kind==='slider') {
       member(settings, entry.setting, at + '.setting');
       const expectedType = kind === 'toggle' ? 'boolean' : 'integer';
       check(settings.get(entry.setting).type === expectedType, at + '.setting', 'expected a ' + expectedType + ' setting');
@@ -1700,7 +1743,7 @@ function readSpec(raw) {
     const at = 'screen ' + screen.id;
     const screenControls = new Set();
     controls(screen.controls, at + '.controls', { actions, settings, allControls, screenControls });
-    if (screen.initialFocus !== undefined || screen.controls.length) {
+    if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','tabs'].includes(control.type))) {
       member(screenControls, screen.initialFocus, at + '.initialFocus');
     }
     if (screen.bindings !== undefined) {
@@ -1744,7 +1787,7 @@ function passes(state, condition) {
 }
 
 function enabled(state, control) {
-  return control.box?.hidden !== true && control.disabled !== true && passes(state, control.enabledWhen);
+  return !['text','image','container','list','prompt','scene'].includes(control.type) && control.box?.hidden !== true && control.disabled !== true && passes(state, control.enabledWhen);
 }
 
 function tabSet(screen) {
@@ -2195,7 +2238,23 @@ function retainExit(surface,host){
 }
 return {playMotion, bindMotion, retainExit};
 })();
+modules["presentation"] = (() => {
+const { referenceAsset } = modules["package-data"];
+const passiveTypes=['text','image','container','list','prompt','scene'];
+function paintPresentation(host,control){
+ const a=control.appearance??{};
+ for(const [key,property]of [['fill','backgroundColor'],['ink','color'],['border','borderColor']])if(a[key])host.style[property]=a[key];
+ if(a.fontSize!==undefined)host.style.fontSize=a.fontSize+'px';if(a.radius!==undefined)host.style.borderRadius=a.radius+'px';
+ if(a.align)host.style.textAlign=a.align;
+ if(a.image){const img=document.createElement('img');img.src=referenceAsset(a.image);img.alt=control.label;img.className='element-image';host.prepend(img);}
+ if(control.type==='list'){host.textContent='';const list=document.createElement('ul');for(const text of a.items??['Sample item 1','Sample item 2','Sample item 3']){const item=document.createElement('li');item.textContent=text;list.append(item);}host.append(list);host.classList.add('element-list');}
+ if(control.type==='scene'){host.textContent='3D scene placeholder';host.classList.add('element-scene');}
+ host.dataset.elementKind=control.type;
+}
+return {passiveTypes, paintPresentation};
+})();
 modules["view"] = (() => {
+const { passiveTypes, paintPresentation } = modules["presentation"];
 const { bindMotion } = modules["motion"];
 const { paintMaterial } = modules["material"];
 const { enabled, dirty, visibleControls } = modules["model"];
@@ -2229,6 +2288,7 @@ function copy(control, format) {
 }
 
 function brick(control, spec, format) {
+  if(passiveTypes.includes(control.type)){const element=node('div','control passive-element',format(control.label));paintPresentation(element,control);bindMotion(element,control);return element;}
   if (control.type === 'slider') {
     const row = node('label', 'control setting slider');
     const input = node('input');
@@ -2246,6 +2306,7 @@ function brick(control, spec, format) {
     const range = node('span', 'range');
     range.append(input, value);
     row.append(copy(control, format), range);
+    paintPresentation(row,control);
     bindMotion(row,control);
     return row;
   }
@@ -2268,6 +2329,7 @@ function brick(control, spec, format) {
     body.append(value);
   }
   button.append(body);
+  paintPresentation(button,control);
   paintMaterial(button,control);
   bindMotion(button,control);
   return button;
@@ -2777,36 +2839,63 @@ function createGuide(root) {
 return {createGuide};
 })();
 modules["registry"] = (() => {
+const { paletteEvidence } = modules["package-data"];
 const { glassPreset } = modules["material"];
 // Provisional browser bricks. Claude's incoming catalogue can supply native mappings later.
 const componentRegistry = [
-  { id: 'glass-card', name: 'Glass card', category: 'Cards', slots: ['overlay'], native: null },
+  { id: 'glass-card', name: 'Glass card', category: 'Cards', slots: ['overlay'], native: null, size:[266,352] },
   { id: 'button', name: 'Button', category: 'Actions', slots: [], native: null },
   { id: 'card', name: 'Card', category: 'Actions', slots: [], native: null },
   { id: 'toggle', name: 'Toggle', category: 'Settings', slots: [], native: null },
-  { id: 'slider', name: 'Slider', category: 'Settings', slots: [], native: null }
+  { id: 'slider', name: 'Slider', category: 'Settings', slots: [], native: null },
+  {id:'text',name:'Text',category:'Text',type:'text',size:[400,80]},
+  {id:'image',name:'Image',category:'Media',type:'image',size:[480,270]},
+  {id:'container',name:'Panel',category:'Containers',type:'container',size:[600,400]},
+  {id:'list',name:'Scrollable sample list',category:'Collections',type:'list',size:[400,320]},
+  {id:'prompt',name:'Input prompt',category:'Navigation',type:'prompt',size:[320,48]},
+  {id:'scene',name:'3D placeholder',category:'Media',type:'scene',size:[480,320]},
 ];
 
+const familyTypes={text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
+for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
+
+function registerUserPreset(value){
+ if(!value||typeof value.name!=='string'||value.name.length>80||!['button','card','toggle','slider','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Unsupported preset');
+ const id='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60);const template={};for(const key of ['appearance','material','motion'])if(value[key])template[key]=structuredClone(value[key]);
+ const preset={id,name:value.name,category:'My presets',type:value.type,size:value.size??[360,64],template};
+ const existing=componentRegistry.findIndex(item=>item.id===id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);
+ return preset;
+}
+try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
+function saveUserPreset(control,name){const value={name,type:control.type,size:[control.box?.width??360,control.box?.height??64]};for(const key of ['appearance','material','motion'])if(control[key])value[key]=structuredClone(control[key]);const stored=componentRegistry.filter(item=>item.category==='My presets').map(item=>({name:item.name,type:item.type,size:item.size,...item.template})).filter(item=>item.name!==name);if(stored.length>=100)throw new Error('Maximum 100 user presets');localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));return registerUserPreset(value);}
+
 function appendBrick(raw, screenId, type, label) {
-  if (!componentRegistry.some(item => item.id === type)) throw new Error('Unsupported provisional brick.');
+  const preset=componentRegistry.find(item=>item.id===type);
+  if (!preset) throw new Error('Unsupported provisional brick.');
   const screen = raw.screens.find(item => item.id === screenId);
   if (!screen) throw new Error('Choose a screen first.');
   const existing = JSON.stringify(raw);
   let serial = 1; while (existing.includes('"authored.' + type + '-' + serial + '"')) serial++;
   const id = 'authored.' + type + '-' + serial;
-  const control = { id, type: type === 'glass-card' ? 'card' : type, label: label || (type === 'glass-card' ? 'Hero card' : 'New ' + type) };
-  if (type === 'glass-card') control.material = glassPreset();
-  if (type === 'toggle' || type === 'slider') {
+  const control = { id, type: preset.type??(type === 'glass-card' ? 'card' : type), label: label || preset.name, preset:type };
+  if (type === 'glass-card'||preset.glass) control.material = glassPreset();
+  const kind=control.type;
+  control.appearance={fill:kind==='text'||kind==='prompt'?'#202020':'#303030',ink:'#ededed',radius:4,fontSize:kind==='text'?32:20};
+  if(type==='sample-button_base_light')Object.assign(control.appearance,{fill:'#e5e5e5',ink:'#151515'});
+  if(type==='sample-button_cta')Object.assign(control.appearance,{fill:'#d8ba4b',ink:'#151515'});
+  if(kind==='list')control.appearance.items=['Sample item 1','Sample item 2','Sample item 3'];
+  if (kind === 'toggle' || kind === 'slider') {
     let number = 1; while (raw.settings.some(item => item.id === 'authored.setting-' + number)) number++;
     control.setting = 'authored.setting-' + number;
-    raw.settings.push(type === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
-  } else { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
+    raw.settings.push(kind === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
+  } else if(['button','card'].includes(kind)) { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
+  if(preset.template)Object.assign(control,structuredClone(preset.template));
   screen.controls.push(control);
-  screen.initialFocus ??= id;
+  if(['button','card','toggle','slider'].includes(kind))screen.initialFocus ??= id;
   screen.evidence = { status: 'proposed', method: 'source-review', note: 'User-authored controls; original screenshot pixels remain unchanged.' };
   return id;
 }
-return {componentRegistry, appendBrick};
+return {componentRegistry, registerUserPreset, saveUserPreset, appendBrick};
 })();
 modules["layout"] = (() => {
 // Stable best-effort navigation progression, not a recorded temporal history.
@@ -3404,6 +3493,8 @@ function renderDevice(host, device, prompts, send) {
 return {renderDevice};
 })();
 modules["artboard"] = (() => {
+const { paintPresentation } = modules["presentation"];
+const { componentRegistry, saveUserPreset } = modules["registry"];
 const { bindMotion, playMotion } = modules["motion"];
 const { paintMaterial, linearHex, hexLinear } = modules["material"];
 const { paletteEvidence } = modules["package-data"];
@@ -3430,7 +3521,7 @@ function createArtboard(editor, inspect, message) {
       const box = control.box ?? defaults(index); if (box.hidden) return;
       const layer = node('div','author-layer' + (selected === control.id ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
-      position(layer.style,box,vp); if(viewMode==='styled')paintMaterial(layer,{...control,box}); bindMotion(layer,control);
+      position(layer.style,box,vp); paintPresentation(layer,control); if(viewMode==='styled')paintMaterial(layer,{...control,box}); bindMotion(layer,control);
       layer.addEventListener('keydown',event => { if(event.key === 'Enter') { selected=control.id; render(body,screen,raw); } });
       layer.addEventListener('pointerdown',event => {
         if(event.button !== 0) return; event.preventDefault(); event.stopPropagation(); selected=control.id;
@@ -3460,7 +3551,8 @@ function createArtboard(editor, inspect, message) {
   function add(type, point) {
     if(!currentBody||!screenId)return;
     const raw=editor.snapshot().working, vp=raw.viewport??{width:1920,height:1080}, screen=raw.screens.find(item=>item.id===screenId);
-    const box={x:Math.max(0,Math.min(vp.width-360,point?.x??vp.width/2-180)),y:Math.max(0,Math.min(vp.height-64,point?.y??vp.height/2-32)),width:Math.min(type==='glass-card'?133:360,vp.width),height:type==='glass-card'?176:64,order:Math.max(0,...screen.controls.map(c=>c.box?.order??0))+1};
+    const preset=componentRegistry.find(item=>item.id===type),size=preset?.size??[360,64];
+    const box={x:Math.max(0,Math.min(vp.width-360,point?.x??vp.width/2-180)),y:Math.max(0,Math.min(vp.height-64,point?.y??vp.height/2-32)),width:Math.min(size[0],vp.width),height:Math.min(size[1],vp.height),order:Math.max(0,...screen.controls.map(c=>c.box?.order??0))+1};
     if(snap){box.x=Math.max(0,Math.min(vp.width-box.width,Math.round(box.x/step)*step));box.y=Math.max(0,Math.min(vp.height-box.height,Math.round(box.y/step)*step));}
     try{selected=editor.addBrick(screenId,type,box);const next=editor.snapshot().working;render(currentBody,next.screens.find(item=>item.id===screenId),next);}catch(error){message(error.message);}
   }
@@ -3483,9 +3575,14 @@ function createArtboard(editor, inspect, message) {
     });panel.append(tree);
     const control=screen.controls.find(c=>c.id===selected);if(!control)return;
     const box=control.box??defaults(screen.controls.indexOf(control));
+    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in this browser library.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>s.controls.some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}target.controls.push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
     if(!control.box){const place=node('button','','Place proposed layer');place.type='button';place.onclick=()=>change(control.id,c=>c.box={...defaults(0)});panel.append(place,node('small','','No observed rectangle. Place creates authored geometry; it does not locate pixels in the capture.'));return;}
     field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');
     for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(box.locked)throw new Error('Unlock this layer first.');change(control.id,c=>c.box={...box,[key]:value});});
+    const appearance=node('details','appearance-properties');appearance.append(node('summary','','Appearance'));
+    function appearanceField(label,key,type='text'){const wrap=node('label','layer-field'),input=node('input');input.type=type;input.value=control.appearance?.[key]??(type==='color'?'#333333':'');wrap.append(node('span','',label),input);input.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,[key]:type==='number'?Number(input.value):input.value});appearance.append(wrap);}
+    for(const [label,key,type]of [['Fill','fill','color'],['Text','ink','color'],['Border','border','color'],['Font size','fontSize','number'],['Radius','radius','number'],['Image path','image','text']])appearanceField(label,key,type);
+    if(control.type==='list'){const items=node('textarea');items.rows=4;items.value=(control.appearance?.items??[]).join('\n');items.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,items:items.value.split('\n').filter(Boolean)});appearance.append(items);}panel.append(appearance);
     if(control.material){
       const m=control.material;panel.append(node('strong','','Glass material'));
       if(paletteEvidence?.glass.variants){const variants=node('div','glass-variants');for(const variant of paletteEvidence.glass.variants){const button=node('button');button.type='button';button.title=variant.label;const image=node('img');image.src=referenceAsset(variant.image);image.alt=variant.label;button.append(image);button.onclick=()=>change(control.id,c=>c.material={...m,image:variant.image,colorTile:false,showLabel:false});variants.append(button);}panel.append(variants,node('small','','Reference-based variants use supplied baked card captures, not isolated illustrations or reconstructed native shaders.'));}
@@ -3503,7 +3600,7 @@ function createArtboard(editor, inspect, message) {
     const mapping=node('details','umg-mapping');mapping.append(node('summary','','UMG mapping'));
     const evidence=paletteEvidence?.glass;
     if(control.material&&evidence){mapping.append(node('p','',evidence.class));mapping.append(node('pre','',evidence.hierarchy.join('\n')));mapping.append(node('small','','CONFIRMED in supplied evidence: '+evidence.confirmed.join('; ')));mapping.append(node('small','','LEAD: '+evidence.lead.join('; ')));const image=node('img','mapping-preview');image.src=referenceAsset(evidence.preview);image.alt='Supplied normal glass-card crop, reference only';mapping.append(image);}
-    else mapping.append(node('small','',control.material?'Generic recipe: SizeBox > Overlay > material Image + named overlay slot + optional label/badges. Native mapping unresolved.':'Generic '+control.type+' browser brick. Exact native widget, slots and properties unresolved.'));
+    else {const preset=componentRegistry.find(item=>item.id===control.preset);if(preset?.native)mapping.append(node('p','','Supplied native evidence: '+preset.native),node('small','','Editable browser approximation; native binding and state fidelity unverified.'));mapping.append(node('small','',control.material?'Generic recipe: SizeBox > Overlay > material Image + named overlay slot + optional label/badges. Native mapping unresolved.':'Generic '+control.type+' browser brick. Exact native widget, slots and properties unresolved.'));}
     mapping.append(node('small','','Geometry: SizeBox width/height; canvas offsets require a native parent/slot decision. State bindings are proposals until native readback.'));panel.append(mapping);
     const actions=node('div','layer-options');for(const [label,delta] of [['Back',-1],['Front',1]]){const button=node('button','',label);button.type='button';button.onclick=()=>{if(!box.locked) editor.change(candidate=>{const target=candidate.screens.find(item=>item.id===screenId);const layers=target.controls.filter(c=>c.type!=='tabs').sort((a,b)=>(a.box?.order??0)-(b.box?.order??0));const from=layers.findIndex(c=>c.id===control.id),to=Math.max(0,Math.min(layers.length-1,from+delta));[layers[from],layers[to]]=[layers[to],layers[from]];layers.forEach((c,index)=>c.box={...(c.box??defaults(index)),order:index});},screenId);};actions.append(button);}panel.append(actions);
   }
@@ -3516,7 +3613,7 @@ return {createArtboard};
 modules["interchange"] = (() => {
 const { parseSpec } = modules["spec"];
 function exportScene(snapshot){
- const raw=snapshot.working;return {format:'turboui-scene',version:1,projectId:raw.id,baseRevision:snapshot.revision,viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},tokens:raw.theme??{},nodes:raw.screens.map(screen=>({id:screen.id,type:'frame',name:screen.title,children:screen.controls.map(control=>({id:control.id,type:control.type,name:control.label,box:control.box??null,material:control.material??null,motion:control.motion??[],children:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,type:'tab',name:tab.label,children:tab.controls.map(c=>({id:c.id,type:c.type,name:c.label,box:c.box??null}))})):[]}))})),losses:['Reference captures and native assets are not embedded.','Interaction routes remain in the TurboUI project, not Figma shapes.','Generic scene hierarchy is descriptive; arbitrary Figma layout/styles are outside the import subset.']};
+ const raw=snapshot.working;return {format:'turboui-scene',version:1,projectId:raw.id,baseRevision:snapshot.revision,viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},tokens:raw.theme??{},nodes:raw.screens.map(screen=>({id:screen.id,type:'frame',name:screen.title,children:screen.controls.map(control=>({id:control.id,type:control.type,name:control.label,box:control.box??null,appearance:control.appearance??null,preset:control.preset??null,material:control.material??null,motion:control.motion??[],children:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,type:'tab',name:tab.label,children:tab.controls.map(c=>({id:c.id,type:c.type,name:c.label,box:c.box??null}))})):[]}))})),losses:['Reference captures and native assets are not embedded.','Interaction routes remain in the TurboUI project, not Figma shapes.','Generic scene hierarchy is descriptive; arbitrary Figma layout/styles are outside the import subset.']};
 }
 function importScene(current,scene){
  if(scene?.format!=='turboui-scene'||scene.version!==1||scene.projectId!==current.working.id)throw new Error('Scene version/project mismatch');
@@ -3528,8 +3625,9 @@ function importScene(current,scene){
  for(const item of frame.children??[]){if(seen.has(item.id))throw new Error('Duplicate scene ID');seen.add(item.id);const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;
  if(item.box&&control.type!=='tabs')control.box=structuredClone(item.box);
  if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
+ if(item.appearance)control.appearance=structuredClone(item.appearance);
  if(item.motion)control.motion=structuredClone(item.motion);
- for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
+ for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
  if(item.children?.length)losses.push('Nested children retained unchanged: '+item.id);
  }screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
  parseSpec(JSON.stringify(raw));return {working:raw,losses:[...new Set(losses)]};
@@ -3726,7 +3824,7 @@ function createFlow({ editor, preview, editScreen }) {
     $('canvas-exit').hidden = false;
     $('canvas-play').setAttribute('aria-pressed', String(play));
     $('canvas-edit').setAttribute('aria-pressed', String(!play));
-    if (play) { artboard.close(); preview(selected); document.querySelector('[data-view="styled"]').click(); } else { editScreen(selected); document.querySelector('[data-view="styled"]').click(); }
+    if (play) { artboard.close(); preview(selected);  } else { editScreen(selected);  }
     draw(); fitFocused();
     if (play) $('focus-flow').click();
     message(play ? 'Play captures input inside this frame. Escape releases input.' : 'Editing proposed components. Captured pixels are immutable.');
@@ -3741,7 +3839,7 @@ function createFlow({ editor, preview, editScreen }) {
     if (focused) { focused = false; if (previousView) view = previousView; }
     draw(); message('Frame selection. Drag a header to arrange; double-click to edit proposed contents.'); return true;
   }
-  function fitFocused() { if (!selected || !entered) return; const width = frameWidth(), height = width * (snapshot.working.viewport?.height ?? 1080) / (snapshot.working.viewport?.width ?? 1920); const point = positions[selected]; const left = !inputs.hidden ? 354 : !$('canvas-palette').hidden ? 272 : 24; const right = !properties.hidden ? 378 : !$('layer-panel').hidden ? 310 : 24; const available = Math.max(160,host.clientWidth-left-right); view.scale = Math.max(.1,Math.min(1.6,available/width,(host.clientHeight-100)/height)); view.x = left+(available-width*view.scale)/2-point.x*view.scale; view.y = 36-point.y*view.scale; setView(); }
+  function fitFocused() { if (!selected || !entered) return; const width = frameWidth(), height = width * (snapshot.working.viewport?.height ?? 1080) / (snapshot.working.viewport?.width ?? 1920); const point = positions[selected]; const left = 24, right = 24; const available = Math.max(160,host.clientWidth-left-right); view.scale = Math.max(.1,Math.min(1.6,available/width,(host.clientHeight-100)/height)); view.x = left+(available-width*view.scale)/2-point.x*view.scale; view.y = 36-point.y*view.scale; setView(); }
   function mountRuntime() {
     if (!entered || !selected) { live.remove(); return; }
     const frame = [...host.querySelectorAll('.screen-frame')].find(item => item.dataset.screen === selected);
@@ -3989,15 +4087,23 @@ function createFlow({ editor, preview, editScreen }) {
   $('canvas-search').addEventListener('input',drawScreenTree);
   $('canvas-screen-list').addEventListener('change', event => { if (event.target.value && chooseFrame(event.target.value)) focusFrame(event.target.value); });
   const palette = $('canvas-palette-items');
+  let favorites=[];try{favorites=JSON.parse(localStorage.getItem('turboui.palette-favorites')??'[]');}catch{}
+  $('palette-category').append(option('favorites','Favorites'),option('recent','Recent'));
+  let recent=[];try{recent=JSON.parse(localStorage.getItem('turboui.palette-recent')??'[]');}catch{}
+  function drawPalette(){
+    palette.replaceChildren();
   for (const brick of componentRegistry) {
-    const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview = node('span', 'brick-preview preview-' + brick.id, ({button:'Continue',card:'▧',toggle:'● ━',slider:'━ ● ━','glass-card':'◇'})[brick.id]); preview.setAttribute('aria-hidden','true'); button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
-    button.title = 'Provisional browser brick. Native mapping unresolved.';
+    const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview = node('span', 'brick-preview preview-' + brick.id, brick.thumbnail?'':brick.name); if(brick.thumbnail){const image=node('img');image.src=referenceAsset(brick.thumbnail);image.alt='Supplied reference for '+brick.name;preview.append(image);} preview.setAttribute('aria-hidden','true'); button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
+    button.title = brick.native ? 'Editable browser approximation. Native evidence: '+brick.native : 'Generic editable preset. Native mapping unresolved.';
     button.addEventListener('dragstart', event => { event.dataTransfer.setData('application/x-turboui-brick', brick.id); event.dataTransfer.effectAllowed = 'copy'; });
-    button.addEventListener('click', () => addBrick(brick.id)); palette.append(button);
+    button.addEventListener('click', () => { recent=[brick.id,...recent.filter(id=>id!==brick.id)].slice(0,12);try{localStorage.setItem('turboui.palette-recent',JSON.stringify(recent));}catch{}addBrick(brick.id); }); const tile=node('div','palette-tile');tile.dataset.category=brick.category;tile.dataset.preset=brick.id;const favorite=node('button','preset-favorite',favorites.includes(brick.id)?'★':'☆');favorite.type='button';favorite.title='Toggle favorite '+brick.name;favorite.setAttribute('aria-label',favorite.title);favorite.setAttribute('aria-pressed',String(favorites.includes(brick.id)));favorite.onclick=()=>{favorites=favorites.includes(brick.id)?favorites.filter(id=>id!==brick.id):[...favorites,brick.id];try{localStorage.setItem('turboui.palette-favorites',JSON.stringify(favorites));}catch{}drawPalette();filterPalette();};tile.append(button,favorite);palette.append(tile);
   }
+  for(const category of [...new Set(componentRegistry.map(item=>item.category))])if(![...$('palette-category').options].some(item=>item.value===category))$('palette-category').append(option(category,category));
+  }
+  drawPalette();document.addEventListener('turboui-presets',drawPalette);
   if(paletteEvidence){const evidence=node('details','palette-evidence');evidence.append(node('summary','',paletteEvidence.families.length+' SAMPLE reference families'));
-    for(const category of [...new Set(paletteEvidence.families.map(item=>item.category))]){const group=node('details');group.append(node('summary','',category));for(const family of paletteEvidence.families.filter(item=>item.category===category)){const item=node('details');item.dataset.search=(family.name+' '+family.asset+' '+family.style).toLowerCase();item.append(node('summary','',family.name),node('small','',family.asset),node('p','',family.style),node('small','','Observed/source states: '+family.states),node('small','','Reference family; not an implemented draggable native widget.'));group.append(item);}evidence.append(group);}palette.parentElement.append(evidence);}
-  function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
+    for(const category of [...new Set(paletteEvidence.families.map(item=>item.category))]){const group=node('details');group.append(node('summary','',category));for(const family of paletteEvidence.families.filter(item=>item.category===category)){const item=node('details');item.dataset.search=(family.name+' '+family.asset+' '+family.style).toLowerCase();item.append(node('summary','',family.name),node('small','',family.asset),node('p','',family.style),node('small','','Observed/source states: '+family.states),node('small','',componentRegistry.some(preset=>preset.source===family.id)?'Editable approximation available above; supplied native behavior is not verified.':'Reference-only: interactive structure/native mapping remains to implement.'));group.append(item);}evidence.append(group);}palette.parentElement.append(evidence);}
+  function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value==='favorites'?!favorites.includes(button.dataset.preset):$('palette-category').value==='recent'?!recent.includes(button.dataset.preset):$('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
   $('palette-search').addEventListener('input', filterPalette); $('palette-category').addEventListener('change', filterPalette);
   $('macro-dots').addEventListener('change',event=>host.classList.toggle('no-dots',!event.target.checked));
   $('scene-export').addEventListener('click',()=>{const value=exportScene(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
@@ -4048,7 +4154,10 @@ function createFlow({ editor, preview, editScreen }) {
   $('active-view-tools').append($('mode'), $('scenario').closest('label'), $('reference-status'));
   document.querySelector('.canvas-float-tools').prepend($('active-view-tools'));
   $('quick-tools').append($('project-save-state'));
+  new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {
+    captureCamera(){return {view:{...view},selected,selection:[...selection],previousView:previousView?{...previousView}:null};},
+    restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
     show: draw,
     select(id, edit = false) { if (chooseFrame(id)) { focusFrame(id); if (edit) enterContents(); } },
     isPlaying() { return playing && entered; },
@@ -4061,7 +4170,7 @@ return {createFlow};
 modules["service-ui"] = (() => {
 const { node } = modules["view"];
 async function connectService(editor,loadProject){
- const launch=node('button','','Skill Library');launch.type='button';launch.title='Create and edit reusable SKILL.md packages';document.querySelector('[data-workspace="guide"]').textContent='References';document.querySelector('.workspace-nav').append(launch);
+ const launch=node('button','','Skill Library');launch.id='skill-library-open';launch.type='button';launch.title='Create and edit reusable SKILL.md packages';document.querySelector('[data-workspace="guide"]').textContent='References';document.querySelector('.workspace-nav').append(launch);
  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'){launch.onclick=()=>alert('Launch the local app with npm start to edit shared skills and save projects. Offline reference reading remains available.');return;}
  let key;try{key=(await(await fetch('/api/session')).json()).key;}catch{return;}
  async function api(path,data){const response=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'X-TurboUI-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error);return value;}
@@ -4091,7 +4200,37 @@ async function connectService(editor,loadProject){
 }
 return {connectService};
 })();
+modules["shell"] = (() => {
+const { node } = modules["view"];
+// Host-only composition; domain state remains in editor/flow modules.
+function mountShell() {
+ const $=id=>document.getElementById(id), workspace=$('flow-workspace');
+ const native=$('project-selector'),picker=node('details','project-menu'),summary=node('summary','','Project'),menu=node('div'),search=node('input'),results=node('div');search.type='search';search.placeholder='Find a project or action';search.setAttribute('aria-label','Search projects');menu.append(search,results);picker.append(summary,menu);native.hidden=true;native.closest('label').append(picker);
+ function projects(){summary.textContent=native.selectedOptions[0]?.textContent??'Project';results.replaceChildren();for(const option of native.options){if(!option.textContent.toLowerCase().includes(search.value.toLowerCase()))continue;const button=node('button','',option.textContent);button.type='button';button.onclick=()=>{native.value=option.value;native.dispatchEvent(new Event('change'));picker.open=false;};results.append(button);}}
+ search.oninput=projects;new MutationObserver(projects).observe(native,{childList:true,subtree:true});projects();
+ const tabs=node('nav','project-tabs');tabs.id='project-tabs';tabs.setAttribute('aria-label','Open projects');tabs.setAttribute('role','tablist');document.querySelector('.workbar').after(tabs);
+ const rail=node('nav','shell-rail');rail.setAttribute('aria-label','Editor panels');
+ const left=node('aside','shell-left');left.id='shell-left';left.setAttribute('aria-label','Screens and elements');
+ const right=node('aside','shell-right');right.id='shell-right';right.setAttribute('aria-label','Context inspector');
+ const toggle=node('button','','Collapse');toggle.type='button';toggle.title='Collapse left panel';toggle.setAttribute('aria-expanded','true');toggle.onclick=()=>{const collapsed=workspace.classList.toggle('left-collapsed');toggle.setAttribute('aria-expanded',String(!collapsed));};
+ const screens=node('button','','Screens');screens.type='button';screens.onclick=()=>{$('canvas-palette').hidden=true;workspace.classList.remove('left-collapsed');};
+ const skills=node('button','','Skills');skills.type='button';skills.onclick=()=>document.getElementById('skill-library-open')?.click();
+ const references=node('button','','References');references.type='button';references.onclick=()=>document.querySelector('[data-workspace="guide"]').click();
+ rail.append(toggle,screens,$('canvas-components'),skills,references,$('canvas-inputs'));
+ const screenPicker=$('screen-picker');screenPicker.open=true;left.append(screenPicker,$('canvas-palette'));
+ right.append($('layer-panel'),$('canvas-properties-host'),$('canvas-input-host'));
+ workspace.prepend(rail,left);workspace.append(right);
+ const add=$('flow-add-screen');left.prepend(add);
+ $('canvas-components').addEventListener('click',()=>workspace.classList.remove('left-collapsed'));
+ // Input selection belongs with the input diagrams, not global project chrome.
+ $('inspector-pane').prepend($('device-select'));
+ document.querySelector('label[for="device-select"]').hidden=true;
+ return {tabs};
+}
+return {mountShell};
+})();
 modules["main"] = (() => {
+const { mountShell } = modules["shell"];
 const { retainExit } = modules["motion"];
 const { connectService } = modules["service-ui"];
 const { parseSpec } = modules["spec"];
@@ -4218,11 +4357,12 @@ function selectScreen(id, edit = false) {
   if (edit) editor.open(id);
   else if (editor.isEditing()) $('edit-toggle').click();
 }
+const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
 connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; });
 function rememberProject() {
   if (!currentSession) return;
-  sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive });
+  sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive, camera: flowEditor.captureCamera(), representation: canvas.dataset.mode });
 }
 function renderProjects() {
   const picker = $('project-selector');
@@ -4233,6 +4373,7 @@ function renderProjects() {
   const group = node('optgroup'); group.label = 'Open projects (this session)'; group.append(...entries);
   const library = node('optgroup'); library.label = 'Examples and project actions'; library.append(...actions);
   picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'sample' : 'demo');
+  shell.tabs.replaceChildren(...[...sessions].map(([id,item])=>{const button=node('button','project-tab',item.project.working.title+(item.project.sessionDirty?' •':''));button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(id===currentSession));button.onclick=()=>{if(id===currentSession)return;picker.value=id;picker.dispatchEvent(new Event('change'));};button.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const all=[...shell.tabs.children],index=all.indexOf(button),next=event.key==='Home'?0:event.key==='End'?all.length-1:(index+(event.key==='ArrowRight'?1:-1)+all.length)%all.length;all[next].focus();all[next].click();};return button;}));
 }
 document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); });
 window.addEventListener('beforeunload', event => {
@@ -4684,7 +4825,8 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   status.textContent = privateActive ? 'Private capture loaded for this session.' : 'Settings stay in this browser session.';
   try {
     restart();
-    if (privateActive || leavingPrivate) setMode(privateActive ? 'reference' : 'styled');
+    if(restored?.representation)setMode(restored.representation);else if (privateActive || leavingPrivate) setMode(privateActive ? 'reference' : 'styled');
+    if(restored?.camera)flowEditor.restoreCamera(restored.camera);
   } catch (error) {
     status.dataset.state = 'error';
     status.textContent = 'Could not open the flow. ' + error.message;
