@@ -338,9 +338,8 @@ export function createFlow({ editor, preview, editScreen }) {
       };
       header.addEventListener('pointerdown', beginDrag);
       frame.addEventListener('pointerdown', event => { if (!entered && selection.has(screen.id) && event.target.closest('.frame-body')) beginDrag(event); });
-      frame.addEventListener('dragover', event => { if (entered && !playing && selected === screen.id && event.dataTransfer.types.includes('application/x-turboui-brick')) { event.preventDefault(); frame.classList.add('valid-drop'); } });
-      frame.addEventListener('dragleave', () => frame.classList.remove('valid-drop'));
-      frame.addEventListener('drop', event => { event.preventDefault(); frame.classList.remove('valid-drop'); if (selected === screen.id) addBrick(event.dataTransfer.getData('application/x-turboui-brick')); });
+      // Only the authored artboard accepts palette drops; its handler preserves document coordinates.
+      // Frame headers and macro thumbnails are not insertion targets.
       world.append(frame);
     }
     host.replaceChildren(world); drawWires(); setView(); mountRuntime();
@@ -460,7 +459,7 @@ export function createFlow({ editor, preview, editScreen }) {
   $('close-bundle').addEventListener('click', () => $('bundle-panel').hidden = true);
   $('canvas-search').addEventListener('input',drawScreenTree);
   $('canvas-screen-list').addEventListener('change', event => { if (event.target.value && chooseFrame(event.target.value)) focusFrame(event.target.value); });
-  const referenceHint=node('div','palette-reference-hint');referenceHint.hidden=$('canvas').dataset.mode!=='reference';referenceHint.append(node('small','','Reference pixels are locked. To add and edit proposed layers:'));const enableLayers=node('button','','Use Styled layer view');enableLayers.type='button';enableLayers.onclick=()=>document.querySelector('[data-view="styled"]').click();referenceHint.append(enableLayers);$('canvas-palette').prepend(referenceHint);document.addEventListener('turboui-view',event=>referenceHint.hidden=event.detail!=='reference');
+  const referenceHint=node('div','palette-reference-hint');referenceHint.hidden=$('canvas').dataset.mode!=='reference';referenceHint.append(node('small','','Reference pixels stay locked. Dropping a preset opens authored layers:'));const enableLayers=node('button','','Use Styled layer view');enableLayers.type='button';enableLayers.onclick=()=>document.querySelector('[data-view="styled"]').click();referenceHint.append(enableLayers);$('canvas-palette').prepend(referenceHint);document.addEventListener('turboui-view',event=>referenceHint.hidden=event.detail!=='reference');
   const palette = $('canvas-palette-items');
   let favorites=[];try{favorites=JSON.parse(localStorage.getItem('turboui.palette-favorites')??'[]');}catch{}
   $('palette-category').append(option('favorites','Favorites'),option('recent','Recent'));
@@ -469,7 +468,7 @@ export function createFlow({ editor, preview, editScreen }) {
     palette.replaceChildren();
   for (const brick of componentRegistry) {
     const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview=presetPreview(brick);button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
-    button.title = brick.native ? 'Editable browser approximation. Native evidence: '+brick.native : 'Generic editable preset. Native mapping unresolved.';
+    button.title='Drag '+brick.name+' onto the artboard, or click to add at its center.';
     button.addEventListener('dragstart', event => { event.dataTransfer.setData('application/x-turboui-brick', brick.id); event.dataTransfer.effectAllowed = 'copy'; });
     button.addEventListener('click', () => { recent=[brick.id,...recent.filter(id=>id!==brick.id)].slice(0,12);try{localStorage.setItem('turboui.palette-recent',JSON.stringify(recent));}catch{}addBrick(brick.id); }); const tile=node('div','palette-tile');tile.dataset.category=brick.category;tile.dataset.preset=brick.id;const favorite=node('button','preset-favorite',favorites.includes(brick.id)?'★':'☆');favorite.type='button';favorite.title='Toggle favorite '+brick.name;favorite.setAttribute('aria-label',favorite.title);favorite.setAttribute('aria-pressed',String(favorites.includes(brick.id)));favorite.onclick=()=>{favorites=favorites.includes(brick.id)?favorites.filter(id=>id!==brick.id):[...favorites,brick.id];try{localStorage.setItem('turboui.palette-favorites',JSON.stringify(favorites));}catch{}drawPalette();filterPalette();};tile.append(button,favorite);palette.append(tile);
   }
@@ -505,17 +504,18 @@ export function createFlow({ editor, preview, editScreen }) {
   });
   document.addEventListener('keydown', event => {
     if ($('flow-workspace').hidden || document.querySelector('dialog[open]')) return;
-    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"],.app-menu,.project-menu,.export-menu,.showcase-surface');
-    if (event.target.closest?.('.showcase-surface')) return;
+    const typing = event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.app-menu,.project-menu,.export-menu,.showcase-surface');
+    if (typing) return;
     if (event.key === 'Escape') {
-      if (artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+      if (!playing && artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
       if (!$('bundle-panel').hidden) { $('bundle-panel').hidden = true; event.preventDefault(); event.stopImmediatePropagation(); return; }
-      if (wireDrag) wireDrag.cancel(); else if (cancelFrame) cancelFrame(); else if (cancelPan) cancelPan(); else if (entered) exitContents(); else { selected = null; selection.clear(); selectedRoute = ''; $('route-panel').hidden = true; draw(); }
+      if (wireDrag) wireDrag.cancel(); else if (cancelFrame) cancelFrame(); else if (cancelPan) cancelPan(); else if (entered && !playing && artboard.deselect()) {} else if (entered) exitContents(); else { selected = null; selection.clear(); selectedRoute = ''; $('route-panel').hidden = true; draw(); }
       event.preventDefault(); event.stopImmediatePropagation(); return;
     }
     if (typing || playing) return;
     if (event.key === ' ') { space = true; event.preventDefault(); }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? editor.redo() : editor.undo(); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? editor.redo() : editor.undo(); return; }
+    if(entered&&(event.key==='Delete'||event.key==='Backspace'||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='d'))){event.preventDefault();event.stopImmediatePropagation();artboard.selectionAction(event.key.toLowerCase()==='d'?'duplicate':'delete');return;}
     if (event.key === '+' || event.key === '=') zoom(1.2);
     if (event.key === '-') zoom(1 / 1.2);
     if (event.key === '0') zoom(1 / view.scale);

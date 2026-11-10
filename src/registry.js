@@ -5,7 +5,7 @@ import { glassPreset } from './material.js';
 export const componentRegistry = [
   { id: 'glass-card', name: 'Glass card', category: 'Cards', slots: ['overlay'], native: null, size:[266,352] },
   { id: 'button', name: 'Button', category: 'Actions', slots: [], native: null },
-  { id: 'card', name: 'Card', category: 'Actions', slots: [], native: null },
+  { id: 'card', name: 'Card', category: 'Actions', slots: [], native: null, size:[266,352] },
   { id: 'toggle', name: 'Toggle', category: 'Settings', slots: [], native: null },
   {id:'tabs',name:'Tabs with two pages',category:'Navigation',size:[600,64]},
   {id:'icon-tabs',name:'Icon tabs with pages',category:'Navigation',type:'tabs',icons:true,size:[320,64]},

@@ -1,11 +1,11 @@
-import { node } from './view.js';
+import { node, buildControlPreview } from './view.js';
 import { componentRegistry, appendBrick, saveUserPreset } from './registry.js';
 import { referenceAsset, paletteEvidence } from './package-data.js';
 import { allLayerControls } from './hierarchy.js';
 export function presetPreview(preset){
  const host=node('span','preset-visual');host.setAttribute('aria-hidden','true');const image=preset.thumbnail??(preset.id==='glass-card'?paletteEvidence?.glass.variants?.[0]?.image:null)??preset.template?.material?.image??preset.template?.appearance?.image;
  if(image){const img=node('img');img.src=referenceAsset(image);img.alt='';host.append(img);return host;}
- const kind=preset.type??preset.id;host.dataset.kind=kind;
+ const kind=preset.type??preset.id;if(['button','card','toggle','slider'].includes(kind)){const control={id:'palette-'+preset.id,type:kind,label:preset.name,setting:'preview',...(preset.template??{})};const preview=buildControlPreview(control,{settings:[{id:'preview',initial:kind==='toggle'?false:50,min:0,max:100,step:5}]},'styled');host.append(preview);return host;}host.dataset.kind=kind;
  if(['tabs','icon-tabs'].includes(kind)){const tabs=node('span','mini-tabs');for(const label of preset.icons?['◆','●','▦']:['Menu','Items','Info'])tabs.append(node('i','',label));host.append(tabs,node('span','mini-lines'));}
  else if(kind==='toggle')host.append(node('span','mini-label','Setting'),node('span','mini-toggle'));
  else if(kind==='slider')host.append(node('span','mini-label','Volume'),node('span','mini-slider'));

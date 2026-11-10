@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-k4HIb9YxHyfehQBf6Hh4ZfxIuDVeVehmYjNu/+9BNyg='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-FjJ7udbZ30Jzi1SxwJqRkqJv+aNgI0unFBqjcrO/3ko='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1299,7 +1299,13 @@ button:disabled{opacity:.38;cursor:not-allowed!important}.workbar,.workbar .quic
 
 .binary-library{font-family:"TurboUI Noto",system-ui,sans-serif}
 
-.react-input-menu{position:relative;font-size:11px}.react-input-menu>button{padding:5px 8px;background:transparent;border:0}.react-input-menu>.app-menu-body{display:grid;right:0;left:auto;top:100%;min-width:170px}.react-input-menu [aria-checked=true]{background:#454545}</style>
+.react-input-menu{position:relative;font-size:11px}.react-input-menu>button{padding:5px 8px;background:transparent;border:0}.react-input-menu>.app-menu-body{display:grid;right:0;left:auto;top:100%;min-width:170px}.react-input-menu [aria-checked=true]{background:#454545}
+
+.semantic-layer{padding:0;background:transparent;border-color:transparent}.author-layer>.authored-control-preview{pointer-events:none;width:100%;height:100%;min-height:0;margin:0;box-sizing:border-box}.authored-control-preview .control-detail{display:none}.card-placeholder-art{display:flex;flex:1;align-items:center;justify-content:center;font-size:44px;color:#bbb;min-height:0}.authored-control-preview.card:not(.material-tile){display:flex;flex-direction:column;justify-content:space-between;border-radius:16px;background:linear-gradient(145deg,#555,#303030)}.authored-control-preview.card>.control-body{flex:none;padding:16px}.layer-shortcuts{font-size:11px;margin:10px 0}.author-layer.chosen{outline:2px solid #eee}.authored-control-preview.toggle .switch{flex:none}
+
+.control.toggle .switch{position:relative;display:inline-block;width:44px;height:24px;min-width:44px;padding:0;border:1px solid #aaa;border-radius:999px;background:#555;font-size:0;color:transparent}.control.toggle .switch::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#eee;transition:transform .1s ease}.control.toggle[aria-checked="true"] .switch{background:#888}.control.toggle[aria-checked="true"] .switch::after{transform:translateX(20px)}.author-artboard .control.toggle>.control-body{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}.author-artboard .control.toggle{padding:10px 16px}.author-artboard .control-copy{min-width:0}@media(prefers-reduced-motion:reduce){.control.toggle .switch::after{transition:none}}
+
+.preset-visual>.authored-control-preview{width:100%;height:100%;min-height:0;box-sizing:border-box;pointer-events:none;font-size:11px;padding:6px}.preset-visual .control-body{padding:5px!important}.preset-visual .control-label{font-size:11px}.preset-visual .control-detail{display:none}.preset-visual .control.toggle>.control-body{display:flex;flex-direction:column;align-items:center;gap:8px}.preset-visual .card-placeholder-art{font-size:28px}.author-artboard[data-representation="wireframe"] .authored-control-preview.card{background:transparent;border:1px solid #888}.control.card:has(>.card-placeholder-art){display:flex;flex-direction:column}.control.card:has(>.card-placeholder-art)>.control-body{flex:none}</style>
 </head>
 <body>
   <header class="workbar">
@@ -6867,7 +6873,7 @@ function brick(control, spec, format) {
   button.dataset.tone = control.tone ?? '';
   button.setAttribute('aria-labelledby', 'label-' + control.id);
   if (control.detail) button.setAttribute('aria-describedby', 'detail-' + control.id);
-  if (control.type === 'card' && control.art) button.append(art(control.art));
+  if (control.type === 'card' && !control.material) button.append(control.art?art(control.art):node('span','card-placeholder-art','◇'));
   const body = node('span', 'control-body');
   body.append(copy(control, format));
   if (control.badge) body.append(node('span', 'control-badge', format(control.badge)));
@@ -6883,6 +6889,14 @@ function brick(control, spec, format) {
   paintMaterial(button,control);
   bindMotion(button,control);
   return button;
+}
+
+function buildControlPreview(control,raw,mode){
+ const settings=new Map(raw.settings.map(s=>[s.id,s]));const value=settings.get(control.setting)?.initial;
+ const preview=brick(mode==='wireframe'?{...control,material:undefined}:control,{settings},text=>text);preview.classList.add('authored-control-preview');preview.inert=true;preview.setAttribute('aria-hidden','true');
+ if(control.type==='toggle'){preview.setAttribute('aria-checked',String(Boolean(value)));const readout=preview.querySelector('.switch');if(readout)readout.textContent=value?'On':'Off';}
+ if(control.type==='slider'){preview.querySelector('input').value=value??0;preview.querySelector('.readout').textContent=String(value??0);}
+ return preview;
 }
 
 function tabIcon(kind){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('tab-icon');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',{grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',circle:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18',diamond:'M12 2l10 10-10 10L2 12z',list:'M3 5h18M3 12h18M3 19h18'}[kind]??'');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');svg.append(path);return svg;}
@@ -7111,7 +7125,7 @@ function focusSurface(surface, frame) {
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
-return {node, tabIcon, buildSurface, promptButton, syncSurface, focusSurface};
+return {node, buildControlPreview, tabIcon, buildSurface, promptButton, syncSurface, focusSurface};
 })();
 modules["guide"] = (() => {
 const { node } = modules["view"];
@@ -7423,7 +7437,7 @@ const { glassPreset } = modules["material"];
 const componentRegistry = [
   { id: 'glass-card', name: 'Glass card', category: 'Cards', slots: ['overlay'], native: null, size:[266,352] },
   { id: 'button', name: 'Button', category: 'Actions', slots: [], native: null },
-  { id: 'card', name: 'Card', category: 'Actions', slots: [], native: null },
+  { id: 'card', name: 'Card', category: 'Actions', slots: [], native: null, size:[266,352] },
   { id: 'toggle', name: 'Toggle', category: 'Settings', slots: [], native: null },
   {id:'tabs',name:'Tabs with two pages',category:'Navigation',size:[600,64]},
   {id:'icon-tabs',name:'Icon tabs with pages',category:'Navigation',type:'tabs',icons:true,size:[320,64]},
@@ -8208,7 +8222,36 @@ function mountGridFactory(editor,getScreen,openScreen){
 }
 return {paintGrid, mountGridFactory};
 })();
+modules["layer-edit"] = (() => {
+const { allLayerControls, groupMembers, layerState, editGroup } = modules["hierarchy"];
+function editLayerSelection(raw,screenId,ids,operation,groupId=null){
+ const screen=raw.screens.find(s=>s.id===screenId);if(!screen)throw Error('Select an artboard first.');
+ const groups=groupId?groupMembers(screen,groupId):{groups:[],controls:[]};const chosen=new Set([...ids,...groups.controls]);
+ for(const c of screen.controls)if(chosen.has(c.id)&&c.type==='tabs'){for(const tab of c.tabs){chosen.add(tab.id);for(const child of tab.controls)chosen.add(child.id);}}
+ const controls=allLayerControls(screen).filter(c=>chosen.has(c.id));
+ if(!controls.length&&!groups.groups.length)return [];
+ if(controls.some(c=>layerState(screen,c).locked)||groups.groups.some(id=>{const g=screen.groups.find(g=>g.id===id);return g.locked||layerState(screen,g).locked;}))throw Error('Unlock selected layers and descendants before modifying them.');
+ if(operation==='duplicate'){
+  if(controls.some(c=>c.type==='tabs'))throw Error('A screen supports one tab set. Duplicate its screen to copy tabs.');
+  const before=new Set(allLayerControls(screen).map(c=>c.id));
+  if(groupId)editGroup(raw,{screen:screenId,operation:'duplicate',id:groupId});
+  else for(const control of controls){const copy=structuredClone(control);let n=1;const used=JSON.stringify(raw);while(used.includes('"'+control.id+'.copy-'+n+'"'))n++;copy.id=control.id+'.copy-'+n;copy.label+=' copy';const page=screen.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.controls.some(c=>c.id===control.id));(page?.controls??screen.controls).push(copy);}
+  const copies=allLayerControls(screen).filter(c=>!before.has(c.id));const vp=raw.viewport??{width:1920,height:1080};for(const c of copies)if(c.box){c.box.x=Math.max(0,Math.min(vp.width-c.box.width,c.box.x+24));c.box.y=Math.max(0,Math.min(vp.height-c.box.height,c.box.y+24));c.box.order=(c.box.order??0)+1;}return copies.map(c=>c.id);
+ }
+ if(operation!=='delete')throw Error('Unknown layer operation');
+ screen.controls=screen.controls.filter(c=>!chosen.has(c.id));for(const c of screen.controls)if(c.type==='tabs')for(const tab of c.tabs)tab.controls=tab.controls.filter(c=>!chosen.has(c.id));
+ if(screen.groups)screen.groups=screen.groups.filter(g=>!groups.groups.includes(g.id));
+ const remaining=new Set([...allLayerControls(screen).map(c=>c.id),...screen.controls.filter(c=>c.type==='tabs').flatMap(c=>c.tabs.map(t=>t.id))]);
+ if(!remaining.has(screen.initialFocus)){const first=screen.controls.find(c=>['button','card','toggle','slider','dropdown','tabs'].includes(c.type));if(first)screen.initialFocus=first.type==='tabs'?first.initial:first.id;else delete screen.initialFocus;}
+ if(screen.reference)screen.reference.hotspots=screen.reference.hotspots.filter(h=>!chosen.has(h.control));
+ if(screen.navigation?.links)screen.navigation.links=screen.navigation.links.filter(l=>!chosen.has(l.from)).map(l=>Object.fromEntries(Object.entries(l).filter(([k,v])=>k==='from'||!chosen.has(v))));
+ // Shared actions/settings remain intact; deleting visual layers must not change other callers.
+ return [];
+}
+return {editLayerSelection};
+})();
 modules["artboard"] = (() => {
+const { editLayerSelection } = modules["layer-edit"];
 const { mountShowcase } = modules["showcase-render"];
 const { snapGridPoint } = modules["grid"];
 const { paintGrid } = modules["grid-view"];
@@ -8219,7 +8262,7 @@ const { componentRegistry, saveUserPreset } = modules["registry"];
 const { playMotion } = modules["motion"];
 const { paintMaterial, linearHex, hexLinear } = modules["material"];
 const { paletteEvidence } = modules["package-data"];
-const { node, tabIcon } = modules["view"];
+const { node, tabIcon, buildControlPreview } = modules["view"];
 const { referenceAsset } = modules["package-data"];
 
 // Authored geometry lives in the working model, never in reference image pixels.
@@ -8239,7 +8282,7 @@ function createArtboard(editor, inspect, message) {
   function render(body, screen, raw) {
     if (screenId !== screen.id) {const requested=editor.snapshot().editor.selection;selection=new Set(requested?.screen===screen.id?requested.controls:[]);selected=[...selection][0]??null;selectedGroup=null;insertTab=null;for(const tabs of screen.controls.filter(c=>c.type==='tabs')){const page=tabs.tabs.find(t=>t.controls.some(c=>c.id===selected));if(page){activeTabs.set(tabs.id,page.id);insertTab=page.id;}}}
     selection=new Set([...selection].filter(id=>allLayerControls(screen).some(c=>c.id===id)));
-    screenId = screen.id; currentBody = body; body.replaceChildren(); body.classList.add('author-artboard');
+    screenId = screen.id; currentBody = body; body.replaceChildren(); body.classList.add('author-artboard');body.dataset.representation=viewMode;
     const vp = raw.viewport ?? { width:1920,height:1080,safeArea:.06 };
     if (reference && screen.reference && viewMode !== 'wireframe') { const image = node('img','author-reference'); image.src = referenceAsset(screen.reference.image) ?? ''; image.alt = screen.reference.alt; image.draggable = false; body.append(image); }
     if(screen.backdropScene&&viewMode!=='reference'){const back=node('div','showcase-backdrop');body.append(back);mountShowcase(back,raw.scenes3d?.find(s=>s.id===screen.backdropScene));}
@@ -8248,7 +8291,7 @@ function createArtboard(editor, inspect, message) {
       const originalBox=control.box??defaults(index),inherited=layerState(screen,control);const box={...originalBox,locked:inherited.locked};if(inherited.hidden)return;
       const layer = node('div','author-layer' + (selection.has(control.id) ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
-      position(layer.style,box,vp); paintPresentation(layer,control);if(control.type==='scene'&&control.sceneId){layer.textContent='';mountShowcase(layer,raw.scenes3d?.find(s=>s.id===control.sceneId));} if(viewMode==='styled')paintMaterial(layer,{...control,box});
+      position(layer.style,box,vp); if(['button','card','toggle','slider'].includes(control.type)){layer.textContent='';layer.classList.add('semantic-layer');layer.append(buildControlPreview({...control,box},raw,viewMode));}else{paintPresentation(layer,control);if(control.type==='scene'&&control.sceneId){layer.textContent='';mountShowcase(layer,raw.scenes3d?.find(s=>s.id===control.sceneId));}if(viewMode==='styled')paintMaterial(layer,{...control,box});}
       if(control.type==='dropdown'){const value=node('span','dropdown-preview',control.options[raw.settings.find(s=>s.id===control.setting)?.initial??0]+' ▾');layer.append(value);}
       if(control.type==='tabs'){layer.replaceChildren();layer.classList.add('author-tabs');for(const tab of control.tabs){const button=node('button','',tab.label);button.type='button';button.setAttribute('aria-pressed',String(tab.id===(activeTabs.get(control.id)??control.initial)));if(tab.icon)button.prepend(tabIcon(tab.icon));button.onpointerdown=e=>e.stopPropagation();button.onclick=e=>{e.stopPropagation();activeTabs.set(control.id,tab.id);insertTab=tab.id;selected=control.id;selection=new Set([control.id]);render(body,screen,raw);};layer.append(button);}}
 
@@ -8297,11 +8340,15 @@ function createArtboard(editor, inspect, message) {
     body.ondrop=event=>{event.preventDefault();event.stopPropagation();body.classList.remove('valid-layer-drop');const rect=body.getBoundingClientRect();add(event.dataTransfer.getData('application/x-turboui-brick'),{x:(event.clientX-rect.left)/rect.width*vp.width,y:(event.clientY-rect.top)/rect.height*vp.height});};
     drawInspector(screen,raw);
   }
+  function selectionAction(operation){if(!currentBody||viewMode==='reference'||(!selection.size&&!selectedGroup))return false;let next=[];try{editor.change(raw=>{next=editLayerSelection(raw,screenId,[...selection],operation,selectedGroup);},screenId);selection=new Set(next);selected=next[0]??null;selectedGroup=null;const raw=editor.snapshot().working;render(currentBody,raw.screens.find(s=>s.id===screenId),raw);}catch(error){message(error.message);}return true;}
+  function deselect(){if(!selection.size&&!selectedGroup)return false;selection.clear();selected=null;selectedGroup=null;const raw=editor.snapshot().working;render(currentBody,raw.screens.find(s=>s.id===screenId),raw);return true;}
   function refreshGrid(){if(!currentBody)return;const overlay=currentBody.querySelector('.author-grid');if(!overlay)return;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),viewport=raw.viewport??{width:1920,height:1080},scale=currentBody.getBoundingClientRect().width/viewport.width;if(!scale)return;const preset=raw.grids?.find(p=>p.id===screen?.grid?.preset);if(preset){overlay.hidden=!screen.grid.visible;paintGrid(overlay,preset,viewport,scale,screen.grid.opacity);return;}overlay.replaceChildren();overlay.style.background='';const multiplier=Math.max(1,Math.ceil(12/(step*scale))),pixels=Math.round(step*multiplier*scale);overlay.style.backgroundSize=(pixels/scale/viewport.width*100)+'% '+(pixels/scale/viewport.height*100)+'%';overlay.style.opacity=scale<.2?'0':'.28';overlay.hidden=!grid||viewMode==='reference';}
 
   function add(type, point) {
     if(!currentBody||!screenId)return;
-    if(viewMode==='reference'){message('Choose Wireframe or Styled to add visible proposed layers. Reference pixels are immutable.');return;}
+    // An intentional palette insertion authors a new layer, even when the user was inspecting the reference.
+    // Switch the representation before insertion; the document point was captured from the drop target already.
+    if(viewMode==='reference')document.querySelector('[data-view="styled"]').click();
     const raw=editor.snapshot().working, vp=raw.viewport??{width:1920,height:1080}, screen=raw.screens.find(item=>item.id===screenId);
     const preset=componentRegistry.find(item=>item.id===type),size=preset?.size??[360,64];
     const box={x:Math.max(0,Math.min(vp.width-Math.min(size[0],vp.width),point?.x??(vp.width-Math.min(size[0],vp.width))/2)),y:Math.max(0,Math.min(vp.height-Math.min(size[1],vp.height),point?.y??(vp.height-Math.min(size[1],vp.height))/2)),width:Math.min(size[0],vp.width),height:Math.min(size[1],vp.height),order:Math.max(0,...screen.controls.map(c=>c.box?.order??0))+1};
@@ -8312,7 +8359,7 @@ function createArtboard(editor, inspect, message) {
     const treeOpen=panel.querySelector('.layer-tree')?.open??true;
     panel.replaceChildren(); panel.hidden=false;
     const heading=node('header');heading.append(node('strong','','Layers'));
-    const props=node('button','','Properties');props.type='button';props.onclick=()=>inspect(selected);heading.append(props);panel.append(heading);
+    const props=node('button','','Properties');props.type='button';props.onclick=()=>inspect(selected);heading.append(props);panel.append(heading);const shortcuts=node('details','layer-shortcuts');shortcuts.append(node('summary','','Edit shortcuts'),node('small','','Delete / Backspace · delete selection. Ctrl+D · duplicate. Arrows · move 1 unit; Shift+Arrows · 10. Ctrl+Z / Ctrl+Shift+Z · undo / redo. Esc · cancel gesture, deselect, then leave Edit. Text fields keep normal typing.'));panel.append(shortcuts);
     const vp=raw.viewport??{width:1920,height:1080,safeArea:.06};
     function field(label,value,onchange,type='number'){const wrap=node('label','layer-field');wrap.append(node('span','',label));const input=node('input');input.type=type;input.value=value;input.onchange=()=>{try{onchange(type==='number'?Number(input.value):input.value);}catch(error){message(error.message);input.value=value;}};wrap.append(input);panel.append(wrap);}
     field('Width',vp.width,value=>editor.change(candidate=>candidate.viewport={...vp,width:value},screenId));field('Height',vp.height,value=>editor.change(candidate=>candidate.viewport={...vp,height:value},screenId));
@@ -8346,7 +8393,7 @@ function createArtboard(editor, inspect, message) {
     const tabSet=screen.controls.find(c=>c.type==='tabs');if(tabSet){const wrap=node('label','layer-field'),target=node('select');wrap.append(node('span','','Insert into'));for(const tab of [{id:'',label:'Artboard'},...tabSet.tabs]){const option=node('option','',tab.label);option.value=tab.id;target.append(option);}if(!tabSet.tabs.some(t=>t.id===insertTab))insertTab=null;target.value=insertTab??'';target.onchange=()=>insertTab=target.value||null;wrap.append(target);panel.append(wrap);}
     const control=allLayerControls(screen).find(c=>c.id===selected);if(!control)return;
     const box=control.box??defaults(screen.controls.indexOf(control));
-    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=async()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{const saved=await saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in '+saved.savedTo+'.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.disabled=control.type==='tabs';if(duplicate.disabled)duplicate.title='One tab set per screen; duplicate the screen to copy its pages.';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>allLayerControls(s).some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}const page=target.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.controls.some(c=>c.id===control.id));(page?.controls??target.controls).push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
+    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=async()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{const saved=await saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in '+saved.savedTo+'.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.disabled=control.type==='tabs';if(duplicate.disabled)duplicate.title='One tab set per screen; duplicate the screen to copy its pages.';duplicate.onclick=()=>selectionAction('duplicate');reuse.append(save,duplicate);panel.append(reuse);
     if(!control.box){const place=node('button','','Place proposed layer');place.type='button';place.onclick=()=>change(control.id,c=>c.box={...defaults(0)});panel.append(place,node('small','','No observed rectangle. Place creates authored geometry; it does not locate pixels in the capture.'));return;}
     field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');if(screen.controls.includes(control))parentField(control,value=>change(control.id,c=>{if(value)c.parent=value;else delete c.parent;}));
     for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(layerState(screen,control).locked)throw new Error('Unlock this layer or its parent group first.');if(control.type==='tabs'&&['x','y'].includes(key)){const items=movable(screen,[control.id]);changeBoxes(items,moveBoxes(items.map(c=>c.box),key==='x'?value-box.x:0,key==='y'?value-box.y:0,vp));}else change(control.id,c=>c.box={...box,[key]:value});});
@@ -8388,7 +8435,7 @@ function createArtboard(editor, inspect, message) {
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
-  return {render,add,refreshGrid,nudge,selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
+  return {render,add,refreshGrid,nudge,selectionAction,deselect,selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
 }
 return {createArtboard};
 })();
@@ -8495,14 +8542,14 @@ function cablePath(points){
 return {routeCable, cablePath};
 })();
 modules["element-browser"] = (() => {
-const { node } = modules["view"];
+const { node, buildControlPreview } = modules["view"];
 const { componentRegistry, appendBrick, saveUserPreset } = modules["registry"];
 const { referenceAsset, paletteEvidence } = modules["package-data"];
 const { allLayerControls } = modules["hierarchy"];
 function presetPreview(preset){
  const host=node('span','preset-visual');host.setAttribute('aria-hidden','true');const image=preset.thumbnail??(preset.id==='glass-card'?paletteEvidence?.glass.variants?.[0]?.image:null)??preset.template?.material?.image??preset.template?.appearance?.image;
  if(image){const img=node('img');img.src=referenceAsset(image);img.alt='';host.append(img);return host;}
- const kind=preset.type??preset.id;host.dataset.kind=kind;
+ const kind=preset.type??preset.id;if(['button','card','toggle','slider'].includes(kind)){const control={id:'palette-'+preset.id,type:kind,label:preset.name,setting:'preview',...(preset.template??{})};const preview=buildControlPreview(control,{settings:[{id:'preview',initial:kind==='toggle'?false:50,min:0,max:100,step:5}]},'styled');host.append(preview);return host;}host.dataset.kind=kind;
  if(['tabs','icon-tabs'].includes(kind)){const tabs=node('span','mini-tabs');for(const label of preset.icons?['◆','●','▦']:['Menu','Items','Info'])tabs.append(node('i','',label));host.append(tabs,node('span','mini-lines'));}
  else if(kind==='toggle')host.append(node('span','mini-label','Setting'),node('span','mini-toggle'));
  else if(kind==='slider')host.append(node('span','mini-label','Volume'),node('span','mini-slider'));
@@ -8890,9 +8937,8 @@ function createFlow({ editor, preview, editScreen }) {
       };
       header.addEventListener('pointerdown', beginDrag);
       frame.addEventListener('pointerdown', event => { if (!entered && selection.has(screen.id) && event.target.closest('.frame-body')) beginDrag(event); });
-      frame.addEventListener('dragover', event => { if (entered && !playing && selected === screen.id && event.dataTransfer.types.includes('application/x-turboui-brick')) { event.preventDefault(); frame.classList.add('valid-drop'); } });
-      frame.addEventListener('dragleave', () => frame.classList.remove('valid-drop'));
-      frame.addEventListener('drop', event => { event.preventDefault(); frame.classList.remove('valid-drop'); if (selected === screen.id) addBrick(event.dataTransfer.getData('application/x-turboui-brick')); });
+      // Only the authored artboard accepts palette drops; its handler preserves document coordinates.
+      // Frame headers and macro thumbnails are not insertion targets.
       world.append(frame);
     }
     host.replaceChildren(world); drawWires(); setView(); mountRuntime();
@@ -9012,7 +9058,7 @@ function createFlow({ editor, preview, editScreen }) {
   $('close-bundle').addEventListener('click', () => $('bundle-panel').hidden = true);
   $('canvas-search').addEventListener('input',drawScreenTree);
   $('canvas-screen-list').addEventListener('change', event => { if (event.target.value && chooseFrame(event.target.value)) focusFrame(event.target.value); });
-  const referenceHint=node('div','palette-reference-hint');referenceHint.hidden=$('canvas').dataset.mode!=='reference';referenceHint.append(node('small','','Reference pixels are locked. To add and edit proposed layers:'));const enableLayers=node('button','','Use Styled layer view');enableLayers.type='button';enableLayers.onclick=()=>document.querySelector('[data-view="styled"]').click();referenceHint.append(enableLayers);$('canvas-palette').prepend(referenceHint);document.addEventListener('turboui-view',event=>referenceHint.hidden=event.detail!=='reference');
+  const referenceHint=node('div','palette-reference-hint');referenceHint.hidden=$('canvas').dataset.mode!=='reference';referenceHint.append(node('small','','Reference pixels stay locked. Dropping a preset opens authored layers:'));const enableLayers=node('button','','Use Styled layer view');enableLayers.type='button';enableLayers.onclick=()=>document.querySelector('[data-view="styled"]').click();referenceHint.append(enableLayers);$('canvas-palette').prepend(referenceHint);document.addEventListener('turboui-view',event=>referenceHint.hidden=event.detail!=='reference');
   const palette = $('canvas-palette-items');
   let favorites=[];try{favorites=JSON.parse(localStorage.getItem('turboui.palette-favorites')??'[]');}catch{}
   $('palette-category').append(option('favorites','Favorites'),option('recent','Recent'));
@@ -9021,7 +9067,7 @@ function createFlow({ editor, preview, editScreen }) {
     palette.replaceChildren();
   for (const brick of componentRegistry) {
     const button = node('button', 'palette-brick'); button.dataset.category = brick.category; const preview=presetPreview(brick);button.append(preview,node('span','',brick.name)); button.type = 'button'; button.draggable = true;
-    button.title = brick.native ? 'Editable browser approximation. Native evidence: '+brick.native : 'Generic editable preset. Native mapping unresolved.';
+    button.title='Drag '+brick.name+' onto the artboard, or click to add at its center.';
     button.addEventListener('dragstart', event => { event.dataTransfer.setData('application/x-turboui-brick', brick.id); event.dataTransfer.effectAllowed = 'copy'; });
     button.addEventListener('click', () => { recent=[brick.id,...recent.filter(id=>id!==brick.id)].slice(0,12);try{localStorage.setItem('turboui.palette-recent',JSON.stringify(recent));}catch{}addBrick(brick.id); }); const tile=node('div','palette-tile');tile.dataset.category=brick.category;tile.dataset.preset=brick.id;const favorite=node('button','preset-favorite',favorites.includes(brick.id)?'★':'☆');favorite.type='button';favorite.title='Toggle favorite '+brick.name;favorite.setAttribute('aria-label',favorite.title);favorite.setAttribute('aria-pressed',String(favorites.includes(brick.id)));favorite.onclick=()=>{favorites=favorites.includes(brick.id)?favorites.filter(id=>id!==brick.id):[...favorites,brick.id];try{localStorage.setItem('turboui.palette-favorites',JSON.stringify(favorites));}catch{}drawPalette();filterPalette();};tile.append(button,favorite);palette.append(tile);
   }
@@ -9057,17 +9103,18 @@ function createFlow({ editor, preview, editScreen }) {
   });
   document.addEventListener('keydown', event => {
     if ($('flow-workspace').hidden || document.querySelector('dialog[open]')) return;
-    const typing = event.target.closest?.('input,textarea,select,[contenteditable="true"],.app-menu,.project-menu,.export-menu,.showcase-surface');
-    if (event.target.closest?.('.showcase-surface')) return;
+    const typing = event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.app-menu,.project-menu,.export-menu,.showcase-surface');
+    if (typing) return;
     if (event.key === 'Escape') {
-      if (artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+      if (!playing && artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
       if (!$('bundle-panel').hidden) { $('bundle-panel').hidden = true; event.preventDefault(); event.stopImmediatePropagation(); return; }
-      if (wireDrag) wireDrag.cancel(); else if (cancelFrame) cancelFrame(); else if (cancelPan) cancelPan(); else if (entered) exitContents(); else { selected = null; selection.clear(); selectedRoute = ''; $('route-panel').hidden = true; draw(); }
+      if (wireDrag) wireDrag.cancel(); else if (cancelFrame) cancelFrame(); else if (cancelPan) cancelPan(); else if (entered && !playing && artboard.deselect()) {} else if (entered) exitContents(); else { selected = null; selection.clear(); selectedRoute = ''; $('route-panel').hidden = true; draw(); }
       event.preventDefault(); event.stopImmediatePropagation(); return;
     }
     if (typing || playing) return;
     if (event.key === ' ') { space = true; event.preventDefault(); }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? editor.redo() : editor.undo(); }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? editor.redo() : editor.undo(); return; }
+    if(entered&&(event.key==='Delete'||event.key==='Backspace'||((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='d'))){event.preventDefault();event.stopImmediatePropagation();artboard.selectionAction(event.key.toLowerCase()==='d'?'duplicate':'delete');return;}
     if (event.key === '+' || event.key === '=') zoom(1.2);
     if (event.key === '-') zoom(1 / 1.2);
     if (event.key === '0') zoom(1 / view.scale);

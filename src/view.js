@@ -64,7 +64,7 @@ function brick(control, spec, format) {
   button.dataset.tone = control.tone ?? '';
   button.setAttribute('aria-labelledby', 'label-' + control.id);
   if (control.detail) button.setAttribute('aria-describedby', 'detail-' + control.id);
-  if (control.type === 'card' && control.art) button.append(art(control.art));
+  if (control.type === 'card' && !control.material) button.append(control.art?art(control.art):node('span','card-placeholder-art','◇'));
   const body = node('span', 'control-body');
   body.append(copy(control, format));
   if (control.badge) body.append(node('span', 'control-badge', format(control.badge)));
@@ -80,6 +80,14 @@ function brick(control, spec, format) {
   paintMaterial(button,control);
   bindMotion(button,control);
   return button;
+}
+
+export function buildControlPreview(control,raw,mode){
+ const settings=new Map(raw.settings.map(s=>[s.id,s]));const value=settings.get(control.setting)?.initial;
+ const preview=brick(mode==='wireframe'?{...control,material:undefined}:control,{settings},text=>text);preview.classList.add('authored-control-preview');preview.inert=true;preview.setAttribute('aria-hidden','true');
+ if(control.type==='toggle'){preview.setAttribute('aria-checked',String(Boolean(value)));const readout=preview.querySelector('.switch');if(readout)readout.textContent=value?'On':'Off';}
+ if(control.type==='slider'){preview.querySelector('input').value=value??0;preview.querySelector('.readout').textContent=String(value??0);}
+ return preview;
 }
 
 export function tabIcon(kind){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('tab-icon');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',{grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',circle:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18',diamond:'M12 2l10 10-10 10L2 12z',list:'M3 5h18M3 12h18M3 19h18'}[kind]??'');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');svg.append(path);return svg;}
