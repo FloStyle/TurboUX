@@ -1,3 +1,4 @@
+import { hydrateSharedAssets } from './shared-assets.js';
 import { decorateShell } from './shell-icons.js';
 import { mountAssetLibrary } from './asset-library.js';
 import { mountShell } from './shell.js';
@@ -143,6 +144,7 @@ const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
 shell.compactCommands();
 decorateShell();
+document.addEventListener('turboui-assets-ready',()=>{flowEditor.show();if(state)render(false);});
 const openAssets=mountAssetLibrary(editor,()=>flowEditor.selectionContext());document.addEventListener('turboui-assets',openAssets);
 const serviceReady=connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
 function rememberProject() {
@@ -601,6 +603,7 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   noProject=false;delete document.body.dataset.empty;empty.hidden=true;if(activeWorkspace==='flow')$('flow-workspace').hidden=false;
   spec = candidate;
   sampleInput = project.working.id === 'local.current-game';
+  await hydrateSharedAssets(project).catch(error=>{$('authoring-status').textContent='Shared assets unavailable: '+error.message;});
   editor.accept(project);
   rememberProject(); renderProjects();
   const { width, height, safeArea } = spec.viewport;

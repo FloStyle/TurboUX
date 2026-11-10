@@ -172,6 +172,17 @@ fn operation(host: &Host, name: &str, payload: Value, actor: &str) -> Result<Val
     let result = (|| {
         let id = payload["id"].as_str().unwrap_or("");
         match name {
+            "asset.import" => host.store.asset_import(&payload),
+            "asset.read" => host.store.asset_read(
+                id,
+                payload["includeBytes"] == true,
+                payload["offset"].as_u64().unwrap_or(0) as usize,
+                payload["limit"].as_u64().unwrap_or(262144) as usize,
+            ),
+            "asset.list" => host.store.asset_list(
+                payload["offset"].as_u64().unwrap_or(0) as usize,
+                payload["limit"].as_u64().unwrap_or(50) as usize,
+            ),
             "preset.save" => host.store.save_preset(
                 id,
                 payload["expectedRevision"]
@@ -259,6 +270,40 @@ async fn command(State(host): State<Host>, Json(payload): Json<Value>) -> Respon
     match operation(&host, "project.command", payload, "human") {
         Ok(v) => Json(v).into_response(),
         Err(e) => error(e),
+    }
+}
+async fn binary_asset(
+    State(host): State<Host>,
+    Path(action): Path<String>,
+    Json(payload): Json<Value>,
+) -> Response {
+    match operation(&host, &format!("asset.{action}"), payload, "human") {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => error(e),
+    }
+}
+async fn bundle_export(State(host): State<Host>, Json(project): Json<Value>) -> Response {
+    match tokio::task::spawn_blocking(move || host.store.bundle_export(&project)).await {
+        Ok(Ok(bytes)) => (
+            [
+                (header::CONTENT_TYPE, "application/zip"),
+                (
+                    header::CONTENT_DISPOSITION,
+                    "attachment; filename=project.turboui",
+                ),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Ok(Err(e)) => error(e),
+        Err(e) => error(e.to_string()),
+    }
+}
+async fn bundle_import(State(host): State<Host>, bytes: axum::body::Bytes) -> Response {
+    match tokio::task::spawn_blocking(move || host.store.bundle_import(&bytes)).await {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) => error(e),
+        Err(e) => error(e.to_string()),
     }
 }
 async fn builder_request(State(host): State<Host>, Json(payload): Json<Value>) -> Response {
@@ -366,8 +411,8 @@ async fn asset(State(host): State<Host>, request: Request) -> Response {
 #[derive(Clone)]
 struct Mcp(Host);
 fn definitions() -> Vec<Tool> {
-    let definitions=[("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals","presets"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_preset_save","Save validated reusable leaf presets with expected revision.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. No native writes.",json!({"id":{"type":"string"},"command":{"type":"object","required":["type","expectedRevision","origin","summary","payload"],"properties":{"type":{"type":"string","enum":["grid.edit","scene.edit","selection.set","screen.patch","component.add","group.edit","elements.append","project.replace","frame.move","frames.move","frames.arrange"]},"expectedRevision":{"type":"integer","minimum":0},"origin":{"type":"string","enum":["human","assistant","import"]},"summary":{"type":"string","minLength":1,"maxLength":200},"payload":{"type":"object","description":"scene.edit: operation upsert with scene, assign with screen/optional control/scene ID or null, remove with id. grid.edit: operation upsert/assign/remove, preset definition or ID, optional screen/fields/detach. selection.set: screen, controls[]. screen.patch: screen, fields. component.add: screen, component, optional box/tab/preset. group.edit: screen, operation and group fields. elements.append: screen, controls[]. project.replace: working. frame.move: screen,x,y. frames.move: positions. frames.arrange: empty object."}},"additionalProperties":false}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","preset.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":1}}))];
-    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboui_inspect"=>vec!["kind"],"turboui_skill_save"|"turboui_preset_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id","expectedRevision"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(name=="turboui_inspect"),Some(name!="turboui_inspect"),Some(name=="turboui_inspect"),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
+    let definitions=[("turboui_asset_import","Import a bounded binary asset with provenance/license metadata. Immutable content-addressed storage; no URL or filesystem reads.",json!({"metadata":{"type":"object"},"base64":{"type":"string"}})),("turboui_asset_read","Read metadata and optional bounded binary chunk from the local asset library.",json!({"id":{"type":"string"},"includeBytes":{"type":"boolean"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":262144}})),("turboui_asset_list","List bounded asset metadata.",json!({"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100}})),("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals","presets"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_preset_save","Save validated reusable leaf presets with expected revision.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. No native writes.",json!({"id":{"type":"string"},"command":{"type":"object","required":["type","expectedRevision","origin","summary","payload"],"properties":{"type":{"type":"string","enum":["assets.bind","grid.edit","scene.edit","selection.set","screen.patch","component.add","group.edit","elements.append","project.replace","frame.move","frames.move","frames.arrange"]},"expectedRevision":{"type":"integer","minimum":0},"origin":{"type":"string","enum":["human","assistant","import"]},"summary":{"type":"string","minLength":1,"maxLength":200},"payload":{"type":"object","description":"scene.edit: operation upsert with scene, assign with screen/optional control/scene ID or null, remove with id. grid.edit: operation upsert/assign/remove, preset definition or ID, optional screen/fields/detach. selection.set: screen, controls[]. screen.patch: screen, fields. component.add: screen, component, optional box/tab/preset. group.edit: screen, operation and group fields. elements.append: screen, controls[]. project.replace: working. frame.move: screen,x,y. frames.move: positions. frames.arrange: empty object."}},"additionalProperties":false}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","preset.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":1}}))];
+    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboui_asset_import"=>vec!["metadata","base64"],"turboui_asset_read"=>vec!["id"],"turboui_asset_list"=>vec![],"turboui_inspect"=>vec!["kind"],"turboui_skill_save"|"turboui_preset_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id","expectedRevision"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(name=="turboui_inspect"),Some(name!="turboui_inspect"),Some(name=="turboui_inspect"),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
 }
 impl ServerHandler for Mcp {
     fn get_tool(&self, name: &str) -> Option<Tool> {
@@ -419,6 +464,9 @@ impl ServerHandler for Mcp {
             }
         } else {
             let op = match request.name.as_ref() {
+                "turboui_asset_import" => "asset.import",
+                "turboui_asset_read" => "asset.read",
+                "turboui_asset_list" => "asset.list",
                 "turboui_skill_save" => "skill.save",
                 "turboui_preset_save" => "preset.save",
                 "turboui_project_command" => "project.command",
@@ -530,6 +578,15 @@ pub async fn serve_ready(
     );
     let router = Router::new()
         .nest_service("/mcp", service)
+        .route(
+            "/api/binary/{action}",
+            post(binary_asset).layer(axum::extract::DefaultBodyLimit::max(24 * 1024 * 1024)),
+        )
+        .route("/api/bundle/export", post(bundle_export))
+        .route(
+            "/api/bundle/import",
+            post(bundle_import).layer(axum::extract::DefaultBodyLimit::max(64 * 1024 * 1024)),
+        )
         .route("/api/session", get(session))
         .route("/api/monitor", get(monitor))
         .route("/api/{kind}", get(list))
@@ -541,7 +598,7 @@ pub async fn serve_ready(
         .route("/api/builder/request", post(builder_request))
         .fallback(asset)
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
-            2 * 1024 * 1024,
+            64 * 1024 * 1024,
         ))
         .layer(middleware::from_fn_with_state(host.clone(), guard))
         .with_state(host);

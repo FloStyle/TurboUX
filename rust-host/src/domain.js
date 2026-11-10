@@ -1,4 +1,13 @@
 'use strict'; const modules=Object.create(null); globalThis.structuredClone=value=>JSON.parse(JSON.stringify(value));
+modules["assets"]=(()=>{function validateAssetBindings(value={}) {
+ if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length>256)throw new Error('Invalid asset bindings');
+ for(const [path,ids]of Object.entries(value)){
+  if(path.length>180||!(/^(assets\/[a-zA-Z0-9_./-]+|font:g-font-[a-z0-9-]+)$/.test(path))||path.includes('..')||!Array.isArray(ids)||!ids.length||ids.length>30||ids.some(id=>!/^a-[a-f0-9]{64}$/.test(id)))throw new Error('Invalid asset binding: '+path);
+ }
+ return JSON.parse(JSON.stringify(value));
+}
+function assetDependencies(project){const found=new Set();function walk(v){if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const[k,x]of Object.entries(v)){if(['image','backgroundImage'].includes(k)&&typeof x==='string'&&x.startsWith('assets/'))found.add(x);if(k==='fontFamily'&&typeof x==='string'&&x.startsWith('g-font-'))found.add('font:'+x);walk(x);}}walk(project.baseline);walk(project.working);return [...found].sort();}
+;return {validateAssetBindings,assetDependencies};})();
 modules["hierarchy"]=(()=>{// Parent links describe real persistent groups. Geometry stays in artboard units.
 function validateHierarchy(screen) {
  const groups=screen.groups??[];
@@ -459,6 +468,8 @@ function parseSpec(text) {
 ;return {MAX_SPEC_BYTES,parseSpec};})();
 modules["package-data"]=(()=>{const data = typeof document === 'undefined' ? { guide:[],text:{},images:{} } : JSON.parse(document.getElementById('turboui-package').textContent);
 let localFiles;
+let sharedFiles=new Map();const sharedUrls=new Map();
+function setSharedAssets(files){for(const url of sharedUrls.values())URL.revokeObjectURL(url);sharedUrls.clear();sharedFiles=files;}
 const localUrls = new Map();
 
 const paletteEvidence = data.privateEntry ? data.paletteEvidence : null;
@@ -477,6 +488,7 @@ function setLocalAssets(files) {
 }
 
 function referenceAsset(path) {
+  if(sharedFiles.has(path)){if(!sharedUrls.has(path))sharedUrls.set(path,URL.createObjectURL(sharedFiles.get(path)));return sharedUrls.get(path); }
   if (localFiles) {
     const file = localFiles.get(path);
     if (!file) return null;
@@ -487,7 +499,7 @@ function referenceAsset(path) {
   return new URL(path, document.baseURI).href;
 }
 
-;return {paletteEvidence,guideSections,startupFlow,packageText,setLocalAssets,referenceAsset};})();
+;return {setSharedAssets,paletteEvidence,guideSections,startupFlow,packageText,setLocalAssets,referenceAsset};})();
 modules["material"]=(()=>{const { referenceAsset, paletteEvidence }=modules["package-data"];
 function glassPreset() {
   const p=paletteEvidence?.glass.params;
@@ -672,7 +684,8 @@ function validateBuilderRequest(working,input){
  return {projectId:working.id,screen:selected.screen,expectedRevision:input.expectedRevision,description:input.description,referenceScreens:[...references],componentIds:selected.controls};
 }
 ;return {validateSelection,validateBuilderRequest};})();
-modules["commands"]=(()=>{const { editShowcase }=modules["showcase"];
+modules["commands"]=(()=>{const { validateAssetBindings }=modules["assets"];
+const { editShowcase }=modules["showcase"];
 const { editGrid }=modules["grid"];
 const { validateSelection }=modules["context"];
 const { allLayerControls }=modules["hierarchy"];
@@ -691,7 +704,8 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if(command.type==='scene.edit'){editShowcase(working,payload);
+  if(command.type==='assets.bind'){editor.assets=validateAssetBindings(payload.bindings);
+  } else if(command.type==='scene.edit'){editShowcase(working,payload);
   } else if(command.type==='grid.edit'){editGrid(working,payload);
   } else if(command.type==='selection.set'){editor.selection=validateSelection(working,payload);
   } else if(command.type==='group.edit'){editGroup(working,payload);

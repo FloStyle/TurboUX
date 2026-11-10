@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-FcQwDShLDCQML769IvPANesTQkifUkg/H71zeP8hw9Y='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-E1ac3XazuVjjb4HRXxuGrfFqJijmNzx2rolNMZ8wDo4='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -5743,6 +5743,17 @@ void main() {
 'use strict';
 const modules = Object.create(null);
 try {
+modules["assets"] = (() => {
+function validateAssetBindings(value={}) {
+ if(!value||Array.isArray(value)||typeof value!=='object'||Object.keys(value).length>256)throw new Error('Invalid asset bindings');
+ for(const [path,ids]of Object.entries(value)){
+  if(path.length>180||!(/^(assets\/[a-zA-Z0-9_./-]+|font:g-font-[a-z0-9-]+)$/.test(path))||path.includes('..')||!Array.isArray(ids)||!ids.length||ids.length>30||ids.some(id=>!/^a-[a-f0-9]{64}$/.test(id)))throw new Error('Invalid asset binding: '+path);
+ }
+ return JSON.parse(JSON.stringify(value));
+}
+function assetDependencies(project){const found=new Set();function walk(v){if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const[k,x]of Object.entries(v)){if(['image','backgroundImage'].includes(k)&&typeof x==='string'&&x.startsWith('assets/'))found.add(x);if(k==='fontFamily'&&typeof x==='string'&&x.startsWith('g-font-'))found.add('font:'+x);walk(x);}}walk(project.baseline);walk(project.working);return [...found].sort();}
+return {validateAssetBindings, assetDependencies};
+})();
 modules["hierarchy"] = (() => {
 // Parent links describe real persistent groups. Geometry stays in artboard units.
 function validateHierarchy(screen) {
@@ -6599,6 +6610,8 @@ return {intentGlyphs, sampleKeyboardGlyphs, connectInput};
 modules["package-data"] = (() => {
 const data = typeof document === 'undefined' ? { guide:[],text:{},images:{} } : JSON.parse(document.getElementById('turboui-package').textContent);
 let localFiles;
+let sharedFiles=new Map();const sharedUrls=new Map();
+function setSharedAssets(files){for(const url of sharedUrls.values())URL.revokeObjectURL(url);sharedUrls.clear();sharedFiles=files;}
 const localUrls = new Map();
 
 const paletteEvidence = data.privateEntry ? data.paletteEvidence : null;
@@ -6617,6 +6630,7 @@ function setLocalAssets(files) {
 }
 
 function referenceAsset(path) {
+  if(sharedFiles.has(path)){if(!sharedUrls.has(path))sharedUrls.set(path,URL.createObjectURL(sharedFiles.get(path)));return sharedUrls.get(path); }
   if (localFiles) {
     const file = localFiles.get(path);
     if (!file) return null;
@@ -6626,7 +6640,7 @@ function referenceAsset(path) {
   if (Object.hasOwn(data.images, path)) return data.images[path];
   return new URL(path, document.baseURI).href;
 }
-return {paletteEvidence, guideSections, startupFlow, packageText, setLocalAssets, referenceAsset};
+return {setSharedAssets, paletteEvidence, guideSections, startupFlow, packageText, setLocalAssets, referenceAsset};
 })();
 modules["material"] = (() => {
 const { referenceAsset, paletteEvidence } = modules["package-data"];
@@ -7477,6 +7491,7 @@ function validateBuilderRequest(working,input){
 return {validateSelection, validateBuilderRequest};
 })();
 modules["commands"] = (() => {
+const { validateAssetBindings } = modules["assets"];
 const { editShowcase } = modules["showcase"];
 const { editGrid } = modules["grid"];
 const { validateSelection } = modules["context"];
@@ -7496,7 +7511,8 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if(command.type==='scene.edit'){editShowcase(working,payload);
+  if(command.type==='assets.bind'){editor.assets=validateAssetBindings(payload.bindings);
+  } else if(command.type==='scene.edit'){editShowcase(working,payload);
   } else if(command.type==='grid.edit'){editGrid(working,payload);
   } else if(command.type==='selection.set'){editor.selection=validateSelection(working,payload);
   } else if(command.type==='group.edit'){editGroup(working,payload);
@@ -7548,6 +7564,7 @@ function executeProjectCommand(current, command) {
 return {executeProjectCommand};
 })();
 modules["editor"] = (() => {
+const { validateAssetBindings } = modules["assets"];
 const { validateSelection } = modules["context"];
 const { userPresetDocument } = modules["registry"];
 const { parseSpec } = modules["spec"];
@@ -7570,7 +7587,7 @@ function readProject(text) {
   parseSpec(JSON.stringify(value.baseline));
   parseSpec(JSON.stringify(value.working));
   for (const key of Object.keys(value)) if (!['format', 'version', 'baseline', 'working', 'editor', 'sessionDirty', 'revision'].includes(key)) throw new Error('Unsupported project field: ' + key + '. Import refused to avoid losing data.');
-  for (const key of Object.keys(value.editor ?? {})) if (!['positions', 'space', 'selection'].includes(key)) throw new Error('Unsupported editor metadata: ' + key + '. Import refused to avoid losing data.');
+  for (const key of Object.keys(value.editor ?? {})) if (!['positions', 'space', 'selection', 'assets'].includes(key)) throw new Error('Unsupported editor metadata: ' + key + '. Import refused to avoid losing data.');
   if (value.editor?.space !== undefined && value.editor.space !== 'frames-v1') throw new Error('Unsupported editor coordinate space; import refused.');
   const positions = value.editor?.positions ?? {};
   if (!positions || typeof positions !== 'object' || Array.isArray(positions)) throw new Error('Invalid editor positions.');
@@ -7579,7 +7596,7 @@ function readProject(text) {
     if (Object.keys(point).some(key => !['x', 'y'].includes(key))) throw new Error('Unsupported frame-position field on ' + id);
   }
   if (value.revision !== undefined && (!Number.isSafeInteger(value.revision) || value.revision < 0)) throw new Error('Invalid project revision.');
-  return { baseline: value.baseline, working: value.working, editor: { positions, space: value.editor?.space, ...(value.editor?.selection?{selection:validateSelection(value.working,value.editor.selection)}:{}) }, revision: value.revision ?? 0 };
+  return { baseline: value.baseline, working: value.working, editor: { positions, assets:validateAssetBindings(value.editor?.assets), space: value.editor?.space, ...(value.editor?.selection?{selection:validateSelection(value.working,value.editor.selection)}:{}) }, revision: value.revision ?? 0 };
 }
 
 function createEditor({ apply, attach, inspect }) {
@@ -9035,7 +9052,32 @@ function mountBuilder({api,editor,loadProject,getSelection,getContext,known,laun
 }
 return {mountBuilder};
 })();
+modules["shared-assets"] = (() => {
+const { assetDependencies } = modules["assets"];
+const { referenceAsset, setSharedAssets } = modules["package-data"];
+const { node } = modules["view"];
+let api=null,request=null;const cache=new Map(),fontFaces=new Map();
+const encode=bytes=>{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s);};
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function configureSharedAssets(call,raw){api=call;request=raw;document.dispatchEvent(new Event('turboui-shared-assets'));}
+async function sharedFontRecords(){if(!api)return [];let offset=0,all=[];do{const page=await api('binary/list',{offset,limit:100});all.push(...page.items);offset=page.nextOffset;}while(offset!==null);const families=new Map();for(const item of all.filter(x=>x.metadata.kind==='font'&&x.metadata.fontFamily)){const m=item.metadata,id=m.fontFamily;let record=families.get(id);if(!record){record={id,kind:'font',name:m.name,source:m.source,license:m.license,binaries:[],ranges:[],assetIds:[],shared:true};families.set(id,record);}const bytes=await readBinary(item.id);record.binaries.push(encode(bytes));record.ranges.push(m.unicodeRange??'U+0-10FFFF');record.assetIds.push(item.id);}return [...families.values()];}
+async function publishFont(record){if(!api)throw new Error('Start the updated Rust app to migrate fonts into shared storage.');const ids=[];for(let i=0;i<record.binaries.length;i++){const result=await api('binary/import',{metadata:{name:record.name,kind:'font',source:record.source,license:record.licenseText??record.license,fontFamily:record.id,unicodeRange:record.ranges?.[i]??'U+0-10FFFF'},base64:record.binaries[i]});ids.push(result.id);}return ids;}
+async function readBinary(id){if(cache.has(id))return cache.get(id);let offset=0,chunks=[],size=0;do{const record=await api('binary/read',{id,includeBytes:true,offset,limit:262144});const chunk=decode(record.base64);chunks.push(chunk);size+=chunk.length;if(size>16*1024*1024)throw new Error('Asset exceeds client limit');offset=record.nextOffset;}while(offset!==null);const bytes=new Uint8Array(size);let at=0;for(const c of chunks){bytes.set(c,at);at+=c.length;}cache.set(id,bytes);return bytes;}
+async function hydrateSharedAssets(project){setSharedAssets(new Map());if(!api)return;const files=new Map();for(const [path,ids]of Object.entries(project.editor?.assets??{})){for(const id of ids){const record=await api('binary/read',{id});const bytes=await readBinary(id);if(path.startsWith('font:')){if(!fontFaces.has(id)){const face=new FontFace(path.slice(5),bytes.buffer,record.metadata.unicodeRange?{unicodeRange:record.metadata.unicodeRange}:{});await face.load();document.fonts.add(face);fontFaces.set(id,face);}}else files.set(path,new Blob([bytes],{type:record.mediaType}));}}setSharedAssets(files);}
+function mountPortable(editor,loadProject){
+ const menu=document.querySelector('.export-menu>div'),status=document.getElementById('authoring-status');const exportButton=node('button','','Portable project (.turboui)'),importButton=node('button','','Import portable project'),input=node('input');input.type='file';input.accept='.turboui';input.hidden=true;menu.append(exportButton,importButton,input);
+ const report=error=>status.textContent=error.message;
+ exportButton.onclick=async()=>{exportButton.disabled=true;try{if(!api)throw new Error('Start the updated Rust app for portable bundles.');const project=editor.snapshot();if(!project)throw new Error('Open a project first.');const bindings={...(project.editor.assets??{})};const missing=[];let fonts;
+ for(const path of assetDependencies(project)){if(bindings[path])continue;if(path.startsWith('font:')){fonts??=await sharedFontRecords();const record=fonts.find(f=>f.id===path.slice(5));if(!record){missing.push(path+' (migrate via Library → Fonts)');continue;}bindings[path]=record.assetIds;continue;}
+ try{const url=referenceAsset(path);if(!url)throw new Error('not attached');const response=await fetch(url,{credentials:'omit'});if(!response.ok)throw new Error('not found');const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>16*1024*1024)throw new Error('too large');const asset=await api('binary/import',{metadata:{name:path.split('/').pop(),kind:'image',source:'Project dependency: '+path,license:'User-provided project asset; original rights retained. No redistribution license inferred.'},base64:encode(bytes)});bindings[path]=[asset.id];}catch(error){missing.push(path+' ('+error.message+')');}}
+ if(missing.length)throw new Error('Missing assets: '+missing.join('; '));editor.dispatch({type:'assets.bind',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Bind portable project dependencies',payload:{bindings}});const body={format:'turboui-project',version:1,...editor.snapshot()};delete body.sessionDirty;const response=await request('bundle/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const blob=await response.blob(),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download=project.working.id+'.turboui';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='Portable bundle downloaded with verified dependencies. Save separately persists the project draft.';
+ }catch(error){report(error);}finally{exportButton.disabled=false;}};
+ importButton.onclick=()=>input.click();input.onchange=async()=>{try{const file=input.files[0];if(!file)return;if(file.size>64*1024*1024)throw new Error('Bundle exceeds 64 MiB');if(!request)throw new Error('Start the updated Rust app first.');if(!editor.canReplace())return;const response=await request('bundle/import',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file}),result=await response.json();await hydrateSharedAssets(result.project);if(await loadProject(result.project)){editor.markNew();status.textContent='Portable project opened as unsaved draft; '+result.assets+' assets verified in shared storage. Originals preserved.';}}catch(error){report(error);}finally{input.value='';}};
+}
+return {configureSharedAssets, sharedFontRecords, publishFont, hydrateSharedAssets, mountPortable};
+})();
 modules["service-ui"] = (() => {
+const { configureSharedAssets, mountPortable, hydrateSharedAssets } = modules["shared-assets"];
 const { mountBuilder } = modules["builder"];
 const { configurePresetStore, registerUserPreset } = modules["registry"];
 const { node } = modules["view"];
@@ -9045,6 +9087,8 @@ async function connectService(editor,loadProject,getSelection=()=>null,getContex
  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'){builderLaunch.onclick=launch.onclick=()=>alert('Launch TurboUI.exe or its --web mode to edit shared skills and save projects. Offline reference reading remains available.');return;}
  let key;try{key=(await(await fetch('/api/session')).json()).key;}catch{return;}
  async function api(path,data){const response=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'X-TurboUI-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error);return value;}
+ async function assetRequest(path,options){const response=await fetch('/api/'+path,{...options,headers:{...options?.headers,'X-TurboUI-Key':key}});if(!response.ok){const value=await response.json();throw new Error(value.error??'Asset service failed');}return response;}
+ configureSharedAssets(api,assetRequest);mountPortable(editor,loadProject);if(editor.snapshot())hydrateSharedAssets(editor.snapshot()).then(()=>document.dispatchEvent(new Event('turboui-assets-ready'))).catch(error=>console.warn(error.message));
  const known=new Map();const save=node('button','','Save');save.id='save-local-project';save.setAttribute('aria-label','Save project to local service');save.type='button';save.title='Save current project to local service';const open=node('button','','Saved projects');open.type='button';const monitor=node('details','service-monitor');monitor.innerHTML='<summary>Local app · MCP</summary><div><output></output><button type="button" data-review>Review pending changes</button><button type="button" data-connection>Copy connection details</button><details><summary>Recent operations</summary><ol data-calls></ol></details></div>';document.getElementById('quick-tools').append(save);const mcpPanel=document.getElementById('mcp-panel');mcpPanel.replaceChildren(node('h2','','MCP connection'),monitor);monitor.open=true;document.getElementById('shell-left').append(mcpPanel);monitor.querySelector('div').prepend(open);
  const output=monitor.querySelector('output');
  const remote=node('button','','Load newer project revision');remote.type='button';remote.hidden=true;monitor.querySelector('div').append(remote);remote.onclick=async()=>{try{const id=editor.snapshot().working.id,record=await api('projects/'+id);if(record&&await loadProject(record.data)){known.set(id,record.revision);editor.markSaved(record.revision);remote.hidden=true;}}catch(error){output.textContent=error.message;}};
@@ -9089,6 +9133,7 @@ async function connectService(editor,loadProject,getSelection=()=>null,getContex
 return {connectService};
 })();
 modules["asset-library"] = (() => {
+const { sharedFontRecords, publishFont } = modules["shared-assets"];
 const { node } = modules["view"];
 const { googleFamily, googleIcon, fontURLs, validVector, downloadData } = modules["google-assets"];
 const encode=bytes=>{let text='';for(const byte of bytes)text+=String.fromCharCode(byte);return btoa(text);};
@@ -9099,12 +9144,13 @@ function mountAssetLibrary(editor,getContext){
  async function stored(action,value){await database;return new Promise((resolve,reject)=>{const tx=db.transaction('assets',action==='getAll'?'readonly':'readwrite'),store=tx.objectStore('assets'),request=value===undefined?store[action]():store[action](value);let result;request.onsuccess=()=>result=request.result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);});}
  const loaded=new Map();async function loadFont(record){if(loaded.has(record.id))return;const faces=[];for(const [index,binary] of record.binaries.entries()){const face=new FontFace(record.id,decode(binary).buffer,record.ranges?.[index]?{unicodeRange:record.ranges[index]}:{});await face.load();document.fonts.add(face);faces.push(face);}loaded.set(record.id,faces);}
  function validate(record){if(!record||!/^g-(font|icon)-[a-z0-9-]{1,80}$/.test(record.id)||!['font','icon'].includes(record.kind)||typeof record.name!=='string'||record.name.length>80||typeof record.license!=='string'||typeof record.source!=='string')throw new Error('Invalid library record.');if(record.kind==='font'){if(record.ranges&&(!Array.isArray(record.ranges)||record.ranges.some(r=>typeof r!=='string'||r.length>2000||!/^U\+[0-9A-F?,-]+(?:\s*U\+[0-9A-F?,-]+)*$/i.test(r))))throw new Error('Invalid unicode ranges.');if(!Array.isArray(record.binaries)||!record.binaries.length||record.binaries.length>30)throw new Error('Invalid font files.');for(const binary of record.binaries){const bytes=decode(binary);if(bytes.length>3000000||!['wOFF','wOF2','OTTO','\x00\x01\x00\x00'].includes(String.fromCharCode(...bytes.slice(0,4))))throw new Error('Unsupported font binary.');}}else if(!validVector(record.paths)||!/^(0 0 24 24|0 0 960 960|0 -960 960 960)$/.test(record.viewBox))throw new Error('Unsupported SVG geometry.');return record;}
- async function refresh(){records=await stored('getAll');for(const record of records)if(record.kind==='font')try{await loadFont(record);}catch(error){status.textContent='Font unavailable: '+record.name+' · '+error.message;}draw();}
+ async function refresh(){records=await stored('getAll');try{const shared=await sharedFontRecords();records=[...records.filter(r=>!shared.some(s=>s.id===r.id)),...shared];}catch(error){status.textContent='Shared library unavailable: '+error.message;}for(const record of records)if(record.kind==='font')try{await loadFont(record);}catch(error){status.textContent='Font unavailable: '+record.name+' · '+error.message;}draw();}
  function apply(record){const context=getContext();if(!context?.controls?.length)throw new Error('Select an authored element in Edit first.');editor.change(raw=>{const screen=raw.screens.find(s=>s.id===context.screen);function visit(controls){for(const c of controls){if(context.controls.includes(c.id)){c.appearance??={};if(record.kind==='font')c.appearance.fontFamily=record.id;else c.appearance.icon={paths:record.paths,viewBox:record.viewBox,name:record.name};}for(const tab of c.tabs??[])visit(tab.controls??[]);}}visit(screen.controls);});status.textContent='Applied to selected authored elements. Save project to persist.';}
- function draw(){dialog.querySelector('[data-help]').textContent=kind==='font'?'Google family download: regular style. Font files stay in this browser library; export the library to move offline. Project font choices change only with Apply.':'Exact Material Symbols Outlined names, such as home or settings. SVG path geometry only; no scripts or external SVG references.';dialog.querySelector('[data-name]').placeholder=kind==='font'?'Noto Sans or Google Fonts specimen URL':'home or Google Icons URL';list.replaceChildren();for(const record of records.filter(r=>r.kind===kind)){const card=node('section'),preview=node('div','asset-preview',record.kind==='font'?'Aa · The quick brown fox 0123456789':'');if(record.kind==='font')preview.style.fontFamily=record.id;else{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',record.viewBox);for(const path of record.paths){const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);}preview.append(svg);}card.append(node('strong','',record.name),preview,node('small','',record.license+' · '+record.source));for(const [label,action]of [['Apply to selection',()=>apply(record)],['Remove',async()=>{if(!confirm('Remove from this browser library? Exported projects retain references; export your library first if needed.'))return;await stored('delete',record.id);for(const face of loaded.get(record.id)??[])document.fonts.delete(face);loaded.delete(record.id);await refresh();}]]){const button=node('button','',label);button.onclick=()=>Promise.resolve().then(action).catch(error=>status.textContent=error.message);card.append(button);}list.append(card);}}
+ function draw(){dialog.querySelector('[data-help]').textContent=kind==='font'?'Google family download: regular style. Use Keep in shared app library to migrate fonts without deleting browser originals. Shared fonts travel in portable projects. Project font choices change only with Apply.':'Exact Material Symbols Outlined names, such as home or settings. SVG path geometry only; no scripts or external SVG references.';dialog.querySelector('[data-name]').placeholder=kind==='font'?'Noto Sans or Google Fonts specimen URL':'home or Google Icons URL';list.replaceChildren();for(const record of records.filter(r=>r.kind===kind)){const card=node('section'),preview=node('div','asset-preview',record.kind==='font'?'Aa · The quick brown fox 0123456789':'');if(record.kind==='font')preview.style.fontFamily=record.id;else{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',record.viewBox);for(const path of record.paths){const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);}preview.append(svg);}card.append(node('strong','',record.name),preview,node('small','',record.license+' · '+record.source));for(const [label,action]of [['Keep in shared app library',async()=>{await publishFont(record);await refresh();status.textContent='Saved in shared app storage. Browser original retained.';}],['Apply to selection',()=>apply(record)],['Remove',async()=>{if(!confirm('Remove from this browser library? Exported projects retain references; export your library first if needed.'))return;await stored('delete',record.id);for(const face of loaded.get(record.id)??[])document.fonts.delete(face);loaded.delete(record.id);await refresh();}]]){const button=node('button','',label);button.disabled=(label==='Keep in shared app library'&&(record.kind!=='font'||record.shared))||(label==='Remove'&&record.shared);button.onclick=()=>Promise.resolve().then(action).catch(error=>status.textContent=error.message);card.append(button);}list.append(card);}}
  dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('[data-skills]').onclick=()=>{dialog.close();document.getElementById('skill-library-open')?.click();};for(const type of ['font','icon'])dialog.querySelector('[data-'+type+'s]').onclick=()=>{kind=type;draw();};
  dialog.querySelector('[data-download]').onclick=async()=>{const button=dialog.querySelector('[data-download]');button.disabled=true;status.textContent='Downloading from Google…';try{const input=dialog.querySelector('[data-name]').value,name=kind==='font'?googleFamily(input):googleIcon(input),id='g-'+kind+'-'+name.toLowerCase().replaceAll(' ','-').replaceAll('_','-');let record={id,kind,name,source:kind==='font'?'https://fonts.google.com/specimen/'+name.replaceAll(' ','+'):'https://fonts.google.com/icons?icon.query='+name,license:kind==='icon'?'Apache-2.0':'Google Fonts family license — see source; retain license when redistributing'};if(kind==='font'){const css=new TextDecoder().decode(await downloadData('https://fonts.googleapis.com/css2?family='+encodeURIComponent(name)+'&display=swap',100000));const slug=name.toLowerCase().replaceAll(' ','');record.licenseText=new TextDecoder().decode(await downloadData('https://raw.githubusercontent.com/google/fonts/main/ofl/'+slug+'/OFL.txt',30000));if(!record.licenseText.includes('SIL OPEN FONT LICENSE'))throw new Error('Family license could not be verified.');record.license='SIL Open Font License 1.1';record.binaries=[];record.ranges=[];for(const url of fontURLs(css)){record.binaries.push(encode(await downloadData(url)));const block=css.split('}').find(b=>b.includes(url));record.ranges.push(block?.match(/unicode-range:\s*([^;]+)/)?.[1]??'U+0-10FFFF');}validate(record);await loadFont(record);}else{const text=new TextDecoder().decode(await downloadData('https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/'+name+'/default/24px.svg',100000));const doc=new DOMParser().parseFromString(text,'image/svg+xml');if(doc.querySelector('parsererror')||doc.querySelector('script,foreignObject,image,use'))throw new Error('Unsupported SVG content.');record.paths=[...doc.querySelectorAll('path')].map(p=>p.getAttribute('d'));record.viewBox=doc.documentElement.getAttribute('viewBox');validate(record);}await stored('put',record);await refresh();status.textContent='Downloaded and saved offline in this browser library.';}catch(error){status.textContent='Import failed: '+error.message+' No remote CSS or scripts were installed.';}finally{button.disabled=false;}};
  dialog.querySelector('[data-export]').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'turboui-assets',version:1,records},null,2)],{type:'application/json'})),a=node('a');a.href=url;a.download='turboui-fonts-icons.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Library downloaded; includes font binaries, icon geometry and source metadata.';};dialog.querySelector('[data-import]').onclick=()=>dialog.querySelector('[data-file]').click();dialog.querySelector('[data-file]').onchange=async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>20000000)throw new Error('Library exceeds 20 MB.');const data=JSON.parse(await file.text());if(data.format!=='turboui-assets'||data.version!==1||!Array.isArray(data.records)||data.records.length>100)throw new Error('Unsupported library.');for(const record of data.records)validate(record);for(const record of data.records)await stored('put',record);await refresh();status.textContent='Offline library imported.';}catch(error){status.textContent=error.message;}};
+ document.addEventListener('turboui-shared-assets',()=>refresh().catch(error=>status.textContent=error.message));
  refresh().catch(error=>status.textContent='Local library unavailable: '+error.message);return ()=>{draw();dialog.showModal();};
 }
 return {mountAssetLibrary};
@@ -9159,6 +9205,7 @@ function mountShell() {
 return {mountShell};
 })();
 modules["main"] = (() => {
+const { hydrateSharedAssets } = modules["shared-assets"];
 const { decorateShell } = modules["shell-icons"];
 const { mountAssetLibrary } = modules["asset-library"];
 const { mountShell } = modules["shell"];
@@ -9304,6 +9351,7 @@ const shell = mountShell();
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
 shell.compactCommands();
 decorateShell();
+document.addEventListener('turboui-assets-ready',()=>{flowEditor.show();if(state)render(false);});
 const openAssets=mountAssetLibrary(editor,()=>flowEditor.selectionContext());document.addEventListener('turboui-assets',openAssets);
 const serviceReady=connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
 function rememberProject() {
@@ -9762,6 +9810,7 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   noProject=false;delete document.body.dataset.empty;empty.hidden=true;if(activeWorkspace==='flow')$('flow-workspace').hidden=false;
   spec = candidate;
   sampleInput = project.working.id === 'local.current-game';
+  await hydrateSharedAssets(project).catch(error=>{$('authoring-status').textContent='Shared assets unavailable: '+error.message;});
   editor.accept(project);
   rememberProject(); renderProjects();
   const { width, height, safeArea } = spec.viewport;

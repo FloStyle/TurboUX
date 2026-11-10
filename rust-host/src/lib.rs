@@ -1,3 +1,4 @@
+pub mod assets;
 pub mod http;
 pub mod migrate;
 pub mod store;

@@ -1,5 +1,7 @@
 const data = typeof document === 'undefined' ? { guide:[],text:{},images:{} } : JSON.parse(document.getElementById('turboui-package').textContent);
 let localFiles;
+let sharedFiles=new Map();const sharedUrls=new Map();
+export function setSharedAssets(files){for(const url of sharedUrls.values())URL.revokeObjectURL(url);sharedUrls.clear();sharedFiles=files;}
 const localUrls = new Map();
 
 export const paletteEvidence = data.privateEntry ? data.paletteEvidence : null;
@@ -18,6 +20,7 @@ export function setLocalAssets(files) {
 }
 
 export function referenceAsset(path) {
+  if(sharedFiles.has(path)){if(!sharedUrls.has(path))sharedUrls.set(path,URL.createObjectURL(sharedFiles.get(path)));return sharedUrls.get(path); }
   if (localFiles) {
     const file = localFiles.get(path);
     if (!file) return null;

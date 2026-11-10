@@ -8,7 +8,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 pub struct Store {
-    root: PathBuf,
+    pub(crate) root: PathBuf,
     gate: Mutex<()>,
     _lock: fs::File,
 }
@@ -202,7 +202,8 @@ impl Store {
             "selection",
             &json!({"working":data["working"],"selection":data["editor"]["selection"]}),
         )?;
-        data["editor"] = json!({"positions":data["editor"]["positions"],"space":"frames-v1"});
+        let asset_bindings = crate::assets::bindings(&data)?;
+        data["editor"] = json!({"positions":data["editor"]["positions"],"space":"frames-v1","assets":asset_bindings});
         if !selection.is_null() {
             data["editor"]["selection"] = selection;
         }
