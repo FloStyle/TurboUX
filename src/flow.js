@@ -62,7 +62,7 @@ export function createFlow({ editor, preview, editScreen }) {
   }
   const frameWidth = () => focused ? 960 : 480;
   const message = text => { $('flow-message').textContent = text; $('canvas-feedback').textContent = text; };
-  const artboard = createArtboard(editor, id => { properties.hidden = false; if (id) editor.focusControl(id); }, message);
+  const artboard = createArtboard(editor, id => { properties.hidden = false; if (id) editor.focusControl(id); fitFocused(); }, message);
   let editReturn = null, editView = null;
   const option = (value, text) => { const item = node('option', '', text); item.value = value; return item; };
   function coordinate(event) {
@@ -163,6 +163,7 @@ export function createFlow({ editor, preview, editScreen }) {
     }
   }
   function clickFrame(id, event) {
+    if (entered) return; // Runtime navigation can detach the clicked target before this old frame receives bubbling click.
     if (performance.now() < suppressClickUntil) return;
     if (event?.shiftKey && !entered) { if (selection.has(id)) selection.delete(id); else selection.add(id); selected = selection.has(id) ? id : [...selection].at(-1) ?? null; selectedRoute = ''; draw(); message(selection.size + ' frames selected · drag to move together · Fit selection to frame them.'); return; }
     const double = lastChoice?.id === id && performance.now() - lastChoice.time < 350;
@@ -201,7 +202,7 @@ export function createFlow({ editor, preview, editScreen }) {
     if (focused) { focused = false; if (previousView) view = previousView; }
     draw(); message('Frame selection. Drag a header to arrange; double-click to edit proposed contents.'); return true;
   }
-  function fitFocused() { if (!selected) return; const width = frameWidth(), height = width * (snapshot.working.viewport?.height ?? 1080) / (snapshot.working.viewport?.width ?? 1920); const point = positions[selected]; view.scale = Math.min(1.6,(host.clientWidth-330)/width,(host.clientHeight-100)/height); view.scale = Math.max(.1,view.scale); view.x = 24-point.x*view.scale; view.y = 36-point.y*view.scale; setView(); }
+  function fitFocused() { if (!selected || !entered) return; const width = frameWidth(), height = width * (snapshot.working.viewport?.height ?? 1080) / (snapshot.working.viewport?.width ?? 1920); const point = positions[selected]; const left = !inputs.hidden ? 354 : !$('canvas-palette').hidden ? 272 : 24; const right = !properties.hidden ? 378 : !$('layer-panel').hidden ? 310 : 24; const available = Math.max(160,host.clientWidth-left-right); view.scale = Math.max(.1,Math.min(1.6,available/width,(host.clientHeight-100)/height)); view.x = left+(available-width*view.scale)/2-point.x*view.scale; view.y = 36-point.y*view.scale; setView(); }
   function mountRuntime() {
     if (!entered || !selected) { live.remove(); return; }
     const frame = [...host.querySelectorAll('.screen-frame')].find(item => item.dataset.screen === selected);
@@ -292,7 +293,7 @@ export function createFlow({ editor, preview, editScreen }) {
       frame.style.setProperty('--frame-ratio', (raw.viewport?.width ?? 1920) / (raw.viewport?.height ?? 1080));
       frame.classList.toggle('selected', selection.has(screen.id));
       const header = node('header', 'frame-handle'); const title = node('button', 'frame-title', screen.title); title.type = 'button';
-      title.addEventListener('click', event => clickFrame(screen.id, event)); title.addEventListener('dblclick', () => { if (performance.now() >= suppressClickUntil && !entered && chooseFrame(screen.id)) enterContents(); });
+      header.addEventListener('click', event => { if (!entered) clickFrame(screen.id, event); }); header.addEventListener('dblclick', () => { if (performance.now() >= suppressClickUntil && !entered && chooseFrame(screen.id)) enterContents(); });
       header.append(title, node('span', 'frame-kind', screen.reference ? (screen.evidence.status === 'proposed' ? 'Proposal · reference retained' : 'Capture') : 'Proposal')); frame.append(header, thumbnail(screen));
       if (screen.id === selected && !entered) {
         const notice = node('div', 'frame-provenance', entered ? (playing ? 'PLAY · Escape releases input' : 'PROPOSED UI · original capture unchanged') : 'Shift-click to select more · Drag to move · Double-click to edit'); frame.append(notice);
@@ -306,7 +307,7 @@ export function createFlow({ editor, preview, editScreen }) {
         }
         frame.append(ports);
       }
-      frame.addEventListener('click', event => { if (!event.target.closest('.action-port, .viewport-wrap, .frame-handle')) clickFrame(screen.id, event); });
+      frame.addEventListener('click', event => { if (entered) return; if (!event.target.closest('.action-port, .viewport-wrap, .frame-handle')) clickFrame(screen.id, event); });
       frame.addEventListener('dblclick', event => { if (performance.now() >= suppressClickUntil && !entered && !event.target.closest('.viewport-wrap, .action-port, .frame-handle') && chooseFrame(screen.id)) enterContents(); });
       const beginDrag = event => {
         if (event.button !== 0 || entered || space || event.shiftKey) return;
@@ -343,7 +344,7 @@ export function createFlow({ editor, preview, editScreen }) {
     $('canvas-screen-list').replaceChildren(option('', 'Find a screen…'), ...raw.screens.filter(screen => screen.title.toLowerCase().includes(currentSearch.toLowerCase())).map(screen => option(screen.id, screen.title)));
     if (selected) $('canvas-screen-list').value = selected;
     drawScreenTree();
-    $('canvas-macro').setAttribute('aria-pressed',String(!entered));$('canvas-edit').setAttribute('aria-pressed',String(entered&&!playing));$('canvas-play').setAttribute('aria-pressed',String(playing));host.dataset.mode=playing?'play':entered?'edit':'canvas';
+    $('canvas-macro').setAttribute('aria-pressed',String(!entered));$('canvas-edit').setAttribute('aria-pressed',String(entered&&!playing));$('canvas-play').setAttribute('aria-pressed',String(playing));host.dataset.mode=playing?'play':entered?'edit':'canvas'; if($('unplaced-actions')&&!playing)$('unplaced-actions').hidden=true;
   }
 
   function drawScreenTree(){
@@ -433,13 +434,13 @@ export function createFlow({ editor, preview, editScreen }) {
 
   $('canvas-macro').addEventListener('click',()=>{if(playing)exitContents();if(entered)exitContents();});
   $('canvas-edit').addEventListener('click', () => enterContents(false));
-  $('canvas-components').addEventListener('click', () => { if (!selected) { message('Select a frame before adding components.'); return; } if (!entered) enterContents(false); if (entered && !playing) $('canvas-palette').hidden = !$('canvas-palette').hidden; });
+  $('canvas-components').addEventListener('click', () => { if (!selected) { message('Select a frame before adding components.'); return; } if (!entered) enterContents(false); if (entered && !playing) { $('canvas-palette').hidden = !$('canvas-palette').hidden; inputs.hidden = true; fitFocused(); } });
   $('canvas-play').addEventListener('click', () => enterContents(true));
   $('canvas-exit').addEventListener('click', exitContents);
-  $('canvas-properties').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else properties.hidden = !properties.hidden; });
+  $('canvas-properties').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else properties.hidden = !properties.hidden; fitFocused(); });
   $('canvas-connections').addEventListener('click', () => { if (!selected) { message('Select a frame to inspect its connections.'); return; } showForm(); $('route-panel').hidden = !$('route-panel').hidden; });
   $('close-connections').addEventListener('click', () => $('route-panel').hidden = true);
-  $('canvas-inputs').addEventListener('click', () => { if (!selected) { message('Select a screen to inspect its mappings.'); return; } if (!entered) preview(selected); inputs.hidden = !inputs.hidden; });
+  $('canvas-inputs').addEventListener('click', () => { if (!selected) { message('Select a screen to inspect its mappings.'); return; } if (!entered) preview(selected); inputs.hidden = !inputs.hidden; $('canvas-palette').hidden = true; fitFocused(); });
   $('canvas-focus').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else fitFocused(); });
   $('canvas-reset-zoom').addEventListener('click', () => zoom(1 / view.scale));
   $('canvas-cables').value = cableMode;

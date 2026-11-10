@@ -20,7 +20,7 @@ export function createArtboard(editor, inspect, message) {
     const vp = raw.viewport ?? { width:1920,height:1080,safeArea:.06 };
     if (reference && screen.reference && viewMode !== 'wireframe') { const image = node('img','author-reference'); image.src = referenceAsset(screen.reference.image) ?? ''; image.alt = screen.reference.alt; image.draggable = false; body.append(image); }
     const overlay = node('div','author-grid'); overlay.hidden = !grid; body.append(overlay); refreshGrid();
-    screen.controls.filter(control => control.type !== 'tabs' && viewMode !== 'reference').forEach((control,index) => {
+    screen.controls.filter(control => control.type !== 'tabs' && viewMode !== 'reference' && (!screen.reference || control.box)).forEach((control,index) => {
       const box = control.box ?? defaults(index); if (box.hidden) return;
       const layer = node('div','author-layer' + (selected === control.id ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
@@ -69,18 +69,20 @@ export function createArtboard(editor, inspect, message) {
     for(const [label,on,update] of [['Grid',grid,value=>grid=value],['Snap',snap,value=>snap=value],['Reference',reference,value=>reference=value]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);render(currentBody,screen,raw);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
     field('Grid units',step,value=>{if(!Number.isInteger(value)||value<1||value>128)throw new Error('Grid step must be 1–128 artboard units.');step=value;render(currentBody,screen,raw);});
     panel.append(node('small','','Reference image · immutable background'));
-    const tree=node('details','layer-tree');tree.open=true;tree.append(node('summary','',screen.title));const list=node('div','layer-list');tree.append(list);
+    const tree=node('details','layer-tree');tree.open=!selected;tree.append(node('summary','',screen.title));const list=node('div','layer-list');tree.append(list);
     [...screen.controls].filter(c=>c.type!=='tabs').sort((a,b)=>(b.box?.order??0)-(a.box?.order??0)).forEach((control,index)=>{
-      const row=node('div','layer-row');const choose=node('button',selected===control.id?'selected':'',control.label);choose.type='button';choose.onclick=()=>{selected=control.id;render(currentBody,screen,raw);};row.append(choose);
+      const row=node('div','layer-row');const choose=node('button',selected===control.id?'selected':'',control.label + (!control.box ? ' · Unplaced' : ''));choose.type='button';choose.onclick=()=>{selected=control.id;render(currentBody,screen,raw);};row.append(choose);
       const box=control.box??defaults(index);
-      for(const [label,key] of [['◉','hidden'],['◇','locked']]){const button=node('button','',box[key]?(key==='hidden'?'○':'◆'):label);button.type='button';button.title=(box[key]?'Clear ':'Set ')+key;button.setAttribute('aria-label',button.title+' for '+control.label);button.onclick=()=>change(control.id,c=>c.box={...box,[key]:!box[key]});row.append(button);}list.append(row);
+      for(const [label,key] of [['◉','hidden'],['◇','locked']]){const button=node('button','',box[key]?(key==='hidden'?'○':'◆'):label);button.type='button';button.disabled=!control.box;button.title=(box[key]?'Clear ':'Set ')+key;button.setAttribute('aria-label',button.title+' for '+control.label);button.onclick=()=>change(control.id,c=>c.box={...box,[key]:!box[key]});row.append(button);}list.append(row);
     });panel.append(tree);
     const control=screen.controls.find(c=>c.id===selected);if(!control)return;
     const box=control.box??defaults(screen.controls.indexOf(control));
+    if(!control.box){const place=node('button','','Place proposed layer');place.type='button';place.onclick=()=>change(control.id,c=>c.box={...defaults(0)});panel.append(place,node('small','','No observed rectangle. Place creates authored geometry; it does not locate pixels in the capture.'));return;}
     field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');
     for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(box.locked)throw new Error('Unlock this layer first.');change(control.id,c=>c.box={...box,[key]:value});});
     if(control.material){
       const m=control.material;panel.append(node('strong','','Glass material'));
+      if(paletteEvidence?.glass.variants){const variants=node('div','glass-variants');for(const variant of paletteEvidence.glass.variants){const button=node('button');button.type='button';button.title=variant.label;const image=node('img');image.src=referenceAsset(variant.image);image.alt=variant.label;button.append(image);button.onclick=()=>change(control.id,c=>c.material={...m,image:variant.image,colorTile:false,showLabel:false});variants.append(button);}panel.append(variants,node('small','','Reference-based variants use supplied baked card captures, not isolated illustrations or reconstructed native shaders.'));}
       field('Overlay slot text',m.overlayText??'',value=>change(control.id,c=>c.material={...m,overlayText:value}),'text');
       for(const [label,key] of [['Corner radius','radius'],['Stroke px','strokePixels'],['Relative stroke','strokeRelative'],['Corner safety','safety'],['Image scale','textureScale'],['Hover brightness','hoverBrightness']])field(label,m[key],value=>change(control.id,c=>c.material={...m,[key]:value}));
       for(const [label,key] of [['Fill sRGB','color'],['Stroke sRGB','stroke']])field(label,linearHex(m[key]),value=>change(control.id,c=>c.material={...m,[key]:hexLinear(value)}),'color');

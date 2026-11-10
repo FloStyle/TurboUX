@@ -164,6 +164,7 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   const surface = node('section', 'surface kind-' + screen.kind);
   surface.tabIndex = -1;
   surface.dataset.surface = screen.id;
+  surface.classList.toggle('captured-artboard',Boolean(screen.reference && screen.kind !== 'modal' && !screen.states?.some(item=>item.id===frame.scenario)));
   surface.dataset.layout = layout.type;
   surface.style.setProperty('--columns', layout.columns ?? (screen.kind === 'modal' ? 1 : 3));
 
@@ -188,7 +189,7 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   } else {
     const body = node('div', 'game-body');
     const controls = node('div', 'controls');
-    for (const control of screen.controls.filter(item => !item.box)) {
+    for (const control of screen.controls.filter(item => !item.box && (!screen.reference || screen.kind === 'modal'))) {
       controls.append(control.type === 'tabs' ? tabs(control, frame, spec, format) : brick(control, spec, format));
     }
     body.append(controls);

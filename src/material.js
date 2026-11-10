@@ -2,7 +2,8 @@ import { referenceAsset, paletteEvidence } from './package-data.js';
 export function glassPreset() {
   const p=paletteEvidence?.glass.params;
   const vector=(name,fallback)=>p?.[name]?.value ? ['r','g','b'].map(channel=>p[name].value[channel]) : fallback;
-  return { recipe:'rounded-tile-v1', overlayText:'', radius:p?.OuterCornersizes.value??.12, pixelLocked:true, strokePixels:3, strokeRelative:.06, safety:1, textureScale:1, fitWidth:true, backgroundFitWidth:true, colorTile:true, background:false, gradient:true, hoverBrightness:2, selected:false, showLabel:true, badgeNew:false, badgeLock:false, badgeOwned:false, color:vector('CustomColour',[.22,.22,.22]), stroke:vector('StrokeColor',[.75,.75,.75]) };
+  const variant=paletteEvidence?.glass.variants?.[0];
+  return { ...(variant?{image:variant.image}:{}), recipe:'rounded-tile-v1', overlayText:'', radius:p?.OuterCornersizes.value??.12, pixelLocked:true, strokePixels:3, strokeRelative:.06, safety:1, textureScale:1, fitWidth:true, backgroundFitWidth:true, colorTile:!variant, background:false, gradient:true, hoverBrightness:2, selected:false, showLabel:!variant, badgeNew:false, badgeLock:false, badgeOwned:false, color:[.12,.12,.12], stroke:vector('StrokeColor',[.75,.75,.75]) };
 }
 export function linearHex(rgb) { return '#'+rgb.map(value=>Math.round(255*(value<=.0031308?12.92*value:1.055*Math.pow(value,1/2.4)-.055)).toString(16).padStart(2,'0')).join(''); }
 export function hexLinear(hex) {return [1,3,5].map(index=>{const value=parseInt(hex.slice(index,index+2),16)/255;return value<=.04045?value/12.92:Math.pow((value+.055)/1.055,2.4);});}

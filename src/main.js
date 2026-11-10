@@ -348,6 +348,12 @@ function renderShell(screen, frame, prompts) {
   renderDevice($('device-diagram'), promptDevice(), prompts, intent => send(intent,true,'Simulated diagram input'));
   $('active-inputs').replaceChildren(...(prompts.length ?
     prompts.map(promptButton) : [node('p', 'muted', 'No active intents')]));
+  let actionTray=$('unplaced-actions');
+  if(!actionTray){actionTray=node('details','unplaced-actions');actionTray.id='unplaced-actions';document.querySelector('.canvas-float-tools').append(actionTray);}
+  const unplaced=screen.reference?controls.filter(control=>!control.box):[];
+  actionTray.hidden=!flowEditor.isPlaying()||!unplaced.length;
+  const expanded=actionTray.open;actionTray.replaceChildren(node('summary','','Unplaced actions · semantic test'));
+  const actions=node('div');for(const control of unplaced){const button=node('button','',control.label);button.type='button';button.disabled=!enabled(state,control);button.onclick=()=>send({type:'activate',id:control.id});actions.append(button);}actionTray.append(actions);actionTray.open=expanded;
   $('focus-list').replaceChildren(...(controls.length ? controls.map(control => {
     const button = node('button', 'focus-node', control.label);
     button.type = 'button';

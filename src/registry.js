@@ -15,7 +15,7 @@ export function appendBrick(raw, screenId, type, label) {
   const existing = JSON.stringify(raw);
   let serial = 1; while (existing.includes('"authored.' + type + '-' + serial + '"')) serial++;
   const id = 'authored.' + type + '-' + serial;
-  const control = { id, type: type === 'glass-card' ? 'card' : type, label: label || 'New ' + type };
+  const control = { id, type: type === 'glass-card' ? 'card' : type, label: label || (type === 'glass-card' ? 'Hero card' : 'New ' + type) };
   if (type === 'glass-card') control.material = glassPreset();
   if (type === 'toggle' || type === 'slider') {
     let number = 1; while (raw.settings.some(item => item.id === 'authored.setting-' + number)) number++;
