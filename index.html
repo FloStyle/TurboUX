@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-rkptuXsrNjuB789T8GrvZ7N1/EZeOgECzsM82GEW2rg='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-0EOxMN86iYhDXdFFlz21B2QyTidJWVNsXLfFm7O9L5s='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1222,7 +1222,13 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 
 .tab-recovery{position:fixed;right:16px;top:86px;z-index:60;display:flex;gap:8px;padding:8px;background:#2b2b2b;box-shadow:0 4px 20px #0006;border-radius:6px}.tab-recovery button{font-size:12px;padding:6px 10px}
 
-.layer-branch{margin:0 0 0 8px;border:0}.layer-branch>summary{padding:3px 0;display:flex;align-items:center}.layer-branch>summary button{flex:1;text-align:left;border:0;background:transparent;font-size:12px}.layer-branch>div{margin-left:10px;border-left:1px solid #ffffff0b;padding-left:5px}</style>
+.layer-branch{margin:0 0 0 8px;border:0}.layer-branch>summary{padding:3px 0;display:flex;align-items:center}.layer-branch>summary button{flex:1;text-align:left;border:0;background:transparent;font-size:12px}.layer-branch>div{margin-left:10px;border-left:1px solid #ffffff0b;padding-left:5px}
+
+.control.dropdown{display:flex;align-items:center;gap:12px}.control.dropdown select{min-width:0;flex:1;background:#161616;color:inherit;border:1px solid #ffffff20;padding:8px;border-radius:3px}
+
+.tab-icon{width:22px;height:22px;flex:none;vertical-align:middle;margin-right:8px}.author-tabs{display:flex;gap:4px;align-items:stretch}.author-tabs>button{flex:1;min-width:0;background:transparent;color:inherit;border:0;border-bottom:2px solid transparent}.author-tabs>button[aria-pressed=true]{border-bottom-color:#ddd;background:#ffffff0b}.positioned-control.tab-set>.tabs{height:100%;display:flex}.positioned-control.tab-set>.tabs>.tab{flex:1}.layer-tab-pages{display:grid;padding-left:18px;gap:3px}.layer-tab-pages>button{text-align:left;background:transparent;border:0;font-size:12px;padding:5px}
+
+.dropdown-preview{margin-left:auto;display:block;min-width:40%;padding:8px;background:#161616;border:1px solid #ffffff20;border-radius:3px}.author-layer[data-element-kind=dropdown]{justify-content:flex-start;gap:12px;padding:8px}</style>
 </head>
 <body>
   <header class="workbar">
@@ -1456,8 +1462,11 @@ function validateHierarchy(screen) {
  }
 }
 
+function allLayerControls(screen){return screen.controls.flatMap(c=>c.type==='tabs'?[c,...c.tabs.flatMap(t=>t.controls)]:[c]);}
+
 function layerState(screen,control) {
  let hidden=Boolean(control.box?.hidden),locked=Boolean(control.box?.locked),parent=control.parent;
+ const container=screen.controls.find(c=>c.type==='tabs'&&c.tabs.some(t=>t.controls.some(child=>child.id===control.id)));if(container){const inherited=layerState(screen,container);hidden||=inherited.hidden;locked||=inherited.locked;}
  const visited=new Set();
  while(parent&&!visited.has(parent)){visited.add(parent);const group=screen.groups?.find(g=>g.id===parent);if(!group)break;hidden||=Boolean(group.hidden);locked||=Boolean(group.locked);parent=group.parent;}
  return {hidden,locked};
@@ -1490,7 +1499,7 @@ function editGroup(raw,payload) {
  validateHierarchy(screen);
  screen.evidence={status:'proposed',method:'source-review',note:'Authored persistent layer hierarchy; imported capture unchanged.'};
 }
-return {validateHierarchy, layerState, groupMembers, editGroup};
+return {validateHierarchy, allLayerControls, layerState, groupMembers, editGroup};
 })();
 modules["spec"] = (() => {
 const { validateHierarchy } = modules["hierarchy"];
@@ -1663,7 +1672,8 @@ function controls(entries, path, context, nested = false) {
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
     if (kind === 'button' || kind === 'card') fields.push('action');
-    if (kind === 'toggle' || kind === 'slider') fields.push('setting');
+    if (['toggle','slider','dropdown'].includes(kind)) fields.push('setting');
+    if(kind==='dropdown')fields.push('options');
     record(entry, at, fields);
     if(nested&&entry.parent!==undefined)throw new Error('Tab children inherit their tab container; external group parent is unsupported.');
     if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
@@ -1683,7 +1693,7 @@ function controls(entries, path, context, nested = false) {
     }
     if (entry.box !== undefined) {
       record(entry.box, at + '.box', ['x','y','width','height','hidden','locked','order']);
-      check(!nested && kind !== 'tabs', at + '.box', 'spatial placement supports top-level leaf components only');
+      check(!nested||kind!=='tabs',at+'.box','nested tab sets are unsupported');
       for (const key of ['x','y','width','height']) check(Number.isFinite(entry.box[key]) && entry.box[key] >= (key === 'width' || key === 'height' ? 8 : 0) && entry.box[key] <= 10000, at + '.box.' + key, 'expected bounded artboard units');
       for (const key of ['hidden','locked']) if (entry.box[key] !== undefined) check(typeof entry.box[key] === 'boolean', at + '.box.' + key, 'expected boolean');
       if (entry.box.order !== undefined) check(Number.isInteger(entry.box.order) && Math.abs(entry.box.order) <= 10000, at + '.box.order', 'expected bounded integer');
@@ -1691,14 +1701,15 @@ function controls(entries, path, context, nested = false) {
     unique(allControls, entry, at);
     label(entry.label, at + '.label');
     if (entry.detail !== undefined) label(entry.detail, at + '.detail', 400);
-    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'tabs', 'text', 'image', 'container', 'list', 'prompt', 'scene']);
+    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'dropdown', 'tabs', 'text', 'image', 'container', 'list', 'prompt', 'scene']);
     if (kind === 'tabs') {
       check(!nested && !hasTabs, at, 'one top-level tab set is allowed per screen');
       hasTabs = true;
       const tabs = new Map();
       list(entry.tabs, at + '.tabs', 2, 8).forEach((tab, tabIndex) => {
         const tabPath = at + '.tabs[' + tabIndex + ']';
-        record(tab, tabPath, ['id', 'label', 'controls']);
+        record(tab, tabPath, ['id', 'label', 'controls', 'icon']);
+        if(tab.icon!==undefined)choice(tab.icon,tabPath+'.icon',['grid','circle','diamond','list']);
         unique(allControls, tab, tabPath);
         tabs.set(tab.id, tab);
         screenControls.add(tab.id);
@@ -1716,10 +1727,11 @@ function controls(entries, path, context, nested = false) {
     if (entry.enabledWhen !== undefined) choice(entry.enabledWhen, at + '.enabledWhen', ['dirty', 'clean']);
     if (kind === 'button' || kind === 'card') {
       if (entry.disabled !== true || entry.action !== undefined) member(actions, entry.action, at + '.action');
-    } else if(kind==='toggle'||kind==='slider') {
+    } else if(['toggle','slider','dropdown'].includes(kind)) {
       member(settings, entry.setting, at + '.setting');
       const expectedType = kind === 'toggle' ? 'boolean' : 'integer';
       check(settings.get(entry.setting).type === expectedType, at + '.setting', 'expected a ' + expectedType + ' setting');
+      if(kind==='dropdown'){list(entry.options,at+'.options',2,20).forEach((value,index)=>label(value,at+'.options['+index+']',80));const setting=settings.get(entry.setting);check(setting.min===0&&setting.max===entry.options.length-1&&setting.step===1,at+'.setting','dropdown index range must match options');}
     }
   });
 }
@@ -1813,7 +1825,7 @@ function readSpec(raw) {
     controls(screen.controls, at + '.controls', { actions, settings, allControls, screenControls });
     validateHierarchy(screen);
     for(const group of screen.groups??[])unique(allControls,group,at+'.groups');
-    if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','tabs'].includes(control.type))) {
+    if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','dropdown','tabs'].includes(control.type))) {
       member(screenControls, screen.initialFocus, at + '.initialFocus');
     }
     if (screen.bindings !== undefined) {
@@ -1871,7 +1883,7 @@ function visibleControls(screen, frame) {
     if (layerState(screen,control).hidden) return [];
     if (control.type !== 'tabs') return [control];
     const selected = control.tabs.find(tab => tab.id === frame.tab);
-    return [...control.tabs.map(tab => ({ ...tab, type: 'tab' })), ...selected.controls];
+    return [...control.tabs.map(tab => ({ ...tab, type: 'tab' })), ...selected.controls.filter(c=>!layerState(screen,c).hidden)];
   });
 }
 
@@ -2057,21 +2069,21 @@ function reduce(spec, state, intent) {
       if (!usable || (control.type === 'tab' && control.id !== frame.tab)) return state;
       return focus(state, control.id);
     case 'value':
-      if (!usable || control.type !== 'slider') return state;
+      if (!usable || !['slider','dropdown'].includes(control.type)) return state;
       return writeValue(spec, focus(state, control.id), control, intent.value);
     case 'activate': {
       if (!usable) return state;
       if (control.type === 'tab') return selectTab(state, control.id);
       const next = focus(state, control.id);
       if (control.type === 'toggle') return writeValue(spec, next, control, !next.draft.get(control.setting));
-      if (control.type === 'slider') return next;
+      if (['slider','dropdown'].includes(control.type)) return next;
       return runAction(spec, next, control.action);
     }
     case 'left':
     case 'right': {
       const delta = intent.type === 'left' ? -1 : 1;
       if (usable && control.type === 'tab') return moveTab(state, screen, delta);
-      if (usable && control.type === 'slider') {
+      if (usable && ['slider','dropdown'].includes(control.type)) {
         const { min, max, step } = spec.settings.get(control.setting);
         const value = state.draft.get(control.setting);
         const atBoundary = delta === -1 ? value === min : value === max;
@@ -2150,6 +2162,7 @@ function connectInput({ send, setDevice, setPad, inPlay, canPause, sampleProfile
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
     if (!inPlay(event.target)) return;
     setDevice('Keyboard');
+    if(event.target.closest('select[data-control]'))return;
     const capturedIntent = sampleProfile?.() ? sampleKeys.get(event.key) ?? sampleKeys.get(event.key.toLowerCase()) : undefined;
     if (capturedIntent) {
       event.preventDefault();
@@ -2361,6 +2374,7 @@ function copy(control, format) {
 
 function brick(control, spec, format) {
   if(passiveTypes.includes(control.type)){const element=node('div','control passive-element',format(control.label));paintPresentation(element,control);bindMotion(element,control);return element;}
+  if(control.type==='dropdown'){const row=node('label','control setting dropdown'),select=node('select');select.dataset.control=control.id;select.setAttribute('aria-labelledby','label-'+control.id);control.options.forEach((label,index)=>{const option=node('option','',format(label));option.value=String(index);select.append(option);});row.append(copy(control,format),select);paintPresentation(row,control);bindMotion(row,control);return row;}
   if (control.type === 'slider') {
     const row = node('label', 'control setting slider');
     const input = node('input');
@@ -2407,8 +2421,9 @@ function brick(control, spec, format) {
   return button;
 }
 
+function tabIcon(kind){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('tab-icon');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',{grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',circle:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18',diamond:'M12 2l10 10-10 10L2 12z',list:'M3 5h18M3 12h18M3 19h18'}[kind]??'');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');svg.append(path);return svg;}
 function tabs(entry, frame, spec, format) {
-  const wrapper = node('div', 'tab-set');
+  const wrapper = node('div', 'tab-set');paintPresentation(wrapper,entry);
   const strip = node('div', 'tabs');
   strip.setAttribute('role', 'tablist');
   strip.setAttribute('aria-label', format(entry.label));
@@ -2417,6 +2432,7 @@ function tabs(entry, frame, spec, format) {
   for (const tab of entry.tabs) {
     const selected = frame.tab === tab.id;
     const button = node('button', 'tab', format(tab.label));
+    if(tab.icon)button.prepend(tabIcon(tab.icon));
     button.type = 'button';
     button.id = 'tab-' + tab.id;
     button.tabIndex = selected ? 0 : -1;
@@ -2431,7 +2447,7 @@ function tabs(entry, frame, spec, format) {
     panel.hidden = !selected;
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', button.id);
-    if (selected) panel.append(...tab.controls.map(control => brick(control, spec, format)));
+    if (selected) panel.append(...tab.controls.filter(c=>!c.box&&!c.box?.hidden).map(control => brick(control, spec, format)));
     wrapper.append(panel);
   }
   return wrapper;
@@ -2538,11 +2554,12 @@ function buildSurface(screen, frame, spec, format, onReference) {
   footer.append(node('p', 'feedback'), node('div', 'game-prompts'));
   safe.append(footer);
   surface.append(safe);
-  const positioned = screen.controls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
+  const renderControls=screen.controls.flatMap(c=>c.type==='tabs'?[c,...(c.tabs.find(t=>t.id===frame.tab)?.controls??[]).filter(child=>child.box)]:[c]);
+  const positioned = renderControls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
   if (positioned.length && !scenario) {
     surface.classList.add('has-positioned');
     for (const control of positioned) {
-      const item = brick(control, spec, format), box = control.box;
+      const item = control.type==='tabs'?tabs(control,frame,spec,format):brick(control, spec, format), box = control.box;
       item.classList.add('positioned-control');
       Object.assign(item.style, { left: box.x / spec.viewport.width * 100 + '%', top: box.y / spec.viewport.height * 100 + '%', width: box.width / spec.viewport.width * 100 + '%', height: box.height / spec.viewport.height * 100 + '%', zIndex: String((box.order ?? 0) + 10001) });
       surface.append(item);
@@ -2568,11 +2585,12 @@ function syncSurface(surface, screen, frame, state, prompts, format) {
   const focused = entries.get(frame.focus);
   for (const element of surface.querySelectorAll('[data-control]')) {
     const control = entries.get(element.dataset.control);
+    if(!control){element.disabled=true;continue;}
     element.disabled = !enabled(state, control);
     element.toggleAttribute('data-focused', control.id === frame.focus);
     element.closest('.slider')?.toggleAttribute('data-focused', control.id === frame.focus);
     if (control.type === 'toggle') element.setAttribute('aria-checked', String(state.draft.get(control.setting)));
-    if (control.type === 'slider') {
+    if (['slider','dropdown'].includes(control.type)) {
       const value = String(state.draft.get(control.setting));
       if (element.value !== value) element.value = value;
     }
@@ -2628,7 +2646,7 @@ function focusSurface(surface, frame) {
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
-return {node, buildSurface, promptButton, syncSurface, focusSurface};
+return {node, tabIcon, buildSurface, promptButton, syncSurface, focusSurface};
 })();
 modules["guide"] = (() => {
 const { node } = modules["view"];
@@ -2919,6 +2937,10 @@ const componentRegistry = [
   { id: 'button', name: 'Button', category: 'Actions', slots: [], native: null },
   { id: 'card', name: 'Card', category: 'Actions', slots: [], native: null },
   { id: 'toggle', name: 'Toggle', category: 'Settings', slots: [], native: null },
+  {id:'tabs',name:'Tabs with two pages',category:'Navigation',size:[600,64]},
+  {id:'icon-tabs',name:'Icon tabs with pages',category:'Navigation',type:'tabs',icons:true,size:[320,64]},
+  {id:'dropdown',name:'Dropdown',category:'Settings',size:[480,64]},
+  {id:'dialog',name:'Dialog with opener',category:'Overlays',type:'dialog',size:[360,64]},
   { id: 'slider', name: 'Slider', category: 'Settings', slots: [], native: null },
   {id:'text',name:'Text',category:'Text',type:'text',size:[400,80]},
   {id:'image',name:'Image',category:'Media',type:'image',size:[480,270]},
@@ -2928,11 +2950,11 @@ const componentRegistry = [
   {id:'scene',name:'3D placeholder',category:'Media',type:'scene',size:[480,320]},
 ];
 
-const familyTypes={text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
-for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
+const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
+for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,icons:family.id==='icon_tabs',size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
 
 function registerUserPreset(value){
- if(!value||typeof value.name!=='string'||value.name.length>80||!['button','card','toggle','slider','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Unsupported preset');
+ if(!value||typeof value.name!=='string'||value.name.length>80||!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Unsupported preset');
  const id='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60);const template={};for(const key of ['appearance','material','motion'])if(value[key])template[key]=structuredClone(value[key]);
  const preset={id,name:value.name,category:'My presets',type:value.type,size:value.size??[360,64],template};
  const existing=componentRegistry.findIndex(item=>item.id===id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);
@@ -2941,29 +2963,42 @@ function registerUserPreset(value){
 try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
 function saveUserPreset(control,name){const value={name,type:control.type,size:[control.box?.width??360,control.box?.height??64]};for(const key of ['appearance','material','motion'])if(control[key])value[key]=structuredClone(control[key]);const stored=componentRegistry.filter(item=>item.category==='My presets').map(item=>({name:item.name,type:item.type,size:item.size,...item.template})).filter(item=>item.name!==name);if(stored.length>=100)throw new Error('Maximum 100 user presets');localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));return registerUserPreset(value);}
 
-function appendBrick(raw, screenId, type, label) {
+function appendBrick(raw, screenId, type, label, tabId) {
   const preset=componentRegistry.find(item=>item.id===type);
   if (!preset) throw new Error('Unsupported provisional brick.');
   const screen = raw.screens.find(item => item.id === screenId);
   if (!screen) throw new Error('Choose a screen first.');
+  const tab=tabId?screen.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.id===tabId):null;if(tabId&&!tab)throw new Error('Unknown tab destination.');
+  if((preset.type??type)==='tabs'&&(tab||screen.controls.some(c=>c.type==='tabs')||['grid','dialog'].includes(screen.layout?.type)))throw new Error('This screen supports one top-level tab set in a list/detail/hero layout.');
   const existing = JSON.stringify(raw);
   let serial = 1; while (existing.includes('"authored.' + type + '-' + serial + '"')) serial++;
   const id = 'authored.' + type + '-' + serial;
   const control = { id, type: preset.type??(type === 'glass-card' ? 'card' : type), label: label || preset.name, preset:type };
   if (type === 'glass-card'||preset.glass) control.material = glassPreset();
-  const kind=control.type;
+  let kind=control.type;
+  if(kind==='dialog'){
+    control.type='button';kind='button';const dialogId=id+'.dialog',close=id+'.close',open=id+'.open',vp=raw.viewport??{width:1920,height:1080};
+    raw.actions.push({id:close,rules:[{effects:[{type:'pop'}]}]},{id:open,rules:[{effects:[{type:'push',screen:dialogId}]}]});
+    raw.screens.push({id:dialogId,kind:'modal',title:'New dialog',description:'Edit this proposed dialog. Confirmation remains unassigned until you connect an action.',back:close,initialFocus:id+'.cancel',controls:[{id:id+'.cancel',type:'button',label:'Cancel',action:close,box:{x:vp.width*.22,y:vp.height*.6,width:vp.width*.2,height:72}},{id:id+'.confirm',type:'button',label:'Confirm',disabled:true,box:{x:vp.width*.46,y:vp.height*.6,width:vp.width*.2,height:72}}],layout:{type:'dialog',columns:2},evidence:{status:'proposed',method:'synthetic',note:'Authored modal with Back return; confirmation behavior is unassigned.'}});
+    control.action=open;control.detail='Opens the new authored dialog.';
+  }
+
+  if(kind==='tabs'){const viewport=raw.viewport??{width:1920,height:1080};control.initial=id+'.page-1';control.tabs=(type==='sample-tabs_top'?['GAME','VIDEO','GRAPHICS','AUDIO','ONLINE','CONTROLS']:['Page 1','Page 2']).map((pageLabel,index)=>{const n=index+1;return {id:id+'.page-'+n,label:pageLabel,...(preset.icons?{icon:n===1?'grid':'circle'}:{}),controls:[{id:id+'.text-'+n,type:'text',label:'Page '+n+' content',box:{x:96,y:Math.min(240,viewport.height-100),width:Math.min(500,viewport.width-96),height:80},appearance:{fontSize:32,ink:'#ededed'}}]};});}
   control.appearance={fill:kind==='text'||kind==='prompt'?'#202020':'#303030',ink:'#ededed',radius:4,fontSize:kind==='text'?32:20};
   if(type==='sample-button_base_light')Object.assign(control.appearance,{fill:'#e5e5e5',ink:'#151515'});
+  if(type==='sample-dropdown')Object.assign(control.appearance,{fill:'#007639',ink:'#f0f0f0'});
   if(type==='sample-button_cta')Object.assign(control.appearance,{fill:'#d8ba4b',ink:'#151515'});
   if(kind==='list')control.appearance.items=['Sample item 1','Sample item 2','Sample item 3'];
-  if (kind === 'toggle' || kind === 'slider') {
+  if (['toggle','slider','dropdown'].includes(kind)) {
     let number = 1; while (raw.settings.some(item => item.id === 'authored.setting-' + number)) number++;
     control.setting = 'authored.setting-' + number;
-    raw.settings.push(kind === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
-  } else if(['button','card'].includes(kind)) { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
+    if(kind==='dropdown')control.options=['Option 1','Option 2','Option 3'];
+    raw.settings.push(kind === 'dropdown'?{id:control.setting,type:'integer',initial:0,min:0,max:2,step:1}:kind === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
+  } else if(['button','card'].includes(kind)&&!control.action) { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
   if(preset.template)Object.assign(control,structuredClone(preset.template));
-  screen.controls.push(control);
-  if(['button','card','toggle','slider'].includes(kind))screen.initialFocus ??= id;
+  (tab?tab.controls:screen.controls).push(control);
+  if(kind==='tabs')screen.initialFocus??=control.initial;
+  if(['button','card','toggle','slider','dropdown'].includes(kind))screen.initialFocus ??= id;
   screen.evidence = { status: 'proposed', method: 'source-review', note: 'User-authored controls; original screenshot pixels remain unchanged.' };
   return id;
 }
@@ -3011,6 +3046,7 @@ function arrangeFrames(raw) {
 return {arrangeFrames};
 })();
 modules["commands"] = (() => {
+const { allLayerControls } = modules["hierarchy"];
 const { editGroup } = modules["hierarchy"];
 const { parseSpec } = modules["spec"];
 const { appendBrick } = modules["registry"];
@@ -3044,8 +3080,8 @@ function executeProjectCommand(current, command) {
     }
     screen.evidence = { status: 'proposed', method: 'source-review', note: 'Authored screen properties; native implementation unverified.' };
   } else if (command.type === 'component.add') {
-    result = appendBrick(working, payload.screen, payload.component, payload.label);
-    if (payload.box) working.screens.find(item => item.id === payload.screen).controls.find(item => item.id === result).box = copy(payload.box);
+    result = appendBrick(working, payload.screen, payload.component, payload.label, payload.tab);
+    if (payload.box) allLayerControls(working.screens.find(item => item.id === payload.screen)).find(item => item.id === result).box = copy(payload.box);
   } else if (command.type === 'frames.arrange') {
     editor.positions = arrangeFrames(working);
   } else if (command.type === 'frames.move') {
@@ -3281,9 +3317,10 @@ function createEditor({ apply, attach, inspect }) {
       body.append(node('p', 'edit-help', 'Browser proposal. Native class and asset mapping unresolved.'));
       body.append(field('Label', control.label, value => control.label = value));
       if (control.type) body.append(field('Description', control.detail, value => { if (value.trim()) control.detail = value; else delete control.detail; }, { multiline: true }));
-      if (control.type === 'toggle' || control.type === 'slider') {
+      if (['toggle','slider','dropdown'].includes(control.type)) {
         const setting = draft.settings.find(item => item.id === control.setting);
-        if (setting.type === 'boolean') body.append(field('Initial value', String(setting.initial), value => setting.initial = value === 'true', { choices: [['false', 'Off'], ['true', 'On']] }));
+        if(control.type==='dropdown')body.append(field('Initial option',String(setting.initial),value=>setting.initial=Number(value),{choices:control.options.map((label,index)=>[String(index),label])}));
+        else if (setting.type === 'boolean') body.append(field('Initial value', String(setting.initial), value => setting.initial = value === 'true', { choices: [['false', 'Off'], ['true', 'On']] }));
         else for (const key of ['min', 'max', 'step', 'initial']) body.append(field(key, setting[key], value => setting[key] = value, { number: true, min: '-100000', max: '100000', step: '1' }));
       }
       if (['button', 'card'].includes(control.type) && !control.action) body.append(field('Destination', '', value => {
@@ -3505,7 +3542,7 @@ function createEditor({ apply, attach, inspect }) {
     arrange() { return this.dispatch({ type: 'frames.arrange', expectedRevision: revision, origin: 'human', summary: 'Arrange macro screens by navigation progression', payload: {} }); },
     positions(points) { return this.dispatch({ type: 'frames.move', expectedRevision: revision, origin: 'human', summary: 'Move selected macro frames', payload: { positions: points } }); },
     position(id, point) { this.dispatch({ type: 'frame.move', expectedRevision: revision, origin: 'human', summary: 'Move screen frame on editor canvas', payload: { screen: id, x: point.x, y: point.y } }); },
-    addBrick(id, type, box) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(box ? { box } : {}) } }).result; },
+    addBrick(id, type, box, tab) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(tab?{tab}:{}), ...(box ? { box } : {}) } }).result; },
     close() { if (!confirmDraft()) return false; if (editing) $('edit-toggle').click(); return !editing; },
     undo() { historyStep(undoStack, redoStack); },
     redo() { historyStep(redoStack, undoStack); },
@@ -3590,41 +3627,44 @@ function alignBoxes(boxes, alignment) {
 return {moveBoxes, alignBoxes};
 })();
 modules["artboard"] = (() => {
-const { layerState, groupMembers } = modules["hierarchy"];
+const { layerState, groupMembers, allLayerControls } = modules["hierarchy"];
 const { moveBoxes, alignBoxes } = modules["geometry"];
 const { paintPresentation } = modules["presentation"];
 const { componentRegistry, saveUserPreset } = modules["registry"];
 const { bindMotion, playMotion } = modules["motion"];
 const { paintMaterial, linearHex, hexLinear } = modules["material"];
 const { paletteEvidence } = modules["package-data"];
-const { node } = modules["view"];
+const { node, tabIcon } = modules["view"];
 const { referenceAsset } = modules["package-data"];
 
 // Authored geometry lives in the working model, never in reference image pixels.
 function createArtboard(editor, inspect, message) {
   let selected = null, screenId = null, currentBody = null, cancelGesture = null;
-  let selection = new Set(),selectedGroup=null;
+  let selection = new Set(),selectedGroup=null,insertTab=null;const activeTabs=new Map();
   let grid = true, snap = true, step = 8, reference = true, viewMode = 'styled';
   const panel = document.getElementById('layer-panel');
   const defaults = index => ({ x: 96, y: 120 + index * 88, width: 360, height: 64, order: index });
   function change(id, update) {
-    editor.change(raw => { const screen = raw.screens.find(item => item.id === screenId); const control = screen.controls.find(item => item.id === id); update(control, screen, raw); screen.evidence = { status:'proposed', method:'source-review', note:'Authored layer geometry; capture pixels unchanged.' }; }, screenId);
+    editor.change(raw => { const screen = raw.screens.find(item => item.id === screenId); const control = allLayerControls(screen).find(item => item.id === id); update(control, screen, raw); screen.evidence = { status:'proposed', method:'source-review', note:'Authored layer geometry; capture pixels unchanged.' }; }, screenId);
   }
-  function changeBoxes(items,boxes){if(!items.length)return;editor.change(raw=>{const screen=raw.screens.find(s=>s.id===screenId);items.forEach((item,index)=>{const target=screen.controls.find(c=>c.id===item.id);if(target&&!layerState(screen,target).locked)target.box=boxes[index];});},screenId);}
-  function nudge(event){if(!currentBody||!selection.size||!event.key.startsWith('Arrow'))return false;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),items=screen.controls.filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden),amount=event.shiftKey?10:1;changeBoxes(items,moveBoxes(items.map(c=>c.box),event.key==='ArrowLeft'?-amount:event.key==='ArrowRight'?amount:0,event.key==='ArrowUp'?-amount:event.key==='ArrowDown'?amount:0,raw.viewport));return true;}
+  function changeBoxes(items,boxes){if(!items.length)return;editor.change(raw=>{const screen=raw.screens.find(s=>s.id===screenId);items.forEach((item,index)=>{const target=allLayerControls(screen).find(c=>c.id===item.id);if(target&&!layerState(screen,target).locked){if(target.type==='tabs'&&target.box){const dx=boxes[index].x-target.box.x,dy=boxes[index].y-target.box.y;for(const child of target.tabs.flatMap(t=>t.controls))if(child.box&&!items.some(i=>i.id===child.id)&&!layerState(screen,child).locked){child.box.x=Math.max(0,child.box.x+dx);child.box.y=Math.max(0,child.box.y+dy);}}target.box=boxes[index];}});},screenId);}
+  function nudge(event){if(!currentBody||!selection.size||!event.key.startsWith('Arrow'))return false;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),items=allLayerControls(screen).filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden),amount=event.shiftKey?10:1;changeBoxes(items,moveBoxes(items.map(c=>c.box),event.key==='ArrowLeft'?-amount:event.key==='ArrowRight'?amount:0,event.key==='ArrowUp'?-amount:event.key==='ArrowDown'?amount:0,raw.viewport));return true;}
   function position(style, box, viewport) { Object.assign(style, { left: box.x / viewport.width * 100 + '%', top: box.y / viewport.height * 100 + '%', width: box.width / viewport.width * 100 + '%', height: box.height / viewport.height * 100 + '%', zIndex: String((box.order ?? 0) + 10001) }); }
   function render(body, screen, raw) {
-    if (screenId !== screen.id) {selected = null;selection.clear();selectedGroup=null;}
-    selection=new Set([...selection].filter(id=>screen.controls.some(c=>c.id===id)));
+    if (screenId !== screen.id) {selected = null;selection.clear();selectedGroup=null;insertTab=null;}
+    selection=new Set([...selection].filter(id=>allLayerControls(screen).some(c=>c.id===id)));
     screenId = screen.id; currentBody = body; body.replaceChildren(); body.classList.add('author-artboard');
     const vp = raw.viewport ?? { width:1920,height:1080,safeArea:.06 };
     if (reference && screen.reference && viewMode !== 'wireframe') { const image = node('img','author-reference'); image.src = referenceAsset(screen.reference.image) ?? ''; image.alt = screen.reference.alt; image.draggable = false; body.append(image); }
     const overlay = node('div','author-grid'); overlay.hidden = !grid; body.append(overlay); refreshGrid();
-    screen.controls.filter(control => control.type !== 'tabs' && viewMode !== 'reference' && (!screen.reference || control.box)).forEach((control,index) => {
+    screen.controls.flatMap(c=>c.type==='tabs'?[c,...(c.tabs.find(t=>t.id===(activeTabs.get(c.id)??c.initial))?.controls??[])]:[c]).filter(control => viewMode !== 'reference' && (!screen.reference || control.box)).forEach((control,index) => {
       const originalBox=control.box??defaults(index),inherited=layerState(screen,control);const box={...originalBox,locked:inherited.locked};if(inherited.hidden)return;
       const layer = node('div','author-layer' + (selection.has(control.id) ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
       position(layer.style,box,vp); paintPresentation(layer,control); if(viewMode==='styled')paintMaterial(layer,{...control,box}); bindMotion(layer,control);
+      if(control.type==='dropdown'){const value=node('span','dropdown-preview',control.options[raw.settings.find(s=>s.id===control.setting)?.initial??0]+' ▾');layer.append(value);}
+      if(control.type==='tabs'){layer.replaceChildren();layer.classList.add('author-tabs');for(const tab of control.tabs){const button=node('button','',tab.label);button.type='button';button.setAttribute('aria-pressed',String(tab.id===(activeTabs.get(control.id)??control.initial)));if(tab.icon)button.prepend(tabIcon(tab.icon));button.onpointerdown=e=>e.stopPropagation();button.onclick=e=>{e.stopPropagation();activeTabs.set(control.id,tab.id);insertTab=tab.id;selected=control.id;selection=new Set([control.id]);render(body,screen,raw);};layer.append(button);}}
+
       layer.addEventListener('keydown',event => { if(event.key === 'Enter') { selected=control.id;selection=new Set([selected]); render(body,screen,raw); } });
       layer.addEventListener('pointerdown',event => {
         if(event.button !== 0) return; event.preventDefault(); event.stopPropagation();
@@ -3634,7 +3674,8 @@ function createArtboard(editor, inspect, message) {
         drawInspector(screen,raw); if(box.locked||!selection.has(control.id)) return;
         const expectedRevision=editor.snapshot().revision;
         const resize = event.target.closest('.layer-resize'), start={x:event.clientX,y:event.clientY}, bounds=body.getBoundingClientRect(); let next={...box}, moved=false;
-        const moving=screen.controls.map((c,index)=>({...c,box:c.box??(!screen.reference?defaults(index):null)})).filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden);
+        const selectedTabs=screen.controls.filter(c=>c.type==='tabs'&&selection.has(c.id)).flatMap(c=>c.tabs.flatMap(t=>t.controls.map(child=>child.id)));
+        const moving=allLayerControls(screen).map((c,index)=>({...c,box:c.box??(!screen.reference?defaults(index):null)})).filter(c=>(selection.has(c.id)||selectedTabs.includes(c.id))&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden);
         let nextBoxes=moving.map(c=>({...c.box}));
         const movingElements=new Map([...body.querySelectorAll('[data-layer]')].map(e=>[e.dataset.layer,e]));
         const paint=boxes=>moving.forEach((c,i)=>{const element=movingElements.get(c.id);if(element)position(element.style,boxes[i],vp);});
@@ -3656,7 +3697,7 @@ function createArtboard(editor, inspect, message) {
       event.preventDefault();event.stopPropagation();const rect=body.getBoundingClientRect(),prior=new Set(selection),origin={x:(event.clientX-rect.left)/rect.width*vp.width,y:(event.clientY-rect.top)/rect.height*vp.height};
       const marquee=node('div','layer-marquee');body.append(marquee);body.setPointerCapture(event.pointerId);
       const elements=[...body.querySelectorAll('[data-layer]')];let moved=false;
-      const move=e=>{const x=Math.max(0,Math.min(vp.width,(e.clientX-rect.left)/rect.width*vp.width)),y=Math.max(0,Math.min(vp.height,(e.clientY-rect.top)/rect.height*vp.height));const area={x:Math.min(x,origin.x),y:Math.min(y,origin.y),width:Math.abs(x-origin.x),height:Math.abs(y-origin.y)};moved=moved||area.width+area.height>3;position(marquee.style,area,vp);marquee.style.zIndex='30000';selection=new Set(event.shiftKey?prior:[]);screen.controls.forEach(c=>{const b=c.box;if(b&&!b.hidden&&b.x<area.x+area.width&&b.x+b.width>area.x&&b.y<area.y+area.height&&b.y+b.height>area.y)selection.add(c.id);});elements.forEach(el=>el.classList.toggle('chosen',selection.has(el.dataset.layer)));};
+      const move=e=>{const x=Math.max(0,Math.min(vp.width,(e.clientX-rect.left)/rect.width*vp.width)),y=Math.max(0,Math.min(vp.height,(e.clientY-rect.top)/rect.height*vp.height));const area={x:Math.min(x,origin.x),y:Math.min(y,origin.y),width:Math.abs(x-origin.x),height:Math.abs(y-origin.y)};moved=moved||area.width+area.height>3;position(marquee.style,area,vp);marquee.style.zIndex='30000';selection=new Set(event.shiftKey?prior:[]);allLayerControls(screen).forEach(c=>{const b=c.box;if(elements.some(el=>el.dataset.layer===c.id)&&b&&!layerState(screen,c).hidden&&b.x<area.x+area.width&&b.x+b.width>area.x&&b.y<area.y+area.height&&b.y+b.height>area.y)selection.add(c.id);});elements.forEach(el=>el.classList.toggle('chosen',selection.has(el.dataset.layer)));};
       const clean=()=>{marquee.remove();body.removeEventListener('pointermove',move);body.removeEventListener('pointerup',end);body.removeEventListener('pointercancel',cancel);cancelGesture=null;};
       const end=()=>{if(!moved&&!event.shiftKey)selection.clear();selected=[...selection].at(-1)??null;clean();elements.forEach(el=>el.classList.toggle('chosen',selection.has(el.dataset.layer)));drawInspector(screen,raw);};
       const cancel=()=>{selection=prior;selected=[...selection].at(-1)??null;clean();elements.forEach(el=>el.classList.toggle('chosen',selection.has(el.dataset.layer)));drawInspector(screen,raw);};
@@ -3674,7 +3715,7 @@ function createArtboard(editor, inspect, message) {
     const preset=componentRegistry.find(item=>item.id===type),size=preset?.size??[360,64];
     const box={x:Math.max(0,Math.min(vp.width-Math.min(size[0],vp.width),point?.x??(vp.width-Math.min(size[0],vp.width))/2)),y:Math.max(0,Math.min(vp.height-Math.min(size[1],vp.height),point?.y??(vp.height-Math.min(size[1],vp.height))/2)),width:Math.min(size[0],vp.width),height:Math.min(size[1],vp.height),order:Math.max(0,...screen.controls.map(c=>c.box?.order??0))+1};
     if(snap){box.x=Math.max(0,Math.min(vp.width-box.width,Math.round(box.x/step)*step));box.y=Math.max(0,Math.min(vp.height-box.height,Math.round(box.y/step)*step));}
-    try{selected=editor.addBrick(screenId,type,box);selection=new Set([selected]);const next=editor.snapshot().working;render(currentBody,next.screens.find(item=>item.id===screenId),next);}catch(error){message(error.message);}
+    try{selected=editor.addBrick(screenId,type,box,preset?.type==='tabs'||type==='tabs'||type==='icon-tabs'?undefined:insertTab);selection=new Set([selected]);const next=editor.snapshot().working;render(currentBody,next.screens.find(item=>item.id===screenId),next);}catch(error){message(error.message);}
   }
   function drawInspector(screen,raw) {
     const treeOpen=panel.querySelector('.layer-tree')?.open??true;
@@ -3695,29 +3736,34 @@ function createArtboard(editor, inspect, message) {
       for(const group of (screen.groups??[]).filter(g=>g.parent===parent)){
         const branch=node('details','layer-branch');branch.open=true;const summary=node('summary');const choose=node('button',selectedGroup===group.id?'selected':'',group.label);choose.type='button';choose.onclick=event=>{event.preventDefault();selectedGroup=group.id;selection=new Set(groupMembers(screen,group.id).controls);selected=null;render(currentBody,screen,raw);};summary.append(choose);branch.append(summary);list.append(branch);const previous=list;const nested=node('div');branch.append(nested);const old=list;list=nested;rows(group.id,depth+1);list=old;
       }
-      for(const control of screen.controls.filter(c=>c.type!=='tabs'&&c.parent===parent).sort((a,b)=>(b.box?.order??0)-(a.box?.order??0))){
+      for(const control of screen.controls.filter(c=>c.parent===parent).sort((a,b)=>(b.box?.order??0)-(a.box?.order??0))){
         const row=node('div','layer-row');const state=layerState(screen,control);const choose=node('button',selection.has(control.id)?'selected':'',control.label+(!control.box?' · Unplaced':''));choose.type='button';choose.onclick=event=>{selectedGroup=null;if(event.shiftKey){selection.has(control.id)?selection.delete(control.id):selection.add(control.id);}else selection=new Set([control.id]);selected=selection.has(control.id)?control.id:[...selection].at(-1)??null;render(currentBody,screen,raw);};row.append(choose);
         for(const [label,key]of [['Visible','hidden'],['Lock','locked']]){const button=node('button','',key==='hidden'?(state.hidden?'○':'◉'):(state.locked?'◆':'◇'));button.type='button';button.disabled=!control.box;button.title=label+' · '+control.label;button.setAttribute('aria-label',button.title);button.onclick=()=>change(control.id,c=>c.box={...c.box,[key]:!c.box[key]});row.append(button);}list.append(row);
+        if(control.type==='tabs'){const pages=node('div','layer-tab-pages');for(const tab of control.tabs){const choosePage=node('button','',tab.label);choosePage.type='button';choosePage.onclick=()=>{activeTabs.set(control.id,tab.id);insertTab=tab.id;selected=control.id;selection=new Set([control.id]);render(currentBody,screen,raw);};pages.append(choosePage);for(const child of tab.controls){const chooseChild=node('button',selection.has(child.id)?'selected':'',child.label);chooseChild.type='button';chooseChild.onclick=()=>{activeTabs.set(control.id,tab.id);insertTab=tab.id;selectedGroup=null;selected=child.id;selection=new Set([child.id]);render(currentBody,screen,raw);};pages.append(chooseChild);}}list.append(pages);}
+
       }
     }
     rows(undefined,0);panel.append(tree);
-    if(selection.size){const group=node('button','','Group selected layers');group.type='button';group.onclick=()=>{const name=prompt('Group name','New group');if(!name)return;const used=new Set(raw.screens.flatMap(s=>[...s.controls.map(c=>c.id),...(s.groups??[]).map(g=>g.id)]));let serial=1;while(used.has('group-'+serial))serial++;groupEdit({operation:'create',id:'group-'+serial,label:name,controls:[...selection]});};panel.append(group);}
+    if(selection.size&&[...selection].every(id=>screen.controls.some(c=>c.id===id))){const group=node('button','','Group selected layers');group.type='button';group.onclick=()=>{const name=prompt('Group name','New group');if(!name)return;const used=new Set(raw.screens.flatMap(s=>[...s.controls.map(c=>c.id),...(s.groups??[]).map(g=>g.id)]));let serial=1;while(used.has('group-'+serial))serial++;groupEdit({operation:'create',id:'group-'+serial,label:name,controls:[...selection]});};panel.append(group);}
     const group=screen.groups?.find(g=>g.id===selectedGroup);
     if(group){field('Group name',group.label,value=>groupEdit({operation:'patch',id:group.id,fields:{label:value}}),'text');parentField(group,value=>groupEdit({operation:'patch',id:group.id,fields:{parent:value}}));for(const key of ['hidden','locked']){const button=node('button','',(group[key]?'Clear ':'Set ')+key);button.type='button';button.onclick=()=>groupEdit({operation:'patch',id:group.id,fields:{[key]:!group[key]}});panel.append(button);}const duplicate=node('button','','Duplicate group');duplicate.type='button';duplicate.onclick=()=>groupEdit({operation:'duplicate',id:group.id});panel.append(duplicate);const remove=node('button','','Ungroup · keep layers');remove.type='button';remove.onclick=()=>{selectedGroup=null;groupEdit({operation:'ungroup',id:group.id});};panel.append(remove,node('small','','Group bounds follow descendants. Geometry remains in artboard units.'));}
     if(selection.size>1){
       panel.append(node('strong','',selection.size+' layers selected'));
       const alignment=node('div','layer-align');
-      for(const [label,mode] of [['Left','left'],['Center','center'],['Right','right'],['Top','top'],['Middle','middle'],['Bottom','bottom']]){const button=node('button','',label);button.type='button';button.title='Align selected unlocked layers: '+label.toLowerCase();button.onclick=()=>{const items=screen.controls.filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden);changeBoxes(items,alignBoxes(items.map(c=>c.box),mode));};alignment.append(button);}panel.append(alignment,node('small','','Shift-click layers to select. Arrow keys move by 1 unit; Shift+arrow by 10. Locked layers stay fixed.'));
+      for(const [label,mode] of [['Left','left'],['Center','center'],['Right','right'],['Top','top'],['Middle','middle'],['Bottom','bottom']]){const button=node('button','',label);button.type='button';button.title='Align selected unlocked layers: '+label.toLowerCase();button.onclick=()=>{const items=allLayerControls(screen).filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden);changeBoxes(items,alignBoxes(items.map(c=>c.box),mode));};alignment.append(button);}panel.append(alignment,node('small','','Shift-click layers to select. Arrow keys move by 1 unit; Shift+arrow by 10. Locked layers stay fixed.'));
     }
-    const control=screen.controls.find(c=>c.id===selected);if(!control)return;
+    const tabSet=screen.controls.find(c=>c.type==='tabs');if(tabSet){const wrap=node('label','layer-field'),target=node('select');wrap.append(node('span','','Insert into'));for(const tab of [{id:'',label:'Artboard'},...tabSet.tabs]){const option=node('option','',tab.label);option.value=tab.id;target.append(option);}if(!tabSet.tabs.some(t=>t.id===insertTab))insertTab=null;target.value=insertTab??'';target.onchange=()=>insertTab=target.value||null;wrap.append(target);panel.append(wrap);}
+    const control=allLayerControls(screen).find(c=>c.id===selected);if(!control)return;
     const box=control.box??defaults(screen.controls.indexOf(control));
-    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in this browser library.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>s.controls.some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}target.controls.push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
+    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in this browser library.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.disabled=control.type==='tabs';if(duplicate.disabled)duplicate.title='One tab set per screen; duplicate the screen to copy its pages.';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>allLayerControls(s).some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}const page=target.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.controls.some(c=>c.id===control.id));(page?.controls??target.controls).push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
     if(!control.box){const place=node('button','','Place proposed layer');place.type='button';place.onclick=()=>change(control.id,c=>c.box={...defaults(0)});panel.append(place,node('small','','No observed rectangle. Place creates authored geometry; it does not locate pixels in the capture.'));return;}
-    field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');parentField(control,value=>change(control.id,c=>{if(value)c.parent=value;else delete c.parent;}));
+    field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');if(screen.controls.includes(control))parentField(control,value=>change(control.id,c=>{if(value)c.parent=value;else delete c.parent;}));
     for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(layerState(screen,control).locked)throw new Error('Unlock this layer or its parent group first.');change(control.id,c=>c.box={...box,[key]:value});});
+    if(control.type==='tabs'){for(const tab of control.tabs){field('Page name',tab.label,value=>change(control.id,c=>c.tabs.find(t=>t.id===tab.id).label=value),'text');const wrap=node('label','layer-field'),icon=node('select');wrap.append(node('span','','Page icon'));for(const kind of ['', 'grid','circle','diamond','list']){const option=node('option','',kind||'Text only');option.value=kind;icon.append(option);}icon.value=tab.icon??'';icon.onchange=()=>change(control.id,c=>{const page=c.tabs.find(t=>t.id===tab.id);if(icon.value)page.icon=icon.value;else delete page.icon;});wrap.append(icon);panel.append(wrap);}panel.append(node('small','','Choose a page, then insert/edit its layers. Geometry is shared between Edit and Play.'));return;}
     const appearance=node('details','appearance-properties');appearance.append(node('summary','','Appearance'));
     function appearanceField(label,key,type='text'){const wrap=node('label','layer-field'),input=node('input');input.type=type;input.value=control.appearance?.[key]??(type==='color'?'#333333':'');wrap.append(node('span','',label),input);input.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,[key]:type==='number'?Number(input.value):input.value});appearance.append(wrap);}
     for(const [label,key,type]of [['Fill','fill','color'],['Text','ink','color'],['Border','border','color'],['Font size','fontSize','number'],['Radius','radius','number'],['Image path','image','text']])appearanceField(label,key,type);
+    if(control.type==='dropdown'){const options=node('textarea');options.rows=4;options.value=control.options.join('\n');options.setAttribute('aria-label','Dropdown options, one per line');options.onchange=()=>{try{change(control.id,(c,screen,raw)=>{c.options=options.value.split('\n').map(v=>v.trim()).filter(Boolean);const setting=raw.settings.find(s=>s.id===c.setting);setting.max=c.options.length-1;setting.initial=Math.min(setting.initial,setting.max);});}catch(error){message(error.message);}};appearance.append(options);}
     if(control.type==='list'){const items=node('textarea');items.rows=4;items.value=(control.appearance?.items??[]).join('\n');items.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,items:items.value.split('\n').filter(Boolean)});appearance.append(items);}panel.append(appearance);
     if(control.material){
       const m=control.material;panel.append(node('strong','','Glass material'));
@@ -3738,7 +3784,7 @@ function createArtboard(editor, inspect, message) {
     if(control.material&&evidence){mapping.append(node('p','',evidence.class));mapping.append(node('pre','',evidence.hierarchy.join('\n')));mapping.append(node('small','','CONFIRMED in supplied evidence: '+evidence.confirmed.join('; ')));mapping.append(node('small','','LEAD: '+evidence.lead.join('; ')));const image=node('img','mapping-preview');image.src=referenceAsset(evidence.preview);image.alt='Supplied normal glass-card crop, reference only';mapping.append(image);}
     else {const preset=componentRegistry.find(item=>item.id===control.preset);if(preset?.native)mapping.append(node('p','','Supplied native evidence: '+preset.native),node('small','','Editable browser approximation; native binding and state fidelity unverified.'));mapping.append(node('small','',control.material?'Generic recipe: SizeBox > Overlay > material Image + named overlay slot + optional label/badges. Native mapping unresolved.':'Generic '+control.type+' browser brick. Exact native widget, slots and properties unresolved.'));}
     mapping.append(node('small','','Geometry: SizeBox width/height; canvas offsets require a native parent/slot decision. State bindings are proposals until native readback.'));panel.append(mapping);
-    const actions=node('div','layer-options');for(const [label,delta] of [['Back',-1],['Front',1]]){const button=node('button','',label);button.type='button';button.onclick=()=>{if(!box.locked) editor.change(candidate=>{const target=candidate.screens.find(item=>item.id===screenId);const layers=target.controls.filter(c=>c.type!=='tabs'&&c.box).sort((a,b)=>(a.box?.order??0)-(b.box?.order??0));const from=layers.findIndex(c=>c.id===control.id),to=Math.max(0,Math.min(layers.length-1,from+delta));[layers[from],layers[to]]=[layers[to],layers[from]];layers.forEach((c,index)=>c.box={...c.box,order:index});},screenId);};actions.append(button);}panel.append(actions);
+    const actions=node('div','layer-options');for(const [label,delta] of [['Back',-1],['Front',1]]){const button=node('button','',label);button.type='button';button.onclick=()=>{if(!box.locked) editor.change(candidate=>{const target=candidate.screens.find(item=>item.id===screenId);const page=target.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.controls.some(c=>c.id===control.id));const layers=(page?.controls??target.controls).filter(c=>c.type!=='tabs'&&c.box).sort((a,b)=>(a.box?.order??0)-(b.box?.order??0));const from=layers.findIndex(c=>c.id===control.id),to=Math.max(0,Math.min(layers.length-1,from+delta));[layers[from],layers[to]]=[layers[to],layers[from]];layers.forEach((c,index)=>c.box={...c.box,order:index});},screenId);};actions.append(button);}panel.append(actions);
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
@@ -3767,11 +3813,16 @@ function importScene(current,scene){
   for(const item of items){if(seen.has(item.id))throw new Error('Duplicate scene ID');seen.add(item.id);
    if(item.type==='group'){const group=screen.groups?.find(g=>g.id===item.id);if(!group){losses.push('Unknown group skipped: '+item.id);continue;}if(item.name)group.label=item.name;if(parent)group.parent=parent;else delete group.parent;for(const key of ['hidden','locked'])if(item[key]!==undefined)group[key]=item[key];visit(item.children??[],screen,group.id,depth+1);continue;}
    const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;if(parent)control.parent=parent;else delete control.parent;
-   if(item.box&&control.type!=='tabs')control.box=structuredClone(item.box);
+   if(item.box)control.box=structuredClone(item.box);
    if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
    if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion)control.motion=structuredClone(item.motion);
    for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
-   if(item.children?.length)losses.push('Tab children retained unchanged: '+item.id);
+   if(control.type==='tabs'&&item.children?.length){
+    if(!Array.isArray(item.children)||item.children.length>8)throw new Error('Invalid tab pages');
+    for(const page of item.children){if(seen.has(page.id))throw new Error('Duplicate scene ID');seen.add(page.id);const tab=control.tabs.find(t=>t.id===page.id);if(!tab){losses.push('Unknown tab page skipped: '+page.id);continue;}if(page.name)tab.label=page.name;if(!Array.isArray(page.children)||page.children.length>40)throw new Error('Invalid tab children');
+     for(const child of page.children){if(seen.has(child.id))throw new Error('Duplicate scene ID');seen.add(child.id);const existing=tab.controls.find(c=>c.id===child.id);if(!existing||existing.type!==child.type){losses.push('Unknown/type-changed tab child skipped: '+child.id);continue;}if(child.name)existing.label=child.name;for(const key of ['box','appearance','material','motion'])if(child[key]!=null)existing[key]=structuredClone(child[key]);}
+    }
+   }else if(item.children?.length)losses.push('Unsupported nested children: '+item.id);
   }
  }
  for(const frame of scene.nodes){if(frame.type!=='frame')throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;visit(frame.children,screen,undefined);screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
@@ -4842,8 +4893,8 @@ for (const host of [stage, modal]) {
     else send({ type: 'activate', id: target.dataset.control ?? target.dataset.hotspot });
   });
   host.addEventListener('input', event => {
-    if (onCurrentSurface(event.target) && event.target.matches('input[type="range"][data-control]')) {
-      send({ type: 'value', id: event.target.dataset.control, value: event.target.valueAsNumber }, false);
+    if (onCurrentSurface(event.target) && event.target.matches('input[type="range"][data-control],select[data-control]')) {
+      send({ type: 'value', id: event.target.dataset.control, value: Number(event.target.value) }, false);
     }
   });
   host.addEventListener('focusin', event => {

@@ -205,9 +205,10 @@ export function createEditor({ apply, attach, inspect }) {
       body.append(node('p', 'edit-help', 'Browser proposal. Native class and asset mapping unresolved.'));
       body.append(field('Label', control.label, value => control.label = value));
       if (control.type) body.append(field('Description', control.detail, value => { if (value.trim()) control.detail = value; else delete control.detail; }, { multiline: true }));
-      if (control.type === 'toggle' || control.type === 'slider') {
+      if (['toggle','slider','dropdown'].includes(control.type)) {
         const setting = draft.settings.find(item => item.id === control.setting);
-        if (setting.type === 'boolean') body.append(field('Initial value', String(setting.initial), value => setting.initial = value === 'true', { choices: [['false', 'Off'], ['true', 'On']] }));
+        if(control.type==='dropdown')body.append(field('Initial option',String(setting.initial),value=>setting.initial=Number(value),{choices:control.options.map((label,index)=>[String(index),label])}));
+        else if (setting.type === 'boolean') body.append(field('Initial value', String(setting.initial), value => setting.initial = value === 'true', { choices: [['false', 'Off'], ['true', 'On']] }));
         else for (const key of ['min', 'max', 'step', 'initial']) body.append(field(key, setting[key], value => setting[key] = value, { number: true, min: '-100000', max: '100000', step: '1' }));
       }
       if (['button', 'card'].includes(control.type) && !control.action) body.append(field('Destination', '', value => {
@@ -429,7 +430,7 @@ export function createEditor({ apply, attach, inspect }) {
     arrange() { return this.dispatch({ type: 'frames.arrange', expectedRevision: revision, origin: 'human', summary: 'Arrange macro screens by navigation progression', payload: {} }); },
     positions(points) { return this.dispatch({ type: 'frames.move', expectedRevision: revision, origin: 'human', summary: 'Move selected macro frames', payload: { positions: points } }); },
     position(id, point) { this.dispatch({ type: 'frame.move', expectedRevision: revision, origin: 'human', summary: 'Move screen frame on editor canvas', payload: { screen: id, x: point.x, y: point.y } }); },
-    addBrick(id, type, box) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(box ? { box } : {}) } }).result; },
+    addBrick(id, type, box, tab) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(tab?{tab}:{}), ...(box ? { box } : {}) } }).result; },
     close() { if (!confirmDraft()) return false; if (editing) $('edit-toggle').click(); return !editing; },
     undo() { historyStep(undoStack, redoStack); },
     redo() { historyStep(redoStack, undoStack); },

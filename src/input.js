@@ -50,6 +50,7 @@ export function connectInput({ send, setDevice, setPad, inPlay, canPause, sample
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
     if (!inPlay(event.target)) return;
     setDevice('Keyboard');
+    if(event.target.closest('select[data-control]'))return;
     const capturedIntent = sampleProfile?.() ? sampleKeys.get(event.key) ?? sampleKeys.get(event.key.toLowerCase()) : undefined;
     if (capturedIntent) {
       event.preventDefault();

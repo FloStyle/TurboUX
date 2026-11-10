@@ -15,8 +15,11 @@ export function validateHierarchy(screen) {
  }
 }
 
+export function allLayerControls(screen){return screen.controls.flatMap(c=>c.type==='tabs'?[c,...c.tabs.flatMap(t=>t.controls)]:[c]);}
+
 export function layerState(screen,control) {
  let hidden=Boolean(control.box?.hidden),locked=Boolean(control.box?.locked),parent=control.parent;
+ const container=screen.controls.find(c=>c.type==='tabs'&&c.tabs.some(t=>t.controls.some(child=>child.id===control.id)));if(container){const inherited=layerState(screen,container);hidden||=inherited.hidden;locked||=inherited.locked;}
  const visited=new Set();
  while(parent&&!visited.has(parent)){visited.add(parent);const group=screen.groups?.find(g=>g.id===parent);if(!group)break;hidden||=Boolean(group.hidden);locked||=Boolean(group.locked);parent=group.parent;}
  return {hidden,locked};

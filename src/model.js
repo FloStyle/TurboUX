@@ -25,7 +25,7 @@ export function visibleControls(screen, frame) {
     if (layerState(screen,control).hidden) return [];
     if (control.type !== 'tabs') return [control];
     const selected = control.tabs.find(tab => tab.id === frame.tab);
-    return [...control.tabs.map(tab => ({ ...tab, type: 'tab' })), ...selected.controls];
+    return [...control.tabs.map(tab => ({ ...tab, type: 'tab' })), ...selected.controls.filter(c=>!layerState(screen,c).hidden)];
   });
 }
 
@@ -211,21 +211,21 @@ export function reduce(spec, state, intent) {
       if (!usable || (control.type === 'tab' && control.id !== frame.tab)) return state;
       return focus(state, control.id);
     case 'value':
-      if (!usable || control.type !== 'slider') return state;
+      if (!usable || !['slider','dropdown'].includes(control.type)) return state;
       return writeValue(spec, focus(state, control.id), control, intent.value);
     case 'activate': {
       if (!usable) return state;
       if (control.type === 'tab') return selectTab(state, control.id);
       const next = focus(state, control.id);
       if (control.type === 'toggle') return writeValue(spec, next, control, !next.draft.get(control.setting));
-      if (control.type === 'slider') return next;
+      if (['slider','dropdown'].includes(control.type)) return next;
       return runAction(spec, next, control.action);
     }
     case 'left':
     case 'right': {
       const delta = intent.type === 'left' ? -1 : 1;
       if (usable && control.type === 'tab') return moveTab(state, screen, delta);
-      if (usable && control.type === 'slider') {
+      if (usable && ['slider','dropdown'].includes(control.type)) {
         const { min, max, step } = spec.settings.get(control.setting);
         const value = state.draft.get(control.setting);
         const atBoundary = delta === -1 ? value === min : value === max;

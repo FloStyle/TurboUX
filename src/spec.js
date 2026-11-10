@@ -168,7 +168,8 @@ function controls(entries, path, context, nested = false) {
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
     if (kind === 'button' || kind === 'card') fields.push('action');
-    if (kind === 'toggle' || kind === 'slider') fields.push('setting');
+    if (['toggle','slider','dropdown'].includes(kind)) fields.push('setting');
+    if(kind==='dropdown')fields.push('options');
     record(entry, at, fields);
     if(nested&&entry.parent!==undefined)throw new Error('Tab children inherit their tab container; external group parent is unsupported.');
     if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
@@ -188,7 +189,7 @@ function controls(entries, path, context, nested = false) {
     }
     if (entry.box !== undefined) {
       record(entry.box, at + '.box', ['x','y','width','height','hidden','locked','order']);
-      check(!nested && kind !== 'tabs', at + '.box', 'spatial placement supports top-level leaf components only');
+      check(!nested||kind!=='tabs',at+'.box','nested tab sets are unsupported');
       for (const key of ['x','y','width','height']) check(Number.isFinite(entry.box[key]) && entry.box[key] >= (key === 'width' || key === 'height' ? 8 : 0) && entry.box[key] <= 10000, at + '.box.' + key, 'expected bounded artboard units');
       for (const key of ['hidden','locked']) if (entry.box[key] !== undefined) check(typeof entry.box[key] === 'boolean', at + '.box.' + key, 'expected boolean');
       if (entry.box.order !== undefined) check(Number.isInteger(entry.box.order) && Math.abs(entry.box.order) <= 10000, at + '.box.order', 'expected bounded integer');
@@ -196,14 +197,15 @@ function controls(entries, path, context, nested = false) {
     unique(allControls, entry, at);
     label(entry.label, at + '.label');
     if (entry.detail !== undefined) label(entry.detail, at + '.detail', 400);
-    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'tabs', 'text', 'image', 'container', 'list', 'prompt', 'scene']);
+    choice(kind, at + '.type', ['button', 'card', 'toggle', 'slider', 'dropdown', 'tabs', 'text', 'image', 'container', 'list', 'prompt', 'scene']);
     if (kind === 'tabs') {
       check(!nested && !hasTabs, at, 'one top-level tab set is allowed per screen');
       hasTabs = true;
       const tabs = new Map();
       list(entry.tabs, at + '.tabs', 2, 8).forEach((tab, tabIndex) => {
         const tabPath = at + '.tabs[' + tabIndex + ']';
-        record(tab, tabPath, ['id', 'label', 'controls']);
+        record(tab, tabPath, ['id', 'label', 'controls', 'icon']);
+        if(tab.icon!==undefined)choice(tab.icon,tabPath+'.icon',['grid','circle','diamond','list']);
         unique(allControls, tab, tabPath);
         tabs.set(tab.id, tab);
         screenControls.add(tab.id);
@@ -221,10 +223,11 @@ function controls(entries, path, context, nested = false) {
     if (entry.enabledWhen !== undefined) choice(entry.enabledWhen, at + '.enabledWhen', ['dirty', 'clean']);
     if (kind === 'button' || kind === 'card') {
       if (entry.disabled !== true || entry.action !== undefined) member(actions, entry.action, at + '.action');
-    } else if(kind==='toggle'||kind==='slider') {
+    } else if(['toggle','slider','dropdown'].includes(kind)) {
       member(settings, entry.setting, at + '.setting');
       const expectedType = kind === 'toggle' ? 'boolean' : 'integer';
       check(settings.get(entry.setting).type === expectedType, at + '.setting', 'expected a ' + expectedType + ' setting');
+      if(kind==='dropdown'){list(entry.options,at+'.options',2,20).forEach((value,index)=>label(value,at+'.options['+index+']',80));const setting=settings.get(entry.setting);check(setting.min===0&&setting.max===entry.options.length-1&&setting.step===1,at+'.setting','dropdown index range must match options');}
     }
   });
 }
@@ -318,7 +321,7 @@ function readSpec(raw) {
     controls(screen.controls, at + '.controls', { actions, settings, allControls, screenControls });
     validateHierarchy(screen);
     for(const group of screen.groups??[])unique(allControls,group,at+'.groups');
-    if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','tabs'].includes(control.type))) {
+    if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','dropdown','tabs'].includes(control.type))) {
       member(screenControls, screen.initialFocus, at + '.initialFocus');
     }
     if (screen.bindings !== undefined) {

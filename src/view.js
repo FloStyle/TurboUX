@@ -34,6 +34,7 @@ function copy(control, format) {
 
 function brick(control, spec, format) {
   if(passiveTypes.includes(control.type)){const element=node('div','control passive-element',format(control.label));paintPresentation(element,control);bindMotion(element,control);return element;}
+  if(control.type==='dropdown'){const row=node('label','control setting dropdown'),select=node('select');select.dataset.control=control.id;select.setAttribute('aria-labelledby','label-'+control.id);control.options.forEach((label,index)=>{const option=node('option','',format(label));option.value=String(index);select.append(option);});row.append(copy(control,format),select);paintPresentation(row,control);bindMotion(row,control);return row;}
   if (control.type === 'slider') {
     const row = node('label', 'control setting slider');
     const input = node('input');
@@ -80,8 +81,9 @@ function brick(control, spec, format) {
   return button;
 }
 
+export function tabIcon(kind){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('tab-icon');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',{grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',circle:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18',diamond:'M12 2l10 10-10 10L2 12z',list:'M3 5h18M3 12h18M3 19h18'}[kind]??'');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');svg.append(path);return svg;}
 function tabs(entry, frame, spec, format) {
-  const wrapper = node('div', 'tab-set');
+  const wrapper = node('div', 'tab-set');paintPresentation(wrapper,entry);
   const strip = node('div', 'tabs');
   strip.setAttribute('role', 'tablist');
   strip.setAttribute('aria-label', format(entry.label));
@@ -90,6 +92,7 @@ function tabs(entry, frame, spec, format) {
   for (const tab of entry.tabs) {
     const selected = frame.tab === tab.id;
     const button = node('button', 'tab', format(tab.label));
+    if(tab.icon)button.prepend(tabIcon(tab.icon));
     button.type = 'button';
     button.id = 'tab-' + tab.id;
     button.tabIndex = selected ? 0 : -1;
@@ -104,7 +107,7 @@ function tabs(entry, frame, spec, format) {
     panel.hidden = !selected;
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', button.id);
-    if (selected) panel.append(...tab.controls.map(control => brick(control, spec, format)));
+    if (selected) panel.append(...tab.controls.filter(c=>!c.box&&!c.box?.hidden).map(control => brick(control, spec, format)));
     wrapper.append(panel);
   }
   return wrapper;
@@ -211,11 +214,12 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   footer.append(node('p', 'feedback'), node('div', 'game-prompts'));
   safe.append(footer);
   surface.append(safe);
-  const positioned = screen.controls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
+  const renderControls=screen.controls.flatMap(c=>c.type==='tabs'?[c,...(c.tabs.find(t=>t.id===frame.tab)?.controls??[]).filter(child=>child.box)]:[c]);
+  const positioned = renderControls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
   if (positioned.length && !scenario) {
     surface.classList.add('has-positioned');
     for (const control of positioned) {
-      const item = brick(control, spec, format), box = control.box;
+      const item = control.type==='tabs'?tabs(control,frame,spec,format):brick(control, spec, format), box = control.box;
       item.classList.add('positioned-control');
       Object.assign(item.style, { left: box.x / spec.viewport.width * 100 + '%', top: box.y / spec.viewport.height * 100 + '%', width: box.width / spec.viewport.width * 100 + '%', height: box.height / spec.viewport.height * 100 + '%', zIndex: String((box.order ?? 0) + 10001) });
       surface.append(item);
@@ -241,11 +245,12 @@ export function syncSurface(surface, screen, frame, state, prompts, format) {
   const focused = entries.get(frame.focus);
   for (const element of surface.querySelectorAll('[data-control]')) {
     const control = entries.get(element.dataset.control);
+    if(!control){element.disabled=true;continue;}
     element.disabled = !enabled(state, control);
     element.toggleAttribute('data-focused', control.id === frame.focus);
     element.closest('.slider')?.toggleAttribute('data-focused', control.id === frame.focus);
     if (control.type === 'toggle') element.setAttribute('aria-checked', String(state.draft.get(control.setting)));
-    if (control.type === 'slider') {
+    if (['slider','dropdown'].includes(control.type)) {
       const value = String(state.draft.get(control.setting));
       if (element.value !== value) element.value = value;
     }

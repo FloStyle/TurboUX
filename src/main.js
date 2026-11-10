@@ -457,8 +457,8 @@ for (const host of [stage, modal]) {
     else send({ type: 'activate', id: target.dataset.control ?? target.dataset.hotspot });
   });
   host.addEventListener('input', event => {
-    if (onCurrentSurface(event.target) && event.target.matches('input[type="range"][data-control]')) {
-      send({ type: 'value', id: event.target.dataset.control, value: event.target.valueAsNumber }, false);
+    if (onCurrentSurface(event.target) && event.target.matches('input[type="range"][data-control],select[data-control]')) {
+      send({ type: 'value', id: event.target.dataset.control, value: Number(event.target.value) }, false);
     }
   });
   host.addEventListener('focusin', event => {

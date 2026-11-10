@@ -1215,3 +1215,9 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 .tab-recovery{position:fixed;right:16px;top:86px;z-index:60;display:flex;gap:8px;padding:8px;background:#2b2b2b;box-shadow:0 4px 20px #0006;border-radius:6px}.tab-recovery button{font-size:12px;padding:6px 10px}
 
 .layer-branch{margin:0 0 0 8px;border:0}.layer-branch>summary{padding:3px 0;display:flex;align-items:center}.layer-branch>summary button{flex:1;text-align:left;border:0;background:transparent;font-size:12px}.layer-branch>div{margin-left:10px;border-left:1px solid #ffffff0b;padding-left:5px}
+
+.control.dropdown{display:flex;align-items:center;gap:12px}.control.dropdown select{min-width:0;flex:1;background:#161616;color:inherit;border:1px solid #ffffff20;padding:8px;border-radius:3px}
+
+.tab-icon{width:22px;height:22px;flex:none;vertical-align:middle;margin-right:8px}.author-tabs{display:flex;gap:4px;align-items:stretch}.author-tabs>button{flex:1;min-width:0;background:transparent;color:inherit;border:0;border-bottom:2px solid transparent}.author-tabs>button[aria-pressed=true]{border-bottom-color:#ddd;background:#ffffff0b}.positioned-control.tab-set>.tabs{height:100%;display:flex}.positioned-control.tab-set>.tabs>.tab{flex:1}.layer-tab-pages{display:grid;padding-left:18px;gap:3px}.layer-tab-pages>button{text-align:left;background:transparent;border:0;font-size:12px;padding:5px}
+
+.dropdown-preview{margin-left:auto;display:block;min-width:40%;padding:8px;background:#161616;border:1px solid #ffffff20;border-radius:3px}.author-layer[data-element-kind=dropdown]{justify-content:flex-start;gap:12px;padding:8px}
