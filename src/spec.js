@@ -162,13 +162,16 @@ function controls(entries, path, context, nested = false) {
   const { actions, settings, allControls, screenControls } = context;
   list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
     const at = path + '[' + index + ']';
-    const fields = ['id', 'type', 'label', 'detail', 'box', 'material'];
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion'];
     const kind = entry?.type;
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
     if (kind === 'button' || kind === 'card') fields.push('action');
     if (kind === 'toggle' || kind === 'slider') fields.push('setting');
     record(entry, at, fields);
+    if(entry.motion!==undefined){
+      list(entry.motion,at+'.motion',0,8).forEach((track,index)=>{const where=at+'.motion['+index+']';record(track,where,['trigger','duration','easing','from','to']);choice(track.trigger,where+'.trigger',['enter','exit','hover','focus','press']);choice(track.easing,where+'.easing',['linear','ease-in','ease-out','ease-in-out']);check(Number.isFinite(track.duration)&&track.duration>=0&&track.duration<=2000,where+'.duration','duration must be 0..2000 ms');for(const side of ['from','to']){record(track[side],where+'.'+side,['opacity','x','y','scale','brightness']);for(const [key,value]of Object.entries(track[side])){const limits={opacity:[0,1],x:[-500,500],y:[-500,500],scale:[.1,3],brightness:[0,4]}[key];check(Number.isFinite(value)&&value>=limits[0]&&value<=limits[1],where+'.'+side+'.'+key,'value outside motion bounds');}}});
+    }
     if (entry.material !== undefined) {
       const m=entry.material;
       record(m,at+'.material',['recipe','overlayText','radius','pixelLocked','strokePixels','strokeRelative','safety','textureScale','fitWidth','backgroundFitWidth','colorTile','background','gradient','hoverBrightness','selected','showLabel','badgeNew','badgeLock','badgeOwned','color','stroke','image','backgroundImage']);

@@ -1,19 +1,9 @@
-# Future Figma adapter contract
+# Scene/style interchange v1 and experimental Figma adapter
 
-The browser consumes the TurboUI JSON spec as its semantic source. A future Figma adapter should exchange a separate, versioned presentation mapping keyed by spec version, flow ID, screen ID and control ID. Use the spec IDs as the join keys and store Figma node IDs as adapter metadata. Localized labels and Figma layer names can change independently of those keys.
+Canvas export writes `turboui-scene` v1: project/revision, stable screen/control IDs, geometry, hierarchy, tokens and supported material/motion metadata. No private captures are embedded. Import requires the matching project and revision; it updates matching top-level screen/control names and supported geometry/visibility/lock/order/material/motion fields. Unknown IDs, type changes, nesting and token changes are skipped with an explicit loss report before application. Navigation and immutable baseline stay in project JSON.
 
-The starter uses a fixed CSS token vocabulary. Preserve token names across presentation modes.
+`adapters/figma` contains an experimental development plugin using Figma's actual frame/text APIs, not a claim that JSON/SVG alone constitutes a Figma roundtrip. Import creates editable frames/text with stable IDs in plugin data. Export selected imported frames carries supported geometry and metadata back. It loads Inter with `figma.loadFontAsync`; the adapter has no network access. Import its manifest through Figma development plugins (a Figma-assigned development plugin ID may be required). This adapter has not been run in Figma; editable roundtrip validation is outstanding.
 
-| Token | Presentation role |
-| --- | --- |
-| `--ui-background` | Layer background |
-| `--ui-surface` | Control surface |
-| `--ui-ink` | Primary text |
-| `--ui-muted` | Secondary text |
-| `--ui-line` | Border |
-| `--ui-focus` | Focus ring and range accent |
-| `--ui-selected` | Selected or hovered surface |
-| `--ui-radius` | Control corner radius |
-| `--space-unit` | Base spacing |
+Figma typography/fills/effects/auto-layout, arbitrary nested components, image assets and navigation are not a faithful roundtrip. Material/motion metadata is carried unchanged rather than interpreted by Figma. Do not advertise arbitrary Figma fidelity. Keep the explicit loss report and use the original project export for complete semantic backup.
 
-A future import can propose token values, asset references and normalized rectangles. It should report unknown or duplicate IDs, offer a reviewable diff, and require an explicit spec edit to change semantic actions, guards, control identities or focus. Normalize rectangles against the annotated frame's own bounds and preserve reference evidence in the spec. Adapter implementation and round-trip validation remain future work.
+Official API references consulted: https://developers.figma.com/docs/plugins/api/properties/figma-loadfontasync/ and https://developers.figma.com/docs/plugins/creating-ui/ .

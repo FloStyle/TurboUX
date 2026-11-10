@@ -9,6 +9,7 @@ function svg(tag, attributes = {}, text) {
 }
 
 export function renderDevice(host, device, prompts, send) {
+  if(!host.dataset.listening){host.dataset.listening='true';document.addEventListener('turboui-input',event=>{for(const key of host.querySelectorAll('[data-intent]')){const on=key.dataset.intent===event.detail.type;key.classList.toggle('pressed',on);if(on)setTimeout(()=>key.classList.remove('pressed'),160);}const caption=host.querySelector('.device-caption');if(caption)caption.textContent='Last action: '+event.detail.type+' · '+event.detail.source;});}
   const signature = JSON.stringify([device, prompts]);
   if (host.dataset.signature === signature) return;
   host.dataset.signature = signature;
@@ -17,6 +18,7 @@ export function renderDevice(host, device, prompts, send) {
   function key(type, label, x, y, width = 38, height = 30, round = false) {
     const prompt = active.get(type);
     const group = svg('g', { class: 'device-key' + (prompt ? ' available' : ''), role: 'button', tabindex: prompt ? '0' : '-1', 'aria-disabled': String(!prompt), 'aria-label': label + ': ' + (prompt?.label ?? 'No action in this state') });
+    group.dataset.intent=type;
     group.append(svg('rect', { x, y, width, height, rx: round ? height / 2 : 5 }));
     group.append(svg('text', { x: x + width / 2, y: y + height / 2 + 1 }, label));
     group.append(svg('title', {}, label + ' — ' + (prompt?.label ?? 'Unavailable')));
@@ -46,5 +48,5 @@ export function renderDevice(host, device, prompts, send) {
     key('activate', 'Click', 297, 69, 47, 36);
     root.append(svg('path', { class: 'device-line', d: 'M320 110v13' }));
   }
-  host.replaceChildren(root, node('p', 'device-caption', 'Highlighted inputs are available. Click to simulate; this diagram does not report physical button state.'));
+  host.replaceChildren(root, node('p', 'device-caption', 'Highlighted inputs are available. Play enables simulation. Hardware detection is reported separately; highlights show semantic input.'));
 }

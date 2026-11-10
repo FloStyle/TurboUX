@@ -2,7 +2,9 @@
 
 A local game-UI authoring prototype with one spatial canvas. Screens are image or proposed-UI frames; connections, editing and Play stay on that canvas. Neutral editor chrome is separate from game content.
 
-**Status: source-reviewed only. This revision has not been opened or executed in a browser.**
+**Status: local service and MCP persistence/conflict checks pass. Browser visual behavior remains unverified.**
+
+For the runnable local app, install Node.js 24+, extract a release ZIP and run `Start-TurboUI.cmd`. Open the printed loopback URL. See [local app and MCP](docs/local-app.md).
 
 ## Open SAMPLE
 
@@ -30,4 +32,4 @@ python tools/package.py
 python tools/package.py --private-sample
 ~~~
 
-The first command writes generic `index.html`; the second writes the private entry beside unchanged captures. A future local service/MCP can use the shared revision-checked command boundary. No server, MCP endpoint, native execution or automatic Unreal write is implemented here.
+The first command writes generic `index.html`; the second writes the private entry beside unchanged captures. The local app implements a loopback MCP endpoint and revisioned project/skill persistence using the shared command boundary. No automatic Unreal write or native execution is implemented. `npm run package` creates generic and private SAMPLE ZIPs with dependencies; Node.js 24+ is required on the destination.

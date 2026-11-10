@@ -1,4 +1,4 @@
-const data = JSON.parse(document.getElementById('turboui-package').textContent);
+const data = typeof document === 'undefined' ? { guide:[],text:{},images:{} } : JSON.parse(document.getElementById('turboui-package').textContent);
 let localFiles;
 const localUrls = new Map();
 

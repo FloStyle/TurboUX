@@ -149,7 +149,7 @@
           <section class="inspect-section">
             <div class="inspect-heading"><h3>Active inputs</h3><span id="device-status"></span></div>
             <p id="pad-status" class="muted">No standard gamepad detected</p>
-            <div id="device-diagram" class="device-diagram"></div>
+            <div class="input-kind" role="group" aria-label="Input diagram"><button type="button" id="show-controller">Controller</button><button type="button" id="show-keyboard">Keyboard / mouse</button></div><div id="device-diagram" class="device-diagram"></div>
             <div id="active-inputs" class="inspect-stack"><p class="muted">Load a flow to see available inputs.</p></div>
           </section>
           <details class="inspect-section">
@@ -167,15 +167,15 @@
 
     <section id="flow-workspace" class="flow-workspace unified-workspace" aria-label="Project canvas">
       <div class="canvas-topline">
-        <input id="canvas-search" type="search" placeholder="Search screens" aria-label="Search screens"><select id="canvas-screen-list" aria-label="Jump to screen"></select>
-        <button id="flow-add-screen" type="button">Add screen</button><button id="canvas-edit" type="button" aria-pressed="false">Edit contents</button><button id="canvas-play" type="button" aria-pressed="false">Play</button><button id="canvas-exit" type="button" hidden>Exit contents · Esc</button>
-        <button id="canvas-components" type="button">Elements</button><button id="canvas-properties" type="button">Properties</button><button id="canvas-connections" type="button">Connections</button><button id="canvas-inputs" type="button">Inputs</button>
+        <details id="screen-picker" class="screen-picker"><summary>Screens</summary><div><input id="canvas-search" type="search" placeholder="Search screens or IDs" aria-label="Search screens"><div id="screen-tree" aria-label="Screens"></div></div></details><select id="canvas-screen-list" aria-label="Jump to screen" hidden></select>
+        <button id="flow-add-screen" type="button" title="Add screen">＋ Screen</button><div class="editor-modes" role="group" aria-label="Interaction mode"><button id="canvas-macro" type="button" aria-pressed="true">Canvas</button><button id="canvas-edit" type="button" aria-pressed="false">Edit</button><button id="canvas-play" type="button" aria-pressed="false">Play</button></div><button id="canvas-exit" type="button" hidden>Back · Esc</button>
+        <button id="canvas-components" type="button">Elements</button><button id="canvas-properties" type="button">Properties</button><button id="canvas-connections" type="button">Connections</button><button id="canvas-inputs" type="button" title="Controller and keyboard / mouse diagrams">Inputs ⌨</button>
       </div>
       <div id="flow-canvas" class="flow-canvas spatial-canvas" tabindex="0" aria-label="Screen frames. Wheel zooms; drag blank space, middle-drag or Space-drag pans. Double-click a frame to edit."></div>
       <div class="canvas-float-tools">
         <button id="flow-zoom-out" type="button" aria-label="Zoom out">−</button><output id="canvas-zoom">72%</output><button id="flow-zoom-in" type="button" aria-label="Zoom in">+</button><button id="flow-fit" type="button">Fit all</button><button id="fit-selection" type="button">Fit selection</button><button id="arrange-frames" type="button">Arrange</button><button id="canvas-reset-zoom" type="button">100%</button><button id="canvas-focus" type="button">Focus frame</button>
         <details class="canvas-link-options"><summary>Canvas</summary><div><label>Links <select id="canvas-cables"><option value="selected">Selected</option><option value="all">All</option><option value="hidden">Hidden</option></select></label>
-        <label><input id="cables-incoming" type="checkbox" checked> Incoming to selection</label><label><input id="cables-outgoing" type="checkbox" checked> Outgoing from selection</label><label><input id="cables-bundle" type="checkbox" checked> Bundle repeated routes</label><label><input id="cables-colors" type="checkbox"> Direction colors</label><small class="cable-legend"><span>IN · slate</span><span>OUT · mauve</span></small><label><input id="macro-dots" type="checkbox" checked> Canvas dots</label><small>View only. All also shows unrelated routes in grey.</small></div></details>
+        <label><input id="cables-incoming" type="checkbox" checked> Incoming to selection</label><label><input id="cables-outgoing" type="checkbox" checked> Outgoing from selection</label><label><input id="cables-bundle" type="checkbox" checked> Bundle repeated routes</label><label><input id="cables-colors" type="checkbox"> Direction colors</label><small class="cable-legend"><span>IN · slate</span><span>OUT · mauve</span></small><button id="scene-export" type="button">Export scene</button><button id="scene-import" type="button">Import scene/style subset</button><input id="scene-file" type="file" accept=".json" hidden><label><input id="macro-dots" type="checkbox" checked> Canvas dots</label><small>View only. All also shows unrelated routes in grey.</small></div></details>
       </div>
       <aside id="bundle-panel" class="bundle-panel" hidden><header><strong id="bundle-heading"></strong><button id="close-bundle" type="button">Close</button></header><div id="bundle-routes"></div><small>Choose an individual route to edit. Bundling never merges actions.</small></aside>
       <div id="active-view-tools" class="active-view-tools" hidden></div>
@@ -186,7 +186,7 @@
         <label>Action label <input id="flow-label" placeholder="Open settings" maxlength="80"></label><label>To screen <select id="flow-target"></select></label>
         <button id="follow-destination" type="button">Go to destination</button>
         <button id="flow-save-route" type="button">Connect screens</button><button id="flow-delete-route" type="button">Delete route</button>
-        <div class="flow-screen-tools"><button id="flow-edit-screen" type="button">Edit contents</button><button id="flow-preview" type="button">Play frame</button></div>
+        <div class="flow-screen-tools"><button id="flow-edit-screen" type="button">Edit</button><button id="flow-preview" type="button">Play frame</button></div>
         <p id="flow-unknown"></p><p id="flow-message" role="status"></p>
       </aside>
       <p id="canvas-feedback" class="canvas-feedback" role="status">Wheel zooms around the pointer. Drag blank space to pan. Double-click a frame to edit proposed contents.</p>

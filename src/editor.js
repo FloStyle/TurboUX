@@ -328,7 +328,7 @@ export function createEditor({ apply, attach, inspect }) {
     try {
       const candidate = clone(working);
       const id = unique('screen-', candidate.screens.map(item => item.id));
-      candidate.screens.push({ id, kind: 'menu', title: 'New screen', description: 'Describe this proposed screen.', lane: 'Proposed screens', evidence: clone(proposed), controls: [], previewPath: [candidate.start, id] });
+      candidate.screens.push({ id, kind: 'menu', title: 'New screen ' + (candidate.screens.filter(s=>s.title.startsWith('New screen')).length+1), description: 'Describe this proposed screen.', lane: 'Proposed screens', evidence: clone(proposed), controls: [], previewPath: [candidate.start, id] });
       commit(candidate, id);
     } catch (error) { message(error.message, true); }
   });
@@ -349,7 +349,7 @@ export function createEditor({ apply, attach, inspect }) {
       }
       remap(source.controls);
       source.id = id; source.kind = source.kind === 'screen' ? 'menu' : source.kind;
-      source.title += ' copy'; source.evidence = clone(proposed); source.previewPath = [candidate.start, id];
+      source.title += ' copy ' + (candidate.screens.filter(s=>s.title.startsWith(source.title+' copy')).length+1); source.evidence = clone(proposed); source.previewPath = [candidate.start, id];
       if (source.initialFocus) source.initialFocus = ids.get(source.initialFocus);
       if (source.reference) source.reference.hotspots = source.reference.hotspots.map(spot => ({ ...spot, control: ids.get(spot.control) }));
       if (source.navigation?.links) source.navigation.links = source.navigation.links.map(link => Object.fromEntries(Object.entries(link).map(([key, value]) => [key, ids.get(value)])));
@@ -407,6 +407,7 @@ export function createEditor({ apply, attach, inspect }) {
     canReplace() { return !(dirty || formDirty) || window.confirm('Replace this working copy? Download the project first to keep your edits.'); },
     isEditing() { return editing; },
     snapshot() { return working ? { baseline: clone(baseline), working: clone(working), editor: clone(metadata), revision, sessionDirty: dirty } : null; },
+    markSaved(value) { dirty = false; downloaded = 'Saved to disk · r' + value; status(); },
     markNew() { dirty = true; status(); announce(); },
     discardForm() { formDirty = false; draw(); },
     prepareSwitch() { if (!confirmDraft()) return false; formDirty = false; draw(); return true; },

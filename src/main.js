@@ -1,3 +1,5 @@
+import { retainExit } from './motion.js';
+import { connectService } from './service-ui.js';
 import { parseSpec } from './spec.js';
 import { createEditor, readProject, MAX_PROJECT_BYTES } from './editor.js';
 import { renderDevice } from './devices.js';
@@ -123,6 +125,7 @@ function selectScreen(id, edit = false) {
   else if (editor.isEditing()) $('edit-toggle').click();
 }
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
+connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; });
 function rememberProject() {
   if (!currentSession) return;
   sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive });
@@ -225,9 +228,11 @@ function draw(host, frame, prompts) {
   const key = JSON.stringify([frame.screen, frame.tab, frame.scenario, frame.context, longText]);
   let surface = host.firstElementChild;
   if (surface?.dataset.renderKey !== key) {
+    const outgoing = surface;
     surface = buildSurface(screen, frame, spec, format, updateEvidence);
     surface.dataset.renderKey = key;
     host.replaceChildren(surface);
+    if (flowEditor.isPlaying()) retainExit(outgoing,host);
   }
   const primary = prompts.filter(prompt => ['activate', 'back', 'pause', 'secondary', 'tertiary', 'view'].includes(prompt.type));
   syncSurface(surface, screen, frame, state, primary.map(prompt => ({ ...prompt, label: format(prompt.label) })), format);
@@ -340,7 +345,7 @@ function renderShell(screen, frame, prompts) {
   $('focus-id').textContent = (frame.focus ?? 'Canvas surface') +
     (readout === undefined ? '' : ' · ' + readout);
 
-  renderDevice($('device-diagram'), promptDevice(), prompts, intent => send(intent));
+  renderDevice($('device-diagram'), promptDevice(), prompts, intent => send(intent,true,'Simulated diagram input'));
   $('active-inputs').replaceChildren(...(prompts.length ?
     prompts.map(promptButton) : [node('p', 'muted', 'No active intents')]));
   $('focus-list').replaceChildren(...(controls.length ? controls.map(control => {
@@ -408,14 +413,17 @@ function transition(next, moveFocus, note) {
 
 function send(intent, moveFocus = true, note) {
   if (!state || editor.isEditing() || !flowEditor.isPlaying()) return;
+  const reportInput=()=>document.dispatchEvent(new CustomEvent('turboui-input',{detail:{type:intent.type,source:note??lastDevice}}));
   const next = reduce(spec, state, intent);
   if (next === state) {
+    reportInput();
     if (moveFocus && (intent.type === 'activate' || intent.type === 'focus')) {
       focusSurface(currentSurface(), active(state));
     }
     return;
   }
   transition(next, moveFocus, note);
+  reportInput();
 }
 
 for (const host of [stage, modal]) {
@@ -441,6 +449,7 @@ for (const host of [stage, modal]) {
 
 function setMode(mode) {
   canvas.dataset.mode = mode;
+  document.dispatchEvent(new CustomEvent('turboui-view',{detail:mode}));
   for (const button of $('mode').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === mode));
   }
@@ -486,6 +495,7 @@ scenario.addEventListener('change', () => {
   const label = scenario.selectedOptions[0].textContent;
   send({ type: 'scenario', id: scenario.value || undefined }, true, 'State · ' + label);
 });
+$('show-controller').onclick=()=>{device.value='gamepad';if(state)render(false);};$('show-keyboard').onclick=()=>{device.value='keyboard';if(state)render(false);};
 device.addEventListener('change', () => { if (state) render(false); });
 $('text-scale').addEventListener('change', event => canvas.style.setProperty('--text-scale', event.target.value));
 $('long-text').addEventListener('change', event => {

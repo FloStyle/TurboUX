@@ -1,3 +1,4 @@
+import { bindMotion } from './motion.js';
 import { paintMaterial } from './material.js';
 import { enabled, dirty, visibleControls } from './model.js';
 import { referenceAsset } from './package-data.js';
@@ -47,6 +48,7 @@ function brick(control, spec, format) {
     const range = node('span', 'range');
     range.append(input, value);
     row.append(copy(control, format), range);
+    bindMotion(row,control);
     return row;
   }
 
@@ -69,6 +71,7 @@ function brick(control, spec, format) {
   }
   button.append(body);
   paintMaterial(button,control);
+  bindMotion(button,control);
   return button;
 }
 

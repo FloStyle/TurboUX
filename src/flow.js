@@ -1,3 +1,4 @@
+import { exportScene, importScene } from './interchange.js';
 import { node } from './view.js';
 import { referenceAsset, paletteEvidence } from './package-data.js';
 import { componentRegistry } from './registry.js';
@@ -71,6 +72,7 @@ export function createFlow({ editor, preview, editScreen }) {
   function setView() {
     if (world) world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.scale})`;
     host.dataset.detail = view.scale < .38 ? 'far' : 'near';
+    artboard.refreshGrid();
     $('canvas-zoom').textContent = Math.round(view.scale * 100) + '%';
   }
   function zoom(factor, clientX, clientY) {
@@ -184,7 +186,7 @@ export function createFlow({ editor, preview, editScreen }) {
     $('canvas-exit').hidden = false;
     $('canvas-play').setAttribute('aria-pressed', String(play));
     $('canvas-edit').setAttribute('aria-pressed', String(!play));
-    if (play) { artboard.close(); preview(selected); document.querySelector('[data-view="styled"]').click(); } else { editScreen(selected); document.querySelector('[data-view="wireframe"]').click(); }
+    if (play) { artboard.close(); preview(selected); document.querySelector('[data-view="styled"]').click(); } else { editScreen(selected); document.querySelector('[data-view="styled"]').click(); }
     draw(); fitFocused();
     if (play) $('focus-flow').click();
     message(play ? 'Play captures input inside this frame. Escape releases input.' : 'Editing proposed components. Captured pixels are immutable.');
@@ -340,8 +342,14 @@ export function createFlow({ editor, preview, editScreen }) {
     const currentSearch = $('canvas-search').value;
     $('canvas-screen-list').replaceChildren(option('', 'Find a screen…'), ...raw.screens.filter(screen => screen.title.toLowerCase().includes(currentSearch.toLowerCase())).map(screen => option(screen.id, screen.title)));
     if (selected) $('canvas-screen-list').value = selected;
+    drawScreenTree();
+    $('canvas-macro').setAttribute('aria-pressed',String(!entered));$('canvas-edit').setAttribute('aria-pressed',String(entered&&!playing));$('canvas-play').setAttribute('aria-pressed',String(playing));host.dataset.mode=playing?'play':entered?'edit':'canvas';
   }
 
+  function drawScreenTree(){
+    const raw=snapshot.working,query=$('canvas-search').value.toLowerCase(),tree=$('screen-tree');tree.replaceChildren();
+    for(const lane of [...new Set(raw.screens.map(screen=>screen.lane??'Screens'))]){const group=node('details');group.open=true;group.append(node('summary','',lane));for(const screen of raw.screens.filter(s=>(s.lane??'Screens')===lane&&(s.title+' '+s.id).toLowerCase().includes(query))){const button=node('button','',screen.title);button.type='button';button.append(node('small','',screen.id));button.setAttribute('aria-current',String(screen.id===selected));button.onclick=()=>{if(entered){if(playing)exitContents();if(!exitContents())return;}if(chooseFrame(screen.id)){focusFrame(screen.id);$('screen-picker').open=false;}};group.append(button);}if(group.children.length>1)tree.append(group);}
+  }
   function key(route) { return JSON.stringify([route.source, route.caller.token, route.ri, route.ei]); }
   function showForm() {
     if (!snapshot) return;
@@ -423,6 +431,7 @@ export function createFlow({ editor, preview, editScreen }) {
     } catch (error) { message('Not removed: ' + error.message); }
   });
 
+  $('canvas-macro').addEventListener('click',()=>{if(playing)exitContents();if(entered)exitContents();});
   $('canvas-edit').addEventListener('click', () => enterContents(false));
   $('canvas-components').addEventListener('click', () => { if (!selected) { message('Select a frame before adding components.'); return; } if (!entered) enterContents(false); if (entered && !playing) $('canvas-palette').hidden = !$('canvas-palette').hidden; });
   $('canvas-play').addEventListener('click', () => enterContents(true));
@@ -430,14 +439,14 @@ export function createFlow({ editor, preview, editScreen }) {
   $('canvas-properties').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else properties.hidden = !properties.hidden; });
   $('canvas-connections').addEventListener('click', () => { if (!selected) { message('Select a frame to inspect its connections.'); return; } showForm(); $('route-panel').hidden = !$('route-panel').hidden; });
   $('close-connections').addEventListener('click', () => $('route-panel').hidden = true);
-  $('canvas-inputs').addEventListener('click', () => { if (!entered) { message('Enter Edit contents or Play to inspect the active frame inputs.'); return; } inputs.hidden = !inputs.hidden; });
+  $('canvas-inputs').addEventListener('click', () => { if (!selected) { message('Select a screen to inspect its mappings.'); return; } if (!entered) preview(selected); inputs.hidden = !inputs.hidden; });
   $('canvas-focus').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else fitFocused(); });
   $('canvas-reset-zoom').addEventListener('click', () => zoom(1 / view.scale));
   $('canvas-cables').value = cableMode;
   $('canvas-cables').addEventListener('change', event => { cableMode = event.target.value; saveCablePrefs(); drawWires(); });
   for (const name of Object.keys(cablePrefs)) { const input = $('cables-' + name); input.checked = cablePrefs[name]; input.addEventListener('change', () => { cablePrefs[name] = input.checked; saveCablePrefs(); drawWires(); }); }
   $('close-bundle').addEventListener('click', () => $('bundle-panel').hidden = true);
-  $('canvas-search').addEventListener('input', () => { const query = $('canvas-search').value.toLowerCase(); $('canvas-screen-list').replaceChildren(option('', 'Find a screen…'), ...snapshot.working.screens.filter(screen => screen.title.toLowerCase().includes(query)).map(screen => option(screen.id, screen.title))); });
+  $('canvas-search').addEventListener('input',drawScreenTree);
   $('canvas-screen-list').addEventListener('change', event => { if (event.target.value && chooseFrame(event.target.value)) focusFrame(event.target.value); });
   const palette = $('canvas-palette-items');
   for (const brick of componentRegistry) {
@@ -451,6 +460,9 @@ export function createFlow({ editor, preview, editScreen }) {
   function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
   $('palette-search').addEventListener('input', filterPalette); $('palette-category').addEventListener('change', filterPalette);
   $('macro-dots').addEventListener('change',event=>host.classList.toggle('no-dots',!event.target.checked));
+  $('scene-export').addEventListener('click',()=>{const value=exportScene(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  $('scene-import').addEventListener('click',()=>$('scene-file').click());
+  $('scene-file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Scene exceeds 1 MiB');const imported=importScene(editor.snapshot(),JSON.parse(await file.text()));if(imported.losses.length&&!confirm('Import supported changes with this loss report?\n'+imported.losses.join('\n')))return;editor.change(raw=>Object.assign(raw,imported.working));message('Imported supported scene subset. '+imported.losses.length+' loss notes.');}catch(error){message(error.message);}finally{event.target.value='';}});
   $('undo-command').addEventListener('click', () => editor.undo()); $('redo-command').addEventListener('click', () => editor.redo());
   host.addEventListener('wheel', event => {
     if (playing && live.contains(event.target)) return;
@@ -494,6 +506,7 @@ export function createFlow({ editor, preview, editScreen }) {
   $('canvas-properties-host').append(properties); properties.hidden = true;
   $('canvas-input-host').append(inputs); inputs.hidden = true;
   $('active-view-tools').append($('mode'), $('scenario').closest('label'), $('reference-status'));
+  document.querySelector('.canvas-float-tools').prepend($('active-view-tools'));
   $('quick-tools').append($('project-save-state'));
   return {
     show: draw,
