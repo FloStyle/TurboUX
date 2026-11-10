@@ -463,7 +463,27 @@ function paintMaterial(host,control) {
   host.classList.toggle('tile-no-label',!m.showLabel);
 }
 ;return {glassPreset,linearHex,hexLinear,paintMaterial};})();
-modules["registry"]=(()=>{const { paletteEvidence }=modules["package-data"];
+modules["preset"]=(()=>{const { parseSpec }=modules["spec"];
+function validatePreset(input){
+ if(!input||Object.keys(input).some(k=>!['id','name','type','size','appearance','material','motion','options','license','provenance'].includes(k)))throw new Error('Unsupported preset fields.');
+ const value=JSON.parse(JSON.stringify(input));
+ if(typeof value.name!=='string'||!value.name.trim()||value.name.length>80)throw new Error('Preset name requires 1–80 characters.');
+ value.id??='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+ if(!/^[a-z][a-z0-9._-]{0,79}$/.test(value.id)||value.id.includes('..'))throw new Error('Invalid stable preset ID.');
+ if(!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Reusable presets currently support leaf elements.');
+ value.size??=[360,64];if(!Array.isArray(value.size)||value.size.length!==2||value.size.some(n=>!Number.isFinite(n)||n<8||n>3840))throw new Error('Invalid preset size.');
+ for(const key of ['license','provenance']){value[key]??=key==='license'?'Private authored content; no redistribution license granted.':'Authored in TurboUI.';if(typeof value[key]!=='string'||value[key].length>2000)throw new Error('Invalid preset '+key);}
+ const control={id:'preset.control',type:value.type,label:value.name,box:{x:0,y:0,width:value.size[0],height:value.size[1]}},settings=[];
+ for(const key of ['appearance','material','motion','options'])if(value[key]!==undefined)control[key]=value[key];
+ if(['button','card'].includes(value.type))control.disabled=true;
+ if(['toggle','slider','dropdown'].includes(value.type)){control.setting='preset.setting';if(value.type==='dropdown')control.options??=['Option 1','Option 2'];settings.push(value.type==='toggle'?{id:control.setting,type:'boolean',initial:false}:{id:control.setting,type:'integer',initial:0,min:0,max:value.type==='dropdown'?control.options.length-1:100,step:1});}
+ const passive=['text','image','container','list','prompt','scene'].includes(value.type);
+ parseSpec(JSON.stringify({version:1,id:'preset.validation',title:'Preset validation',start:'main',settings,actions:[],screens:[{id:'main',kind:'screen',title:'Preset',description:'Validation',controls:[control],...(!passive?{initialFocus:control.id}:{}),evidence:{status:'proposed',method:'synthetic',note:'Preset validation only.'}}]}));
+ return value;
+}
+;return {validatePreset};})();
+modules["registry"]=(()=>{const { validatePreset }=modules["preset"];
+const { paletteEvidence }=modules["package-data"];
 const { glassPreset }=modules["material"];
 // Provisional browser bricks. Claude's incoming catalogue can supply native mappings later.
 const componentRegistry = [
@@ -487,18 +507,26 @@ const componentRegistry = [
 const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
 for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,icons:family.id==='icon_tabs',size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
 
-function registerUserPreset(value){
- if(!value||typeof value.name!=='string'||value.name.length>80||!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Unsupported preset');
- const id='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60);const template={};for(const key of ['appearance','material','motion'])if(value[key])template[key]=structuredClone(value[key]);
- const preset={id,name:value.name,category:'My presets',type:value.type,size:value.size??[360,64],template};
- const existing=componentRegistry.findIndex(item=>item.id===id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);
- return preset;
+let sharedPresetStore=null;
+function configurePresetStore(save){sharedPresetStore=save;}
+function registerUserPreset(input){
+ const value=validatePreset(input),template={};for(const key of ['appearance','material','motion','options'])if(value[key])template[key]=structuredClone(value[key]);
+ const preset={id:value.id,name:value.name,category:'My presets',type:value.type,size:value.size,template,document:value};
+ const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);return preset;
 }
+function userPresetDocument(id){return componentRegistry.find(item=>item.id===id)?.document;}
 try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
-function saveUserPreset(control,name){const value={name,type:control.type,size:[control.box?.width??360,control.box?.height??64]};for(const key of ['appearance','material','motion'])if(control[key])value[key]=structuredClone(control[key]);const stored=componentRegistry.filter(item=>item.category==='My presets').map(item=>({name:item.name,type:item.type,size:item.size,...item.template})).filter(item=>item.name!==name);if(stored.length>=100)throw new Error('Maximum 100 user presets');localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));return registerUserPreset(value);}
+async function saveUserPreset(control,name){
+ let value=validatePreset({name,type:control.type,size:[control.box?.width??360,control.box?.height??64],...Object.fromEntries(['appearance','material','motion','options'].filter(k=>control[k]).map(k=>[k,structuredClone(control[k])]))});
+ if(sharedPresetStore)value=await sharedPresetStore(value);
+ const stored=componentRegistry.filter(item=>item.category==='My presets'&&item.id!==value.id).map(item=>item.document);if(stored.length>=100)throw new Error('Maximum 100 user presets');
+ try{localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));}catch(error){if(!sharedPresetStore)throw error;}
+ return {...registerUserPreset(value),savedTo:sharedPresetStore?'shared local library':'this browser library'};
+}
 
-function appendBrick(raw, screenId, type, label, tabId) {
-  const preset=componentRegistry.find(item=>item.id===type);
+function appendBrick(raw, screenId, type, label, tabId, presetData) {
+  const supplied=presetData?validatePreset(presetData):null;
+  const preset=supplied?{id:supplied.id,name:supplied.name,type:supplied.type,size:supplied.size,template:Object.fromEntries(['appearance','material','motion','options'].filter(k=>supplied[k]).map(k=>[k,supplied[k]]))}:componentRegistry.find(item=>item.id===type);
   if (!preset) throw new Error('Unsupported provisional brick.');
   const screen = raw.screens.find(item => item.id === screenId);
   if (!screen) throw new Error('Choose a screen first.');
@@ -530,13 +558,14 @@ function appendBrick(raw, screenId, type, label, tabId) {
     raw.settings.push(kind === 'dropdown'?{id:control.setting,type:'integer',initial:0,min:0,max:2,step:1}:kind === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
   } else if(['button','card'].includes(kind)&&!control.action) { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
   if(preset.template)Object.assign(control,structuredClone(preset.template));
+  if(kind==='dropdown'){const setting=raw.settings.find(s=>s.id===control.setting);setting.max=control.options.length-1;}
   (tab?tab.controls:screen.controls).push(control);
   if(kind==='tabs')screen.initialFocus??=control.initial;
   if(['button','card','toggle','slider','dropdown'].includes(kind))screen.initialFocus ??= id;
   screen.evidence = { status: 'proposed', method: 'source-review', note: 'User-authored controls; original screenshot pixels remain unchanged.' };
   return id;
 }
-;return {componentRegistry,registerUserPreset,saveUserPreset,appendBrick};})();
+;return {componentRegistry,configurePresetStore,registerUserPreset,userPresetDocument,saveUserPreset,appendBrick};})();
 modules["layout"]=(()=>{// Stable best-effort navigation progression, not a recorded temporal history.
 function arrangeFrames(raw) {
   const byId = new Map(raw.screens.map(screen => [screen.id, screen]));
@@ -610,7 +639,7 @@ function executeProjectCommand(current, command) {
     }
     screen.evidence = { status: 'proposed', method: 'source-review', note: 'Authored screen properties; native implementation unverified.' };
   } else if (command.type === 'component.add') {
-    result = appendBrick(working, payload.screen, payload.component, payload.label, payload.tab);
+    result = appendBrick(working, payload.screen, payload.component, payload.label, payload.tab, payload.preset);
     if (payload.box) allLayerControls(working.screens.find(item => item.id === payload.screen)).find(item => item.id === result).box = copy(payload.box);
   } else if (command.type === 'frames.arrange') {
     editor.positions = arrangeFrames(working);
@@ -654,4 +683,4 @@ function validateSkill(value){
 }
 ;return {validateSkill};})();
 globalThis.TextEncoder=class {encode(text){const bytes=[];for(const character of String(text)){let c=character.codePointAt(0);if(c>=0xd800&&c<=0xdfff)c=0xfffd;if(c<128)bytes.push(c);else if(c<2048)bytes.push(192|(c>>6),128|(c&63));else if(c<65536)bytes.push(224|(c>>12),128|((c>>6)&63),128|(c&63));else bytes.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));}return new Uint8Array(bytes);}};
-globalThis.turbouiDomain=(operation,text)=>{try{const input=JSON.parse(text);let value;if(operation==='validate'){modules.spec.parseSpec(JSON.stringify(input));value=input;}else if(operation==='skill'){value=modules.skill.validateSkill(input);}else if(operation==='command'){value=modules.commands.executeProjectCommand(input.current,input.command);}else throw new Error('Unsupported domain operation');return JSON.stringify({ok:true,value});}catch(error){return JSON.stringify({ok:false,error:String(error.message).slice(0,2000)});}};
+globalThis.turbouiDomain=(operation,text)=>{try{const input=JSON.parse(text);let value;if(operation==='validate'){modules.spec.parseSpec(JSON.stringify(input));value=input;}else if(operation==='preset'){value=modules.preset.validatePreset(input);}else if(operation==='skill'){value=modules.skill.validateSkill(input);}else if(operation==='command'){value=modules.commands.executeProjectCommand(input.current,input.command);}else throw new Error('Unsupported domain operation');return JSON.stringify({ok:true,value});}catch(error){return JSON.stringify({ok:false,error:String(error.message).slice(0,2000)});}};

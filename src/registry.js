@@ -1,3 +1,4 @@
+import { validatePreset } from './preset.js';
 import { paletteEvidence } from './package-data.js';
 import { glassPreset } from './material.js';
 // Provisional browser bricks. Claude's incoming catalogue can supply native mappings later.
@@ -22,18 +23,26 @@ export const componentRegistry = [
 const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
 for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,icons:family.id==='icon_tabs',size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
 
-export function registerUserPreset(value){
- if(!value||typeof value.name!=='string'||value.name.length>80||!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Unsupported preset');
- const id='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60);const template={};for(const key of ['appearance','material','motion'])if(value[key])template[key]=structuredClone(value[key]);
- const preset={id,name:value.name,category:'My presets',type:value.type,size:value.size??[360,64],template};
- const existing=componentRegistry.findIndex(item=>item.id===id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);
- return preset;
+let sharedPresetStore=null;
+export function configurePresetStore(save){sharedPresetStore=save;}
+export function registerUserPreset(input){
+ const value=validatePreset(input),template={};for(const key of ['appearance','material','motion','options'])if(value[key])template[key]=structuredClone(value[key]);
+ const preset={id:value.id,name:value.name,category:'My presets',type:value.type,size:value.size,template,document:value};
+ const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);return preset;
 }
+export function userPresetDocument(id){return componentRegistry.find(item=>item.id===id)?.document;}
 try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
-export function saveUserPreset(control,name){const value={name,type:control.type,size:[control.box?.width??360,control.box?.height??64]};for(const key of ['appearance','material','motion'])if(control[key])value[key]=structuredClone(control[key]);const stored=componentRegistry.filter(item=>item.category==='My presets').map(item=>({name:item.name,type:item.type,size:item.size,...item.template})).filter(item=>item.name!==name);if(stored.length>=100)throw new Error('Maximum 100 user presets');localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));return registerUserPreset(value);}
+export async function saveUserPreset(control,name){
+ let value=validatePreset({name,type:control.type,size:[control.box?.width??360,control.box?.height??64],...Object.fromEntries(['appearance','material','motion','options'].filter(k=>control[k]).map(k=>[k,structuredClone(control[k])]))});
+ if(sharedPresetStore)value=await sharedPresetStore(value);
+ const stored=componentRegistry.filter(item=>item.category==='My presets'&&item.id!==value.id).map(item=>item.document);if(stored.length>=100)throw new Error('Maximum 100 user presets');
+ try{localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));}catch(error){if(!sharedPresetStore)throw error;}
+ return {...registerUserPreset(value),savedTo:sharedPresetStore?'shared local library':'this browser library'};
+}
 
-export function appendBrick(raw, screenId, type, label, tabId) {
-  const preset=componentRegistry.find(item=>item.id===type);
+export function appendBrick(raw, screenId, type, label, tabId, presetData) {
+  const supplied=presetData?validatePreset(presetData):null;
+  const preset=supplied?{id:supplied.id,name:supplied.name,type:supplied.type,size:supplied.size,template:Object.fromEntries(['appearance','material','motion','options'].filter(k=>supplied[k]).map(k=>[k,supplied[k]]))}:componentRegistry.find(item=>item.id===type);
   if (!preset) throw new Error('Unsupported provisional brick.');
   const screen = raw.screens.find(item => item.id === screenId);
   if (!screen) throw new Error('Choose a screen first.');
@@ -65,6 +74,7 @@ export function appendBrick(raw, screenId, type, label, tabId) {
     raw.settings.push(kind === 'dropdown'?{id:control.setting,type:'integer',initial:0,min:0,max:2,step:1}:kind === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
   } else if(['button','card'].includes(kind)&&!control.action) { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
   if(preset.template)Object.assign(control,structuredClone(preset.template));
+  if(kind==='dropdown'){const setting=raw.settings.find(s=>s.id===control.setting);setting.max=control.options.length-1;}
   (tab?tab.controls:screen.controls).push(control);
   if(kind==='tabs')screen.initialFocus??=control.initial;
   if(['button','card','toggle','slider','dropdown'].includes(kind))screen.initialFocus ??= id;

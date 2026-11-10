@@ -1,0 +1,7 @@
+# Shared reusable presets
+
+Reusable leaf presets now use the same revision-directory storage as projects and skills. `presets/<stable-id>/rN/record.json` is local user data, excluded from packages and Git. `turboui_inspect` reads presets/history; `turboui_preset_save` creates or updates with an expected revision. `preset.save` is also a proposal operation. The shared validator accepts bounded names, geometry, safe local image paths, appearance/material/motion and dropdown options; it rejects arbitrary fields or behavior payloads.
+
+The app loads shared presets and exposes Refresh shared presets. Save preset writes to this local library when the service is available; an existing remote revision must be loaded first. A stale write refuses overwrite. Standalone HTML retains an explicitly browser-local fallback. New instances use fresh control/setting IDs and disabled unassigned actions. MCP clients can read a preset record then pass its data as `component.add.payload.preset` with the target project's expected revision; no process-global registration is required.
+
+Presets currently contain one leaf element, not nested compositions or navigation. Source image references remain local paths and are not uploaded. Rights/provenance metadata is retained; generic packages do not bundle private user presets. Focused real MCP checks passed human save, agent update, stale conflict and project insertion. Browser library acceptance remains pending.

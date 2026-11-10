@@ -1,3 +1,4 @@
+import { userPresetDocument } from './registry.js';
 import { parseSpec } from './spec.js';
 import { node } from './view.js';
 import { arrangeFrames } from './layout.js';
@@ -430,7 +431,7 @@ export function createEditor({ apply, attach, inspect }) {
     arrange() { return this.dispatch({ type: 'frames.arrange', expectedRevision: revision, origin: 'human', summary: 'Arrange macro screens by navigation progression', payload: {} }); },
     positions(points) { return this.dispatch({ type: 'frames.move', expectedRevision: revision, origin: 'human', summary: 'Move selected macro frames', payload: { positions: points } }); },
     position(id, point) { this.dispatch({ type: 'frame.move', expectedRevision: revision, origin: 'human', summary: 'Move screen frame on editor canvas', payload: { screen: id, x: point.x, y: point.y } }); },
-    addBrick(id, type, box, tab) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(tab?{tab}:{}), ...(box ? { box } : {}) } }).result; },
+    addBrick(id, type, box, tab) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(userPresetDocument(type)?{preset:userPresetDocument(type)}:{}), ...(tab?{tab}:{}), ...(box ? { box } : {}) } }).result; },
     close() { if (!confirmDraft()) return false; if (editing) $('edit-toggle').click(); return !editing; },
     undo() { historyStep(undoStack, redoStack); },
     redo() { historyStep(redoStack, undoStack); },

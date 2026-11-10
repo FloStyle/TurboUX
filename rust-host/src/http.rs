@@ -151,6 +151,14 @@ fn operation(host: &Host, name: &str, payload: Value, actor: &str) -> Result<Val
     let result = (|| {
         let id = payload["id"].as_str().unwrap_or("");
         match name {
+            "preset.save" => host.store.save_preset(
+                id,
+                payload["expectedRevision"]
+                    .as_u64()
+                    .ok_or("Expected revision required")?,
+                payload["data"].clone(),
+                actor,
+            ),
             "skill.save" => host.store.save_skill(
                 id,
                 payload["expectedRevision"]
@@ -193,6 +201,7 @@ async fn save(
 ) -> Response {
     let op = match kind.as_str() {
         "skills" => "skill.save",
+        "presets" => "preset.save",
         "projects" => "project.save",
         _ => return error("Invalid save kind".into()),
     };
@@ -302,8 +311,8 @@ async fn asset(State(host): State<Host>, request: Request) -> Response {
 #[derive(Clone)]
 struct Mcp(Host);
 fn definitions() -> Vec<Tool> {
-    let definitions=[("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. No native writes.",json!({"id":{"type":"string"},"command":{"type":"object"}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"}}))];
-    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboui_inspect"=>vec!["kind"],"turboui_skill_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(name=="turboui_inspect"),Some(name!="turboui_inspect"),Some(name=="turboui_inspect"),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
+    let definitions=[("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals","presets"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_preset_save","Save validated reusable leaf presets with expected revision.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. No native writes.",json!({"id":{"type":"string"},"command":{"type":"object"}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","preset.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"}}))];
+    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboui_inspect"=>vec!["kind"],"turboui_skill_save"|"turboui_preset_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(name=="turboui_inspect"),Some(name!="turboui_inspect"),Some(name=="turboui_inspect"),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
 }
 impl ServerHandler for Mcp {
     fn get_tool(&self, name: &str) -> Option<Tool> {
@@ -356,6 +365,7 @@ impl ServerHandler for Mcp {
         } else {
             let op = match request.name.as_ref() {
                 "turboui_skill_save" => "skill.save",
+                "turboui_preset_save" => "preset.save",
                 "turboui_project_command" => "project.command",
                 "turboui_propose" => "proposal.create",
                 "turboui_apply" => "proposal.apply",

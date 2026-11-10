@@ -32,7 +32,7 @@ export function executeProjectCommand(current, command) {
     }
     screen.evidence = { status: 'proposed', method: 'source-review', note: 'Authored screen properties; native implementation unverified.' };
   } else if (command.type === 'component.add') {
-    result = appendBrick(working, payload.screen, payload.component, payload.label, payload.tab);
+    result = appendBrick(working, payload.screen, payload.component, payload.label, payload.tab, payload.preset);
     if (payload.box) allLayerControls(working.screens.find(item => item.id === payload.screen)).find(item => item.id === result).box = copy(payload.box);
   } else if (command.type === 'frames.arrange') {
     editor.positions = arrangeFrames(working);

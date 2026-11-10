@@ -50,7 +50,7 @@ impl Store {
         })
     }
     fn path(&self, kind: &str, id: &str) -> Result<PathBuf, String> {
-        if !["projects", "skills", "proposals"].contains(&kind) || !valid_id(id) {
+        if !["projects", "skills", "proposals", "presets"].contains(&kind) || !valid_id(id) {
             return Err("Invalid entity path".into());
         }
         let mut path = self.root.clone();
@@ -151,7 +151,7 @@ impl Store {
         let mut items = vec![];
         for id in ids.iter().skip(offset).take(limit) {
             if let Some(record) = self.read(kind, id, None)? {
-                items.push(json!({"id":id,"revision":record["revision"],"updated":record["updated"],"title":record["data"]["title"].as_str().or(record["data"]["working"]["title"].as_str()).unwrap_or(id)}))
+                items.push(json!({"id":id,"revision":record["revision"],"updated":record["updated"],"title":record["data"]["title"].as_str().or(record["data"]["name"].as_str()).or(record["data"]["working"]["title"].as_str()).unwrap_or(id)}))
             }
         }
         Ok(
@@ -223,6 +223,14 @@ impl Store {
     pub fn apply(&self, operation: &str, payload: Value, actor: &str) -> Result<Value, String> {
         let id = payload["id"].as_str().ok_or("ID required")?;
         match operation {
+            "preset.save" => self.save_preset(
+                id,
+                payload["expectedRevision"]
+                    .as_u64()
+                    .ok_or("Expected revision required")?,
+                payload["data"].clone(),
+                actor,
+            ),
             "skill.save" => self.save_skill(
                 id,
                 payload["expectedRevision"]
@@ -236,7 +244,8 @@ impl Store {
         }
     }
     pub fn propose(&self, data: Value, actor: &str) -> Result<Value, String> {
-        if !["skill.save", "project.command"].contains(&data["operation"].as_str().unwrap_or(""))
+        if !["skill.save", "preset.save", "project.command"]
+            .contains(&data["operation"].as_str().unwrap_or(""))
             || data["summary"].as_str().is_none_or(|s| s.len() > 300)
         {
             return Err("Invalid proposal".into());
@@ -285,6 +294,19 @@ impl Store {
             "proposal.apply",
         )?;
         Ok(applied)
+    }
+    pub fn save_preset(
+        &self,
+        id: &str,
+        expected: u64,
+        data: Value,
+        actor: &str,
+    ) -> Result<Value, String> {
+        let value = domain("preset", &data)?;
+        if value["id"] != id {
+            return Err("Preset ID is immutable".into());
+        }
+        self.write("presets", id, expected, value, actor, "preset.save")
     }
     pub fn save_skill(
         &self,

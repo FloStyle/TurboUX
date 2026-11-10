@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-0EOxMN86iYhDXdFFlz21B2QyTidJWVNsXLfFm7O9L5s='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-8XDRJwPXRwJ+utceUNVlxzrU1ZjP9WSugwcdTo56RQ8='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -2928,7 +2928,29 @@ function createGuide(root) {
 }
 return {createGuide};
 })();
+modules["preset"] = (() => {
+const { parseSpec } = modules["spec"];
+function validatePreset(input){
+ if(!input||Object.keys(input).some(k=>!['id','name','type','size','appearance','material','motion','options','license','provenance'].includes(k)))throw new Error('Unsupported preset fields.');
+ const value=JSON.parse(JSON.stringify(input));
+ if(typeof value.name!=='string'||!value.name.trim()||value.name.length>80)throw new Error('Preset name requires 1–80 characters.');
+ value.id??='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+ if(!/^[a-z][a-z0-9._-]{0,79}$/.test(value.id)||value.id.includes('..'))throw new Error('Invalid stable preset ID.');
+ if(!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Reusable presets currently support leaf elements.');
+ value.size??=[360,64];if(!Array.isArray(value.size)||value.size.length!==2||value.size.some(n=>!Number.isFinite(n)||n<8||n>3840))throw new Error('Invalid preset size.');
+ for(const key of ['license','provenance']){value[key]??=key==='license'?'Private authored content; no redistribution license granted.':'Authored in TurboUI.';if(typeof value[key]!=='string'||value[key].length>2000)throw new Error('Invalid preset '+key);}
+ const control={id:'preset.control',type:value.type,label:value.name,box:{x:0,y:0,width:value.size[0],height:value.size[1]}},settings=[];
+ for(const key of ['appearance','material','motion','options'])if(value[key]!==undefined)control[key]=value[key];
+ if(['button','card'].includes(value.type))control.disabled=true;
+ if(['toggle','slider','dropdown'].includes(value.type)){control.setting='preset.setting';if(value.type==='dropdown')control.options??=['Option 1','Option 2'];settings.push(value.type==='toggle'?{id:control.setting,type:'boolean',initial:false}:{id:control.setting,type:'integer',initial:0,min:0,max:value.type==='dropdown'?control.options.length-1:100,step:1});}
+ const passive=['text','image','container','list','prompt','scene'].includes(value.type);
+ parseSpec(JSON.stringify({version:1,id:'preset.validation',title:'Preset validation',start:'main',settings,actions:[],screens:[{id:'main',kind:'screen',title:'Preset',description:'Validation',controls:[control],...(!passive?{initialFocus:control.id}:{}),evidence:{status:'proposed',method:'synthetic',note:'Preset validation only.'}}]}));
+ return value;
+}
+return {validatePreset};
+})();
 modules["registry"] = (() => {
+const { validatePreset } = modules["preset"];
 const { paletteEvidence } = modules["package-data"];
 const { glassPreset } = modules["material"];
 // Provisional browser bricks. Claude's incoming catalogue can supply native mappings later.
@@ -2953,18 +2975,26 @@ const componentRegistry = [
 const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
 for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,icons:family.id==='icon_tabs',size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
 
-function registerUserPreset(value){
- if(!value||typeof value.name!=='string'||value.name.length>80||!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Unsupported preset');
- const id='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60);const template={};for(const key of ['appearance','material','motion'])if(value[key])template[key]=structuredClone(value[key]);
- const preset={id,name:value.name,category:'My presets',type:value.type,size:value.size??[360,64],template};
- const existing=componentRegistry.findIndex(item=>item.id===id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);
- return preset;
+let sharedPresetStore=null;
+function configurePresetStore(save){sharedPresetStore=save;}
+function registerUserPreset(input){
+ const value=validatePreset(input),template={};for(const key of ['appearance','material','motion','options'])if(value[key])template[key]=structuredClone(value[key]);
+ const preset={id:value.id,name:value.name,category:'My presets',type:value.type,size:value.size,template,document:value};
+ const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);return preset;
 }
+function userPresetDocument(id){return componentRegistry.find(item=>item.id===id)?.document;}
 try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
-function saveUserPreset(control,name){const value={name,type:control.type,size:[control.box?.width??360,control.box?.height??64]};for(const key of ['appearance','material','motion'])if(control[key])value[key]=structuredClone(control[key]);const stored=componentRegistry.filter(item=>item.category==='My presets').map(item=>({name:item.name,type:item.type,size:item.size,...item.template})).filter(item=>item.name!==name);if(stored.length>=100)throw new Error('Maximum 100 user presets');localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));return registerUserPreset(value);}
+async function saveUserPreset(control,name){
+ let value=validatePreset({name,type:control.type,size:[control.box?.width??360,control.box?.height??64],...Object.fromEntries(['appearance','material','motion','options'].filter(k=>control[k]).map(k=>[k,structuredClone(control[k])]))});
+ if(sharedPresetStore)value=await sharedPresetStore(value);
+ const stored=componentRegistry.filter(item=>item.category==='My presets'&&item.id!==value.id).map(item=>item.document);if(stored.length>=100)throw new Error('Maximum 100 user presets');
+ try{localStorage.setItem('turboui.presets.v1',JSON.stringify([...stored,value]));}catch(error){if(!sharedPresetStore)throw error;}
+ return {...registerUserPreset(value),savedTo:sharedPresetStore?'shared local library':'this browser library'};
+}
 
-function appendBrick(raw, screenId, type, label, tabId) {
-  const preset=componentRegistry.find(item=>item.id===type);
+function appendBrick(raw, screenId, type, label, tabId, presetData) {
+  const supplied=presetData?validatePreset(presetData):null;
+  const preset=supplied?{id:supplied.id,name:supplied.name,type:supplied.type,size:supplied.size,template:Object.fromEntries(['appearance','material','motion','options'].filter(k=>supplied[k]).map(k=>[k,supplied[k]]))}:componentRegistry.find(item=>item.id===type);
   if (!preset) throw new Error('Unsupported provisional brick.');
   const screen = raw.screens.find(item => item.id === screenId);
   if (!screen) throw new Error('Choose a screen first.');
@@ -2996,13 +3026,14 @@ function appendBrick(raw, screenId, type, label, tabId) {
     raw.settings.push(kind === 'dropdown'?{id:control.setting,type:'integer',initial:0,min:0,max:2,step:1}:kind === 'toggle' ? { id: control.setting, type: 'boolean', initial: false } : { id: control.setting, type: 'integer', initial: 50, min: 0, max: 100, step: 5 });
   } else if(['button','card'].includes(kind)&&!control.action) { control.disabled = true; control.detail = 'Proposed control. Connect an action port to assign a destination.'; }
   if(preset.template)Object.assign(control,structuredClone(preset.template));
+  if(kind==='dropdown'){const setting=raw.settings.find(s=>s.id===control.setting);setting.max=control.options.length-1;}
   (tab?tab.controls:screen.controls).push(control);
   if(kind==='tabs')screen.initialFocus??=control.initial;
   if(['button','card','toggle','slider','dropdown'].includes(kind))screen.initialFocus ??= id;
   screen.evidence = { status: 'proposed', method: 'source-review', note: 'User-authored controls; original screenshot pixels remain unchanged.' };
   return id;
 }
-return {componentRegistry, registerUserPreset, saveUserPreset, appendBrick};
+return {componentRegistry, configurePresetStore, registerUserPreset, userPresetDocument, saveUserPreset, appendBrick};
 })();
 modules["layout"] = (() => {
 // Stable best-effort navigation progression, not a recorded temporal history.
@@ -3080,7 +3111,7 @@ function executeProjectCommand(current, command) {
     }
     screen.evidence = { status: 'proposed', method: 'source-review', note: 'Authored screen properties; native implementation unverified.' };
   } else if (command.type === 'component.add') {
-    result = appendBrick(working, payload.screen, payload.component, payload.label, payload.tab);
+    result = appendBrick(working, payload.screen, payload.component, payload.label, payload.tab, payload.preset);
     if (payload.box) allLayerControls(working.screens.find(item => item.id === payload.screen)).find(item => item.id === result).box = copy(payload.box);
   } else if (command.type === 'frames.arrange') {
     editor.positions = arrangeFrames(working);
@@ -3110,6 +3141,7 @@ function executeProjectCommand(current, command) {
 return {executeProjectCommand};
 })();
 modules["editor"] = (() => {
+const { userPresetDocument } = modules["registry"];
 const { parseSpec } = modules["spec"];
 const { node } = modules["view"];
 const { arrangeFrames } = modules["layout"];
@@ -3542,7 +3574,7 @@ function createEditor({ apply, attach, inspect }) {
     arrange() { return this.dispatch({ type: 'frames.arrange', expectedRevision: revision, origin: 'human', summary: 'Arrange macro screens by navigation progression', payload: {} }); },
     positions(points) { return this.dispatch({ type: 'frames.move', expectedRevision: revision, origin: 'human', summary: 'Move selected macro frames', payload: { positions: points } }); },
     position(id, point) { this.dispatch({ type: 'frame.move', expectedRevision: revision, origin: 'human', summary: 'Move screen frame on editor canvas', payload: { screen: id, x: point.x, y: point.y } }); },
-    addBrick(id, type, box, tab) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(tab?{tab}:{}), ...(box ? { box } : {}) } }).result; },
+    addBrick(id, type, box, tab) { return this.dispatch({ type: 'component.add', expectedRevision: revision, origin: 'human', summary: 'Add proposed ' + type, payload: { screen: id, component: type, ...(userPresetDocument(type)?{preset:userPresetDocument(type)}:{}), ...(tab?{tab}:{}), ...(box ? { box } : {}) } }).result; },
     close() { if (!confirmDraft()) return false; if (editing) $('edit-toggle').click(); return !editing; },
     undo() { historyStep(undoStack, redoStack); },
     redo() { historyStep(redoStack, undoStack); },
@@ -3755,7 +3787,7 @@ function createArtboard(editor, inspect, message) {
     const tabSet=screen.controls.find(c=>c.type==='tabs');if(tabSet){const wrap=node('label','layer-field'),target=node('select');wrap.append(node('span','','Insert into'));for(const tab of [{id:'',label:'Artboard'},...tabSet.tabs]){const option=node('option','',tab.label);option.value=tab.id;target.append(option);}if(!tabSet.tabs.some(t=>t.id===insertTab))insertTab=null;target.value=insertTab??'';target.onchange=()=>insertTab=target.value||null;wrap.append(target);panel.append(wrap);}
     const control=allLayerControls(screen).find(c=>c.id===selected);if(!control)return;
     const box=control.box??defaults(screen.controls.indexOf(control));
-    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in this browser library.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.disabled=control.type==='tabs';if(duplicate.disabled)duplicate.title='One tab set per screen; duplicate the screen to copy its pages.';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>allLayerControls(s).some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}const page=target.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.controls.some(c=>c.id===control.id));(page?.controls??target.controls).push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
+    const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=async()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{const saved=await saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in '+saved.savedTo+'.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.disabled=control.type==='tabs';if(duplicate.disabled)duplicate.title='One tab set per screen; duplicate the screen to copy its pages.';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>allLayerControls(s).some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}const page=target.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.controls.some(c=>c.id===control.id));(page?.controls??target.controls).push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
     if(!control.box){const place=node('button','','Place proposed layer');place.type='button';place.onclick=()=>change(control.id,c=>c.box={...defaults(0)});panel.append(place,node('small','','No observed rectangle. Place creates authored geometry; it does not locate pixels in the capture.'));return;}
     field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');if(screen.controls.includes(control))parentField(control,value=>change(control.id,c=>{if(value)c.parent=value;else delete c.parent;}));
     for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(layerState(screen,control).locked)throw new Error('Unlock this layer or its parent group first.');change(control.id,c=>c.box={...box,[key]:value});});
@@ -4364,6 +4396,7 @@ function createFlow({ editor, preview, editScreen }) {
 return {createFlow};
 })();
 modules["service-ui"] = (() => {
+const { configurePresetStore, registerUserPreset } = modules["registry"];
 const { executeProjectCommand } = modules["commands"];
 const { paintPresentation } = modules["presentation"];
 const { paintMaterial } = modules["material"];
@@ -4376,6 +4409,11 @@ async function connectService(editor,loadProject,getSelection=()=>null){
  async function api(path,data){const response=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'X-TurboUI-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error);return value;}
  const known=new Map();const save=node('button','','▣');save.setAttribute('aria-label','Save project to local service');save.type='button';save.title='Save current project to local service';const open=node('button','','Saved projects');open.type='button';const monitor=node('details','service-monitor');monitor.innerHTML='<summary>Local app · MCP</summary><div><output></output><button type="button" data-review>Review pending changes</button></div>';document.getElementById('quick-tools').append(save,monitor);monitor.querySelector('div').prepend(open);
  const output=monitor.querySelector('output');
+ const presetRevisions=new Map();
+ async function refreshPresets(){try{for(const item of await api('presets')){const record=await api('presets/'+item.id);registerUserPreset(record.data);presetRevisions.set(item.id,record.revision);}document.dispatchEvent(new Event('turboui-presets'));}catch(error){output.textContent='Preset library: '+error.message;}}
+ configurePresetStore(async value=>{if(!presetRevisions.has(value.id)){const existing=await api('presets/'+value.id);if(existing)throw new Error('A shared preset revision exists. Refresh library before updating it.');presetRevisions.set(value.id,0);}const record=await api('presets/save',{id:value.id,expectedRevision:presetRevisions.get(value.id),data:value});presetRevisions.set(value.id,record.revision);return record.data;});
+ const refreshLibrary=node('button','','Refresh shared presets');refreshLibrary.type='button';refreshLibrary.onclick=refreshPresets;document.getElementById('canvas-palette').prepend(refreshLibrary);refreshPresets();
+
  save.onclick=async()=>{try{const snapshot=editor.snapshot(),id=snapshot.working.id;if(!known.has(id)){const existing=await api('projects/'+id);if(existing)throw new Error('A saved revision exists. Open it first to establish a conflict-safe editing base; export this local draft before switching.');known.set(id,0);}const record=await api('projects/save',{id,expectedRevision:known.get(id),data:snapshot});known.set(id,record.revision);editor.markSaved(record.revision);output.textContent='Saved project revision '+record.revision;}catch(error){output.textContent=error.message;monitor.open=true;}};
  open.onclick=async()=>{try{const list=await api('projects');const id=prompt('Saved project ID:\n'+list.map(r=>r.id+' · r'+r.revision).join('\n'));if(!id)return;const record=await api('projects/'+id);if(!record)throw new Error('Project not found');if(await loadProject(record.data)){known.set(id,record.revision);editor.markSaved(record.revision);}}catch(e){output.textContent=e.message;monitor.open=true;}};
  monitor.querySelector('[data-review]').onclick=async()=>{try{const list=await api('proposals');const id=prompt('Proposal ID to inspect:\n'+list.map(r=>r.id).join('\n'));if(!id)return;const record=await api('proposals/'+id);if(!record)throw new Error('Proposal not found');if(confirm(JSON.stringify(record.data,null,2)+'\nApply through revision checks?'))await api('proposals/apply',{id});}catch(e){output.textContent=e.message;monitor.open=true;}};
