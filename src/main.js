@@ -97,6 +97,17 @@ let applyingEdits = false;
 const sessions = new Map();
 let currentSession;
 let sessionSerial = 0;
+const sessionPrefix='session-'+Date.now()+'-';
+const recoveryKey='turboui.tabs.v1:'+location.pathname;
+let pendingRecovery=null,recoveryTimer=null,recoveryError='';
+try{const text=localStorage.getItem(recoveryKey);if(text&&text.length<=4000000){const value=JSON.parse(text);if(value.version===1&&Array.isArray(value.tabs)&&value.tabs.length<=12)pendingRecovery=value;}}catch{}
+function persistRecovery(){
+  clearTimeout(recoveryTimer);
+  try{const tabs=new Map((pendingRecovery?.tabs??[]).map(item=>[item.id,item]));for(const [id,item] of sessions)tabs.set(id,{id,project:item.project,camera:item.camera,representation:item.representation,private:item.private,needsAssets:Boolean(item.files?.size)});const value={version:1,active:currentSession,tabs:[...tabs.values()]};const text=JSON.stringify(value);if(value.tabs.length>12)throw new Error('More than 12 open tabs; export projects for recovery.');if(text.length>4000000)throw new Error('Draft recovery exceeds 4 MB; export projects to keep a copy.');localStorage.setItem(recoveryKey,text);recoveryError='';}
+  catch(error){recoveryError='Local tab recovery unavailable: '+error.message;const output=$('authoring-status');if(output)output.textContent=recoveryError;}
+}
+function scheduleRecovery(){clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{rememberProject();persistRecovery();},600);}
+
 function showInspector(show) {
   workbench.dataset.inspection = String(show);
   $('inspect-toggle').setAttribute('aria-pressed', String(show));
@@ -143,9 +154,10 @@ function renderProjects() {
   picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'sample' : 'demo');
   shell.tabs.replaceChildren(...[...sessions].map(([id,item])=>{const button=node('button','project-tab',item.project.working.title+(item.project.sessionDirty?' •':''));button.type='button';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(id===currentSession));button.onclick=()=>{if(id===currentSession)return;picker.value=id;picker.dispatchEvent(new Event('change'));};button.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const all=[...shell.tabs.children],index=all.indexOf(button),next=event.key==='Home'?0:event.key==='End'?all.length-1:(index+(event.key==='ArrowRight'?1:-1)+all.length)%all.length;all[next].focus();all[next].click();};return button;}));
 }
-document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); });
+document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); scheduleRecovery(); });
+document.addEventListener('pointerup',scheduleRecovery);document.addEventListener('wheel',scheduleRecovery,{passive:true});
 window.addEventListener('beforeunload', event => {
-  rememberProject();
+  rememberProject();persistRecovery();
   if ([...sessions.values()].some(item => item.project.sessionDirty)) { event.preventDefault(); event.returnValue = ''; }
 });
 $('export-project').addEventListener('click', () => $('download-project').click());
@@ -158,7 +170,7 @@ $('project-selector').addEventListener('change', async event => {
     if (!editor.canReplace()) { renderProjects(); return; }
     editor.discardForm();
     sessions.delete(currentSession); currentSession = undefined;
-    await openExample(); renderProjects(); return;
+    await openExample(); renderProjects();persistRecovery(); return;
   }
   let entry = sessions.get(choice);
   if (!entry && ['sample', 'demo'].includes(choice)) {
@@ -572,7 +584,7 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   if (state && !editor.prepareSwitch()) { renderProjects(); return; }
   rememberProject();
   currentSession = restoredKey;
-  currentSession ??= 'session-' + (++sessionSerial);
+  currentSession ??= sessionPrefix + (++sessionSerial);
   if (restored) project.sessionDirty = restored.project.sessionDirty;
   const leavingPrivate = privateActive && !localFiles;
   if (!preserveAssets) selectedLocalFiles = localFiles;
@@ -667,6 +679,17 @@ importFile.addEventListener('change', () => {
     return file.text();
   }, undefined, true, Boolean(startupFlow));
 });
+function offerRecovery(){
+ if(!pendingRecovery?.tabs.length){pendingRecovery=null;return;}
+ const restore=node('button','','Recover '+pendingRecovery.tabs.length+' tabs');restore.type='button';restore.title='Restore local models and camera state. Browser-selected image files need reattachment.';const dismiss=node('button','','Discard recovery');dismiss.type='button';dismiss.title='Delete the previous local tab recovery copy';const wrap=node('div','tab-recovery');wrap.append(restore,dismiss);shell.tabs.after(wrap);
+ dismiss.onclick=()=>{if(!confirm('Delete the previous local tab recovery copy? Saved service revisions and exported files remain.'))return;pendingRecovery=null;wrap.remove();rememberProject();persistRecovery();};
+ restore.onclick=async()=>{const saved=pendingRecovery;let activeEntry=null,restoredCount=0,missingAssets=false;const failures=[];
+  rememberProject();for(const item of saved.tabs){try{const project=readProject(JSON.stringify({format:'turboui-project',version:1,...item.project}));project.sessionDirty=Boolean(item.project.sessionDirty);const camera=item.camera;const validCamera=camera&&camera.view&&[camera.view.x,camera.view.y,camera.view.scale].every(Number.isFinite)&&camera.view.scale>=.05&&camera.view.scale<=5&&Array.isArray(camera.selection)&&camera.selection.length<=500;const entry={project,private:Boolean(item.private&&startupFlow),camera:validCamera?camera:undefined,representation:['reference','wireframe','styled'].includes(item.representation)?item.representation:'styled'};sessions.set(sessionPrefix+(++sessionSerial),entry);restoredCount++;missingAssets||=Boolean(item.needsAssets);if(item.id===saved.active)activeEntry=entry;}catch(error){failures.push(error.message);}}
+  if(!restoredCount){$('authoring-status').textContent='Recovery retained; no valid tabs could be opened. '+failures.join(' ');return;}
+  try{localStorage.setItem(recoveryKey+':previous',JSON.stringify(saved));}catch(error){$('authoring-status').textContent='Tabs restored in memory, but original recovery retained: '+error.message;renderProjects();return;}pendingRecovery=null;wrap.remove();renderProjects();if(activeEntry)await load(()=>JSON.stringify({format:'turboui-project',version:1,...activeEntry.project}),undefined,false,activeEntry.private,activeEntry);rememberProject();persistRecovery();$('authoring-status').textContent='Recovered '+restoredCount+' tabs.'+(missingAssets?' Reattach browser-selected image folders.':'')+(failures.length?' Some invalid tabs were skipped: '+failures.join(' '):'');
+ };
+}
+offerRecovery();
 if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
 else openExample();
 
