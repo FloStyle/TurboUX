@@ -151,7 +151,7 @@ impl Store {
         let mut items = vec![];
         for id in ids.iter().skip(offset).take(limit) {
             if let Some(record) = self.read(kind, id, None)? {
-                items.push(json!({"id":id,"revision":record["revision"],"updated":record["updated"],"title":record["data"]["title"].as_str().or(record["data"]["name"].as_str()).or(record["data"]["working"]["title"].as_str()).unwrap_or(id)}))
+                items.push(json!({"id":id,"revision":record["revision"],"updated":record["updated"],"description":record["data"]["description"],"category":record["data"]["category"],"tags":record["data"]["tags"],"title":record["data"]["title"].as_str().or(record["data"]["name"].as_str()).or(record["data"]["working"]["title"].as_str()).unwrap_or(id)}))
             }
         }
         Ok(
@@ -268,10 +268,15 @@ impl Store {
             "proposal.create",
         )
     }
-    pub fn apply_proposal(&self, id: &str, actor: &str) -> Result<Value, String> {
+    pub fn apply_proposal(&self, id: &str, expected: u64, actor: &str) -> Result<Value, String> {
         let proposal = self
             .read("proposals", id, None)?
             .ok_or("Proposal not found")?;
+        if proposal["revision"].as_u64() != Some(expected) {
+            return Err(
+                "Proposal revision conflict. Review the latest proposal before applying.".into(),
+            );
+        }
         if proposal["data"]["status"] != "pending" {
             return Err("Proposal not pending".into());
         }
@@ -294,6 +299,53 @@ impl Store {
             "proposal.apply",
         )?;
         Ok(applied)
+    }
+    pub fn review_proposal(
+        &self,
+        id: &str,
+        expected: u64,
+        decision: &str,
+        payload: Value,
+        actor: &str,
+    ) -> Result<Value, String> {
+        let record = self
+            .read("proposals", id, None)?
+            .ok_or("Proposal not found")?;
+        if record["revision"].as_u64() != Some(expected) {
+            return Err("Proposal revision conflict. Refresh before reviewing.".into());
+        }
+        let mut data = record["data"].clone();
+        if !["pending", "awaiting_agent"].contains(&data["status"].as_str().unwrap_or("")) {
+            return Err("Proposal is already resolved".into());
+        }
+        match decision {
+            "reject" => data["status"] = json!("rejected"),
+            "revise" => {
+                if data["status"] != "pending"
+                    || data["operation"] != "project.command"
+                    || payload["id"] != data["payload"]["id"]
+                    || payload["command"]["type"] != "elements.append"
+                {
+                    return Err("Only pending element proposals can be refined".into());
+                }
+                let project = self
+                    .read(
+                        "projects",
+                        payload["id"].as_str().ok_or("Project ID required")?,
+                        None,
+                    )?
+                    .ok_or("Project not found")?;
+                let mut current = project["data"].clone();
+                current["revision"] = project["revision"].clone();
+                domain(
+                    "command",
+                    &json!({"current":current,"command":payload["command"]}),
+                )?;
+                data["payload"] = payload;
+            }
+            _ => return Err("Choose revise or reject".into()),
+        }
+        self.write("proposals", id, expected, data, actor, "proposal.review")
     }
     pub fn save_preset(
         &self,
@@ -366,7 +418,7 @@ impl Store {
                         .ok_or("Missing markdown")?
                         .as_bytes(),
                 )?;
-                write_file(&temp.join("metadata.json"),&serde_json::to_vec_pretty(&json!({"id":id,"title":data["title"],"description":data["description"],"license":data["license"],"provenance":data["provenance"]})).map_err(|e|e.to_string())?)?;
+                write_file(&temp.join("metadata.json"),&serde_json::to_vec_pretty(&json!({"id":id,"title":data["title"],"description":data["description"],"license":data["license"],"provenance":data["provenance"],"category":data["category"],"tags":data["tags"]})).map_err(|e|e.to_string())?)?;
                 for (name, text) in data["resources"].as_object().ok_or("Missing resources")? {
                     let file = temp.join(name);
                     if let Some(parent) = file.parent() {

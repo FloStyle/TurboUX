@@ -1,0 +1,30 @@
+import { executeProjectCommand } from './commands.js';
+import { paintPresentation } from './presentation.js';
+import { paintMaterial } from './material.js';
+import { referenceAsset } from './package-data.js';
+import { node } from './view.js';
+
+export function mountBuilder({api,editor,loadProject,getSelection,known,launch}){
+ const dialog=node('dialog','element-builder');
+ dialog.innerHTML='<header><strong>Element proposal builder</strong><button data-close>Close</button></header><p data-context></p><label>Describe the element or composition<textarea data-description rows="4" maxlength="2000"></textarea></label><div><button data-request>Send local request</button><button data-refresh>Refresh proposals</button></div><output data-status>External agent via MCP · no cloud provider connected</output><div data-proposals></div>';
+ document.body.append(dialog);const status=dialog.querySelector('[data-status]');
+ launch.onclick=()=>{const snapshot=editor.snapshot();dialog.querySelector('[data-context]').textContent=snapshot.working.title+' / '+(getSelection()??'Select a screen first');dialog.showModal();};
+ dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+ dialog.querySelector('[data-request]').onclick=async()=>{try{const snapshot=editor.snapshot(),id=snapshot.working.id,screen=getSelection();if(!known.has(id)||snapshot.sessionDirty)throw new Error('Save this project first so the editor and agent share a revision.');if(!screen)throw new Error('Select a screen first.');const record=await api('builder/request',{projectId:id,screen,expectedRevision:known.get(id),description:dialog.querySelector('[data-description]').value});status.textContent='Request '+record.id+' saved. A connected agent must return an elements.append proposal; no generation is running here.';}catch(error){status.textContent=error.message;}};
+ async function refresh(){
+  try{const list=await api('proposals'),container=dialog.querySelector('[data-proposals]');container.replaceChildren();let count=0;
+   for(const item of list){const record=await api('proposals/'+item.id),data=record.data;if(data.status!=='pending'||data.operation!=='project.command'||data.payload.id!==editor.snapshot().working.id||data.payload.command.type!=='elements.append')continue;count++;
+    const article=node('section','builder-proposal');article.append(node('h3','',data.summary));const feedback=node('output');article.append(feedback);container.append(article);
+    const reject=node('button','','Reject');reject.type='button';reject.onclick=async()=>{try{await api('proposals/review',{id:record.id,expectedRevision:record.revision,decision:'reject'});article.remove();status.textContent='Proposal rejected; project unchanged.';}catch(error){feedback.textContent=error.message;}};article.append(reject);
+    try{const current=await api('projects/'+data.payload.id),payload=structuredClone(data.payload),controls=payload.command.payload.controls;
+     if(!controls.every(c=>c.box))throw new Error('This proposal needs explicit geometry before preview. Ask the agent to provide authored boxes.');
+     let changed=false;const preview=node('div','builder-preview'),form=node('details','builder-refine');form.append(node('summary','','Refine labels and geometry'));article.append(preview,form);
+     function paint(){const next=executeProjectCommand({...current.data,revision:current.revision},payload.command),vp=next.working.viewport??{width:1920,height:1080};preview.replaceChildren();preview.style.aspectRatio=vp.width+'/'+vp.height;const screen=next.working.screens.find(s=>s.id===payload.command.payload.screen);if(screen.reference){const image=node('img','builder-reference');image.src=referenceAsset(screen.reference.image);image.alt='Immutable screen reference';preview.append(image);}for(const control of controls){const element=node('div','builder-layer',control.label),box=control.box;Object.assign(element.style,{left:box.x/vp.width*100+'%',top:box.y/vp.height*100+'%',width:box.width/vp.width*100+'%',height:box.height/vp.height*100+'%'});paintPresentation(element,control);paintMaterial(element,control);preview.append(element);}feedback.textContent=controls.length+' new editable layers · existing routes retained.';}
+     for(const control of controls){const row=node('fieldset');row.append(node('legend','',control.id));for(const key of ['label','x','y','width','height']){const wrap=node('label'),input=node('input');wrap.append(node('span','',key));input.type=key==='label'?'text':'number';input.value=key==='label'?control.label:control.box[key];input.onchange=()=>{if(key==='label')control.label=input.value;else control.box[key]=Number(input.value);changed=true;try{paint();}catch(error){feedback.textContent=error.message;}};wrap.append(input);row.append(wrap);}form.append(row);}paint();
+     const accept=node('button','','Accept reviewed proposal');accept.type='button';accept.onclick=async()=>{accept.disabled=true;try{if(editor.snapshot().sessionDirty)throw new Error('Save/export the local draft before accepting remote changes.');if(!editor.canReplace())return;editor.discardForm();paint();let revision=record.revision;if(changed){const revised=await api('proposals/review',{id:record.id,expectedRevision:revision,decision:'revise',payload});revision=revised.revision;}const applied=await api('proposals/apply',{id:record.id,expectedRevision:revision});if(await loadProject(applied.data)){known.set(applied.id,applied.revision);editor.markSaved(applied.revision);}status.textContent='Applied project revision '+applied.revision+'. Select an accepted layer to save it as a reusable preset.';dialog.close();}catch(error){feedback.textContent=error.message;}finally{accept.disabled=false;}};article.append(accept);
+    }catch(error){feedback.textContent='Preview unavailable: '+error.message;}
+   }status.textContent=count?count+' proposals available.':'No matching pending proposal. No generation is running in this app.';
+  }catch(error){status.textContent=error.message;}
+ }
+ dialog.querySelector('[data-refresh]').onclick=refresh;
+}

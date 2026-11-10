@@ -1,3 +1,4 @@
+import { executeProjectCommand } from '../src/commands.js';
 import http from 'node:http';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import { randomBytes,randomUUID,timingSafeEqual } from 'node:crypto';
 import { McpServer,createMcpHandler } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import * as z from 'zod/v4';
-import { Store } from './store.js';
+import { Store, Conflict } from './store.js';
 const appRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const equal=(a,b)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),dataRoot=process.env.TURBOUI_DATA_ROOT??path.join(appRoot,'.runtime'),token,seed=true}={}){
@@ -22,9 +23,9 @@ export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),data
   register('turboui_skill_save','Create/edit SKILL.md, metadata and text resources with expected revision. Preserves recovery history; never executes instructions.',z.object({id:z.string(),expectedRevision:z.number().int().nonnegative(),data:z.record(z.string(),z.unknown())}),a=>store.saveSkill(a.id,a.expectedRevision,a.data,'MCP client'));
   register('turboui_project_command','Apply a supported revision-checked UI command; does not write Unreal.',z.object({id:z.string(),command:z.record(z.string(),z.unknown())}),a=>store.commandProject(a.id,a.command,'MCP client'));
   register('turboui_propose','Store a pending skill.save or project.command proposal for review.',z.object({operation:z.enum(['skill.save','preset.save','project.command']),payload:z.record(z.string(),z.unknown()),summary:z.string().max(300)}),async a=>{if((await store.list('proposals')).length>=100)throw new Error('Proposal limit reached');return store.write('proposals','p-'+randomUUID(),0,{...a,status:'pending'},'MCP client','proposal.create');});
-  register('turboui_apply','Apply a pending proposal through the same conflict-checked persistence path.',z.object({id:z.string()}),a=>applyProposal(a.id,'MCP client'));
+  register('turboui_apply','Apply a pending proposal through the same conflict-checked persistence path.',z.object({id:z.string(),expectedRevision:z.number().int().positive()}),a=>applyProposal(a.id,'MCP client',a.expectedRevision));
   return server;});const mcpNode=toNodeHandler(mcp,{maxRequestBodySize:2*1024*1024});
- async function applyProposal(id,actor){const proposal=await store.read('proposals',id);if(!proposal||proposal.data.status!=='pending')throw new Error('Proposal not pending');const applied=await store.apply(proposal.data.operation,proposal.data.payload,actor);await store.write('proposals',id,proposal.revision,{...proposal.data,status:'applied',resultRevision:applied.revision},actor,'proposal.apply');return applied;}
+ async function applyProposal(id,actor,expectedRevision){const proposal=await store.read('proposals',id);if(proposal?.revision!==expectedRevision)throw new Conflict('Proposal revision conflict. Review the latest proposal.');if(!proposal||proposal.data.status!=='pending')throw new Error('Proposal not pending');const applied=await store.apply(proposal.data.operation,proposal.data.payload,actor);await store.write('proposals',id,proposal.revision,{...proposal.data,status:'applied',resultRevision:applied.revision},actor,'proposal.apply');return applied;}
  let origin;
  const json=(res,value,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
  async function body(req){let data='';for await(const chunk of req){data+=chunk;if(Buffer.byteLength(data)>2*1024*1024)throw new Error('Request exceeds 2 MiB');}return JSON.parse(data||'{}');}
@@ -46,7 +47,8 @@ export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),data
    if(url.pathname==='/api/skills/save')return json(res,await store.saveSkill(data.id,data.expectedRevision,data.data,'human'));
    if(url.pathname==='/api/projects/save')return json(res,await store.saveProject(data.id,data.expectedRevision,data.data,'human'));
    if(url.pathname==='/api/projects/command')return json(res,await store.commandProject(data.id,data.command,'human'));
-   if(url.pathname==='/api/proposals/apply')return json(res,await applyProposal(data.id,'human'));
+   if(url.pathname==='/api/proposals/review'){const record=await store.read('proposals',data.id);if(record?.revision!==data.expectedRevision)throw new Conflict('Proposal revision conflict. Refresh before reviewing.');if(!['pending','awaiting_agent'].includes(record.data.status))throw new Error('Proposal already resolved');const next=structuredClone(record.data);if(data.decision==='reject')next.status='rejected';else if(data.decision==='revise'){if(next.status!=='pending'||next.operation!=='project.command'||data.payload?.id!==next.payload.id||data.payload.command?.type!=='elements.append')throw new Error('Only pending element proposals can be refined');const project=await store.read('projects',data.payload.id);if(!project)throw new Error('Project not found');executeProjectCommand({...project.data,revision:project.revision},data.payload.command);next.payload=data.payload;}else throw new Error('Choose revise or reject');return json(res,await store.write('proposals',data.id,data.expectedRevision,next,'human','proposal.review'));}
+   if(url.pathname==='/api/proposals/apply')return json(res,await applyProposal(data.id,'human',data.expectedRevision));
    return json(res,{error:'Not found'},404);
   }
   if(req.method!=='GET')return json(res,{error:'Method not allowed'},405);

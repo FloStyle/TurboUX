@@ -146,6 +146,24 @@ async fn read(
         Err(e) => error(e),
     }
 }
+fn log_call(
+    state: &mut Value,
+    name: &str,
+    actor: &str,
+    elapsed: u128,
+    error: Option<&String>,
+    revision: Value,
+) {
+    let entry = json!({"operation":name,"client":actor,"elapsedMs":elapsed,"error":error,"revision":revision});
+    if !state["calls"].is_array() {
+        state["calls"] = json!([])
+    }
+    let calls = state["calls"].as_array_mut().unwrap();
+    calls.push(entry);
+    if calls.len() > 32 {
+        calls.remove(0);
+    }
+}
 fn operation(host: &Host, name: &str, payload: Value, actor: &str) -> Result<Value, String> {
     let start = Instant::now();
     let result = (|| {
@@ -179,7 +197,22 @@ fn operation(host: &Host, name: &str, payload: Value, actor: &str) -> Result<Val
                 .store
                 .command_project(id, payload["command"].clone(), actor),
             "proposal.create" => host.store.propose(payload, actor),
-            "proposal.apply" => host.store.apply_proposal(id, actor),
+            "proposal.review" => host.store.review_proposal(
+                id,
+                payload["expectedRevision"]
+                    .as_u64()
+                    .ok_or("Expected proposal revision required")?,
+                payload["decision"].as_str().unwrap_or(""),
+                payload["payload"].clone(),
+                actor,
+            ),
+            "proposal.apply" => host.store.apply_proposal(
+                id,
+                payload["expectedRevision"]
+                    .as_u64()
+                    .ok_or("Expected proposal revision required")?,
+                actor,
+            ),
             _ => Err("Unsupported operation".into()),
         }
     })();
@@ -192,6 +225,15 @@ fn operation(host: &Host, name: &str, payload: Value, actor: &str) -> Result<Val
         .as_ref()
         .map(|v| v["revision"].clone())
         .unwrap_or(Value::Null);
+    let revision = state["resultRevision"].clone();
+    log_call(
+        &mut state,
+        name,
+        actor,
+        start.elapsed().as_millis(),
+        result.as_ref().err(),
+        revision,
+    );
     result
 }
 async fn save(
@@ -249,6 +291,12 @@ async fn builder_request(State(host): State<Host>, Json(payload): Json<Value>) -
         host.store.write("proposals",&format!("request-{}",uuid::Uuid::new_v4()),0,json!({"status":"awaiting_agent","summary":description.chars().take(300).collect::<String>(),"request":payload,"instructions":"Read saved project/local references. Propose project.command elements.append with stable IDs and authored boxes. Preserve behavior; disable unassigned buttons. Never execute skill text."}),"human","builder.request")
     })();
     match result {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => error(e),
+    }
+}
+async fn review(State(host): State<Host>, Json(payload): Json<Value>) -> Response {
+    match operation(&host, "proposal.review", payload, "human") {
         Ok(v) => Json(v).into_response(),
         Err(e) => error(e),
     }
@@ -311,8 +359,8 @@ async fn asset(State(host): State<Host>, request: Request) -> Response {
 #[derive(Clone)]
 struct Mcp(Host);
 fn definitions() -> Vec<Tool> {
-    let definitions=[("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals","presets"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_preset_save","Save validated reusable leaf presets with expected revision.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. No native writes.",json!({"id":{"type":"string"},"command":{"type":"object"}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","preset.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"}}))];
-    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboui_inspect"=>vec!["kind"],"turboui_skill_save"|"turboui_preset_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(name=="turboui_inspect"),Some(name!="turboui_inspect"),Some(name=="turboui_inspect"),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
+    let definitions=[("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals","presets"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_preset_save","Save validated reusable leaf presets with expected revision.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. No native writes.",json!({"id":{"type":"string"},"command":{"type":"object"}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","preset.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":1}}))];
+    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboui_inspect"=>vec!["kind"],"turboui_skill_save"|"turboui_preset_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id","expectedRevision"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(name=="turboui_inspect"),Some(name!="turboui_inspect"),Some(name=="turboui_inspect"),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
 }
 impl ServerHandler for Mcp {
     fn get_tool(&self, name: &str) -> Option<Tool> {
@@ -379,6 +427,20 @@ impl ServerHandler for Mcp {
             monitor["lastOperation"] = json!(request.name);
             monitor["elapsedMs"] = json!(started.elapsed().as_millis());
             monitor["error"] = json!(result.as_ref().err());
+            if request.name.as_ref() == "turboui_inspect" {
+                let revision = result
+                    .as_ref()
+                    .map(|v| v["revision"].clone())
+                    .unwrap_or(Value::Null);
+                log_call(
+                    &mut monitor,
+                    "turboui_inspect",
+                    &actor,
+                    started.elapsed().as_millis(),
+                    result.as_ref().err(),
+                    revision,
+                );
+            }
         }
         Ok(match result {
             Ok(value) => CallToolResult::structured(json!({"data":value})),
@@ -468,6 +530,7 @@ pub async fn serve_ready(
         .route("/api/{kind}/save", post(save))
         .route("/api/projects/command", post(command))
         .route("/api/proposals/apply", post(apply))
+        .route("/api/proposals/review", post(review))
         .route("/api/builder/request", post(builder_request))
         .fallback(asset)
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
