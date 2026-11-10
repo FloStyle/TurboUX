@@ -1,3 +1,4 @@
+import { layerState } from './hierarchy.js';
 import { passiveTypes, paintPresentation } from './presentation.js';
 import { bindMotion } from './motion.js';
 import { paintMaterial } from './material.js';
@@ -193,7 +194,7 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   } else {
     const body = node('div', 'game-body');
     const controls = node('div', 'controls');
-    for (const control of screen.controls.filter(item => !item.box && (!screen.reference || screen.kind === 'modal'))) {
+    for (const control of screen.controls.filter(item => !layerState(screen,item).hidden && !item.box && (!screen.reference || screen.kind === 'modal'))) {
       controls.append(control.type === 'tabs' ? tabs(control, frame, spec, format) : brick(control, spec, format));
     }
     body.append(controls);
@@ -210,7 +211,7 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   footer.append(node('p', 'feedback'), node('div', 'game-prompts'));
   safe.append(footer);
   surface.append(safe);
-  const positioned = screen.controls.filter(control => control.box && !control.box.hidden);
+  const positioned = screen.controls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
   if (positioned.length && !scenario) {
     surface.classList.add('has-positioned');
     for (const control of positioned) {

@@ -1213,3 +1213,5 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 .layer-marquee{position:absolute;pointer-events:none;outline:1px solid #d0d0d0;background:#bdbdbd18}
 
 .tab-recovery{position:fixed;right:16px;top:86px;z-index:60;display:flex;gap:8px;padding:8px;background:#2b2b2b;box-shadow:0 4px 20px #0006;border-radius:6px}.tab-recovery button{font-size:12px;padding:6px 10px}
+
+.layer-branch{margin:0 0 0 8px;border:0}.layer-branch>summary{padding:3px 0;display:flex;align-items:center}.layer-branch>summary button{flex:1;text-align:left;border:0;background:transparent;font-size:12px}.layer-branch>div{margin-left:10px;border-left:1px solid #ffffff0b;padding-left:5px}

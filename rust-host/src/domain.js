@@ -1,5 +1,58 @@
 'use strict'; const modules=Object.create(null); globalThis.structuredClone=value=>JSON.parse(JSON.stringify(value));
-modules["spec"]=(()=>{const MAX_SPEC_BYTES = 256 * 1024;
+modules["hierarchy"]=(()=>{// Parent links describe real persistent groups. Geometry stays in artboard units.
+function validateHierarchy(screen) {
+ const groups=screen.groups??[];
+ if(!Array.isArray(groups)||groups.length>40)throw new Error('A screen supports up to 40 layer groups.');
+ const ids=new Map(),controls=new Set(screen.controls.map(c=>c.id));
+ for(const group of groups){
+  if(!group||Object.keys(group).some(k=>!['id','label','parent','hidden','locked'].includes(k))||typeof group.id!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(group.id)||ids.has(group.id)||controls.has(group.id))throw new Error('Invalid or duplicate group ID.');
+  if(typeof group.label!=='string'||!group.label.trim()||group.label.length>100)throw new Error('Group names require 1–100 characters.');
+  for(const key of ['hidden','locked'])if(group[key]!==undefined&&typeof group[key]!=='boolean')throw new Error('Group '+key+' must be boolean.');
+  ids.set(group.id,group);
+ }
+ for(const item of [...groups,...screen.controls]){
+  let parent=item.parent;const visited=new Set([item.id]);
+  while(parent!==undefined){if(!ids.has(parent)||visited.has(parent))throw new Error('Layer parent must be a group in this screen, without cycles.');visited.add(parent);parent=ids.get(parent).parent;}
+ }
+}
+
+function layerState(screen,control) {
+ let hidden=Boolean(control.box?.hidden),locked=Boolean(control.box?.locked),parent=control.parent;
+ const visited=new Set();
+ while(parent&&!visited.has(parent)){visited.add(parent);const group=screen.groups?.find(g=>g.id===parent);if(!group)break;hidden||=Boolean(group.hidden);locked||=Boolean(group.locked);parent=group.parent;}
+ return {hidden,locked};
+}
+
+function groupMembers(screen,id) {
+ const groups=new Set([id]);let changed=true;
+ while(changed){changed=false;for(const group of screen.groups??[])if(groups.has(group.parent)&&!groups.has(group.id)){groups.add(group.id);changed=true;}}
+ return {groups:[...groups],controls:screen.controls.filter(c=>groups.has(c.parent)).map(c=>c.id)};
+}
+
+function editGroup(raw,payload) {
+ const screen=raw.screens.find(s=>s.id===payload.screen);if(!screen)throw new Error('Unknown group screen.');screen.groups??=[];
+ if(payload.operation==='create'){
+  if(!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.some(id=>!screen.controls.some(c=>c.id===id)))throw new Error('Choose existing layers to group.');
+  screen.groups.push({id:payload.id,label:payload.label,...(payload.parent?{parent:payload.parent}:{})});
+  for(const id of payload.controls)screen.controls.find(c=>c.id===id).parent=payload.id;
+ }else{
+  const group=screen.groups.find(g=>g.id===payload.id);if(!group)throw new Error('Unknown layer group.');
+  if(payload.operation==='patch'){for(const[key,value]of Object.entries(payload.fields??{})){if(!['label','parent','hidden','locked'].includes(key))throw new Error('Unsupported group field.');if(key==='parent'&&!value)delete group.parent;else group[key]=value;}}
+  else if(payload.operation==='duplicate'){
+   const members=groupMembers(screen,group.id),mapping=new Map(),used=JSON.stringify(raw);
+   for(const id of [...members.groups,...members.controls]){let n=1;while(used.includes('"'+id+'.copy-'+n+'"')||[...mapping.values()].includes(id+'.copy-'+n))n++;mapping.set(id,id+'.copy-'+n);}
+   for(const source of [...screen.groups].filter(g=>members.groups.includes(g.id))){const copy=JSON.parse(JSON.stringify(source));copy.id=mapping.get(source.id);if(mapping.has(copy.parent))copy.parent=mapping.get(copy.parent);copy.label+=' copy';screen.groups.push(copy);}
+   for(const source of [...screen.controls].filter(c=>members.controls.includes(c.id))){if(source.type==='tabs')throw new Error('Duplicate tab groups through the tab editor.');const copy=JSON.parse(JSON.stringify(source));copy.id=mapping.get(source.id);copy.parent=mapping.get(source.parent);copy.label+=' copy';screen.controls.push(copy);}
+  }
+  else if(payload.operation==='ungroup'){for(const item of [...screen.groups,...screen.controls])if(item.parent===group.id){if(group.parent)item.parent=group.parent;else delete item.parent;}screen.groups=screen.groups.filter(g=>g.id!==group.id);}
+  else throw new Error('Unsupported group operation.');
+ }
+ validateHierarchy(screen);
+ screen.evidence={status:'proposed',method:'source-review',note:'Authored persistent layer hierarchy; imported capture unchanged.'};
+}
+;return {validateHierarchy,layerState,groupMembers,editGroup};})();
+modules["spec"]=(()=>{const { validateHierarchy }=modules["hierarchy"];
+const MAX_SPEC_BYTES = 256 * 1024;
 
 const idPattern = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 const assetPattern = /^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp|svg)$/i;
@@ -163,13 +216,14 @@ function controls(entries, path, context, nested = false) {
   const { actions, settings, allControls, screenControls } = context;
   list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
     const at = path + '[' + index + ']';
-    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset'];
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset', 'parent'];
     const kind = entry?.type;
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
     if (kind === 'button' || kind === 'card') fields.push('action');
     if (kind === 'toggle' || kind === 'slider') fields.push('setting');
     record(entry, at, fields);
+    if(nested&&entry.parent!==undefined)throw new Error('Tab children inherit their tab container; external group parent is unsupported.');
     if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
     if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','align','image','items']);for(const key of ['fill','ink','border'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
     if(entry.motion!==undefined){
@@ -267,7 +321,7 @@ function readSpec(raw) {
   list(raw.screens, 'spec.screens', 1, 60).forEach((entry, index) => {
     const at = 'screens[' + index + ']';
     record(entry, at, ['id', 'kind', 'title', 'description', 'evidence', 'initialFocus', 'back', 'pause', 'controls', 'reference',
-      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings']);
+      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups']);
     unique(screens, entry, at);
     choice(entry.kind, at + '.kind', ['screen', 'menu', 'modal']);
     label(entry.title, at + '.title');
@@ -315,6 +369,8 @@ function readSpec(raw) {
     const at = 'screen ' + screen.id;
     const screenControls = new Set();
     controls(screen.controls, at + '.controls', { actions, settings, allControls, screenControls });
+    validateHierarchy(screen);
+    for(const group of screen.groups??[])unique(allControls,group,at+'.groups');
     if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','tabs'].includes(control.type))) {
       member(screenControls, screen.initialFocus, at + '.initialFocus');
     }
@@ -497,7 +553,8 @@ function arrangeFrames(raw) {
   return positions;
 }
 ;return {arrangeFrames};})();
-modules["commands"]=(()=>{const { parseSpec }=modules["spec"];
+modules["commands"]=(()=>{const { editGroup }=modules["hierarchy"];
+const { parseSpec }=modules["spec"];
 const { appendBrick }=modules["registry"];
 const { arrangeFrames }=modules["layout"];
 
@@ -511,7 +568,8 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if (command.type === 'elements.append') {
+  if(command.type==='group.edit'){editGroup(working,payload);
+  } else if (command.type === 'elements.append') {
     const screen=working.screens.find(item=>item.id===payload.screen);
     if(!screen||!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>20)throw new Error('Choose a screen and propose 1–20 controls.');
     for(const control of payload.controls){if(control.type==='tabs')throw new Error('Builder currently accepts leaf components only.');screen.controls.push(copy(control));if(['button','card','toggle','slider'].includes(control.type))screen.initialFocus??=control.id;}

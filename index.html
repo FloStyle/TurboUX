@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-9z9rEMoAvhTNtt/P4ikUAB5cF3wic+FutSS9TPMXVTM='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-rkptuXsrNjuB789T8GrvZ7N1/EZeOgECzsM82GEW2rg='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUI Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1220,7 +1220,9 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 
 .layer-marquee{position:absolute;pointer-events:none;outline:1px solid #d0d0d0;background:#bdbdbd18}
 
-.tab-recovery{position:fixed;right:16px;top:86px;z-index:60;display:flex;gap:8px;padding:8px;background:#2b2b2b;box-shadow:0 4px 20px #0006;border-radius:6px}.tab-recovery button{font-size:12px;padding:6px 10px}</style>
+.tab-recovery{position:fixed;right:16px;top:86px;z-index:60;display:flex;gap:8px;padding:8px;background:#2b2b2b;box-shadow:0 4px 20px #0006;border-radius:6px}.tab-recovery button{font-size:12px;padding:6px 10px}
+
+.layer-branch{margin:0 0 0 8px;border:0}.layer-branch>summary{padding:3px 0;display:flex;align-items:center}.layer-branch>summary button{flex:1;text-align:left;border:0;background:transparent;font-size:12px}.layer-branch>div{margin-left:10px;border-left:1px solid #ffffff0b;padding-left:5px}</style>
 </head>
 <body>
   <header class="workbar">
@@ -1436,7 +1438,62 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 'use strict';
 const modules = Object.create(null);
 try {
+modules["hierarchy"] = (() => {
+// Parent links describe real persistent groups. Geometry stays in artboard units.
+function validateHierarchy(screen) {
+ const groups=screen.groups??[];
+ if(!Array.isArray(groups)||groups.length>40)throw new Error('A screen supports up to 40 layer groups.');
+ const ids=new Map(),controls=new Set(screen.controls.map(c=>c.id));
+ for(const group of groups){
+  if(!group||Object.keys(group).some(k=>!['id','label','parent','hidden','locked'].includes(k))||typeof group.id!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(group.id)||ids.has(group.id)||controls.has(group.id))throw new Error('Invalid or duplicate group ID.');
+  if(typeof group.label!=='string'||!group.label.trim()||group.label.length>100)throw new Error('Group names require 1–100 characters.');
+  for(const key of ['hidden','locked'])if(group[key]!==undefined&&typeof group[key]!=='boolean')throw new Error('Group '+key+' must be boolean.');
+  ids.set(group.id,group);
+ }
+ for(const item of [...groups,...screen.controls]){
+  let parent=item.parent;const visited=new Set([item.id]);
+  while(parent!==undefined){if(!ids.has(parent)||visited.has(parent))throw new Error('Layer parent must be a group in this screen, without cycles.');visited.add(parent);parent=ids.get(parent).parent;}
+ }
+}
+
+function layerState(screen,control) {
+ let hidden=Boolean(control.box?.hidden),locked=Boolean(control.box?.locked),parent=control.parent;
+ const visited=new Set();
+ while(parent&&!visited.has(parent)){visited.add(parent);const group=screen.groups?.find(g=>g.id===parent);if(!group)break;hidden||=Boolean(group.hidden);locked||=Boolean(group.locked);parent=group.parent;}
+ return {hidden,locked};
+}
+
+function groupMembers(screen,id) {
+ const groups=new Set([id]);let changed=true;
+ while(changed){changed=false;for(const group of screen.groups??[])if(groups.has(group.parent)&&!groups.has(group.id)){groups.add(group.id);changed=true;}}
+ return {groups:[...groups],controls:screen.controls.filter(c=>groups.has(c.parent)).map(c=>c.id)};
+}
+
+function editGroup(raw,payload) {
+ const screen=raw.screens.find(s=>s.id===payload.screen);if(!screen)throw new Error('Unknown group screen.');screen.groups??=[];
+ if(payload.operation==='create'){
+  if(!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.some(id=>!screen.controls.some(c=>c.id===id)))throw new Error('Choose existing layers to group.');
+  screen.groups.push({id:payload.id,label:payload.label,...(payload.parent?{parent:payload.parent}:{})});
+  for(const id of payload.controls)screen.controls.find(c=>c.id===id).parent=payload.id;
+ }else{
+  const group=screen.groups.find(g=>g.id===payload.id);if(!group)throw new Error('Unknown layer group.');
+  if(payload.operation==='patch'){for(const[key,value]of Object.entries(payload.fields??{})){if(!['label','parent','hidden','locked'].includes(key))throw new Error('Unsupported group field.');if(key==='parent'&&!value)delete group.parent;else group[key]=value;}}
+  else if(payload.operation==='duplicate'){
+   const members=groupMembers(screen,group.id),mapping=new Map(),used=JSON.stringify(raw);
+   for(const id of [...members.groups,...members.controls]){let n=1;while(used.includes('"'+id+'.copy-'+n+'"')||[...mapping.values()].includes(id+'.copy-'+n))n++;mapping.set(id,id+'.copy-'+n);}
+   for(const source of [...screen.groups].filter(g=>members.groups.includes(g.id))){const copy=JSON.parse(JSON.stringify(source));copy.id=mapping.get(source.id);if(mapping.has(copy.parent))copy.parent=mapping.get(copy.parent);copy.label+=' copy';screen.groups.push(copy);}
+   for(const source of [...screen.controls].filter(c=>members.controls.includes(c.id))){if(source.type==='tabs')throw new Error('Duplicate tab groups through the tab editor.');const copy=JSON.parse(JSON.stringify(source));copy.id=mapping.get(source.id);copy.parent=mapping.get(source.parent);copy.label+=' copy';screen.controls.push(copy);}
+  }
+  else if(payload.operation==='ungroup'){for(const item of [...screen.groups,...screen.controls])if(item.parent===group.id){if(group.parent)item.parent=group.parent;else delete item.parent;}screen.groups=screen.groups.filter(g=>g.id!==group.id);}
+  else throw new Error('Unsupported group operation.');
+ }
+ validateHierarchy(screen);
+ screen.evidence={status:'proposed',method:'source-review',note:'Authored persistent layer hierarchy; imported capture unchanged.'};
+}
+return {validateHierarchy, layerState, groupMembers, editGroup};
+})();
 modules["spec"] = (() => {
+const { validateHierarchy } = modules["hierarchy"];
 const MAX_SPEC_BYTES = 256 * 1024;
 
 const idPattern = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
@@ -1601,13 +1658,14 @@ function controls(entries, path, context, nested = false) {
   const { actions, settings, allControls, screenControls } = context;
   list(entries, path, nested ? 1 : 0, 40).forEach((entry, index) => {
     const at = path + '[' + index + ']';
-    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset'];
+    const fields = ['id', 'type', 'label', 'detail', 'box', 'material', 'motion', 'appearance', 'preset', 'parent'];
     const kind = entry?.type;
     if (kind === 'tabs') fields.push('initial', 'tabs');
     else fields.push('disabled', 'enabledWhen', 'art', 'tone', 'badge');
     if (kind === 'button' || kind === 'card') fields.push('action');
     if (kind === 'toggle' || kind === 'slider') fields.push('setting');
     record(entry, at, fields);
+    if(nested&&entry.parent!==undefined)throw new Error('Tab children inherit their tab container; external group parent is unsupported.');
     if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
     if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','align','image','items']);for(const key of ['fill','ink','border'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
     if(entry.motion!==undefined){
@@ -1705,7 +1763,7 @@ function readSpec(raw) {
   list(raw.screens, 'spec.screens', 1, 60).forEach((entry, index) => {
     const at = 'screens[' + index + ']';
     record(entry, at, ['id', 'kind', 'title', 'description', 'evidence', 'initialFocus', 'back', 'pause', 'controls', 'reference',
-      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings']);
+      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups']);
     unique(screens, entry, at);
     choice(entry.kind, at + '.kind', ['screen', 'menu', 'modal']);
     label(entry.title, at + '.title');
@@ -1753,6 +1811,8 @@ function readSpec(raw) {
     const at = 'screen ' + screen.id;
     const screenControls = new Set();
     controls(screen.controls, at + '.controls', { actions, settings, allControls, screenControls });
+    validateHierarchy(screen);
+    for(const group of screen.groups??[])unique(allControls,group,at+'.groups');
     if (screen.initialFocus !== undefined || screen.controls.some(control=>['button','card','toggle','slider','tabs'].includes(control.type))) {
       member(screenControls, screen.initialFocus, at + '.initialFocus');
     }
@@ -1784,6 +1844,7 @@ function parseSpec(text) {
 return {MAX_SPEC_BYTES, parseSpec};
 })();
 modules["model"] = (() => {
+const { layerState } = modules["hierarchy"];
 function active(state) {
   return state.stack.at(-1);
 }
@@ -1807,7 +1868,7 @@ function tabSet(screen) {
 function visibleControls(screen, frame) {
   if (frame.scenario) return [];
   return screen.controls.flatMap(control => {
-    if (control.box?.hidden) return [];
+    if (layerState(screen,control).hidden) return [];
     if (control.type !== 'tabs') return [control];
     const selected = control.tabs.find(tab => tab.id === frame.tab);
     return [...control.tabs.map(tab => ({ ...tab, type: 'tab' })), ...selected.controls];
@@ -2264,6 +2325,7 @@ function paintPresentation(host,control){
 return {passiveTypes, paintPresentation};
 })();
 modules["view"] = (() => {
+const { layerState } = modules["hierarchy"];
 const { passiveTypes, paintPresentation } = modules["presentation"];
 const { bindMotion } = modules["motion"];
 const { paintMaterial } = modules["material"];
@@ -2459,7 +2521,7 @@ function buildSurface(screen, frame, spec, format, onReference) {
   } else {
     const body = node('div', 'game-body');
     const controls = node('div', 'controls');
-    for (const control of screen.controls.filter(item => !item.box && (!screen.reference || screen.kind === 'modal'))) {
+    for (const control of screen.controls.filter(item => !layerState(screen,item).hidden && !item.box && (!screen.reference || screen.kind === 'modal'))) {
       controls.append(control.type === 'tabs' ? tabs(control, frame, spec, format) : brick(control, spec, format));
     }
     body.append(controls);
@@ -2476,7 +2538,7 @@ function buildSurface(screen, frame, spec, format, onReference) {
   footer.append(node('p', 'feedback'), node('div', 'game-prompts'));
   safe.append(footer);
   surface.append(safe);
-  const positioned = screen.controls.filter(control => control.box && !control.box.hidden);
+  const positioned = screen.controls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
   if (positioned.length && !scenario) {
     surface.classList.add('has-positioned');
     for (const control of positioned) {
@@ -2949,6 +3011,7 @@ function arrangeFrames(raw) {
 return {arrangeFrames};
 })();
 modules["commands"] = (() => {
+const { editGroup } = modules["hierarchy"];
 const { parseSpec } = modules["spec"];
 const { appendBrick } = modules["registry"];
 const { arrangeFrames } = modules["layout"];
@@ -2963,7 +3026,8 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if (command.type === 'elements.append') {
+  if(command.type==='group.edit'){editGroup(working,payload);
+  } else if (command.type === 'elements.append') {
     const screen=working.screens.find(item=>item.id===payload.screen);
     if(!screen||!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>20)throw new Error('Choose a screen and propose 1–20 controls.');
     for(const control of payload.controls){if(control.type==='tabs')throw new Error('Builder currently accepts leaf components only.');screen.controls.push(copy(control));if(['button','card','toggle','slider'].includes(control.type))screen.initialFocus??=control.id;}
@@ -3351,7 +3415,7 @@ function createEditor({ apply, attach, inspect }) {
       const source = clone(candidate.screens.find(item => item.id === selected));
       const id = unique('screen-', candidate.screens.map(item => item.id));
       const ids = new Map();
-      const used = candidate.screens.flatMap(controlIds);
+      const used = candidate.screens.flatMap(s=>[...controlIds(s),...(s.groups??[]).map(g=>g.id)]);
       function remap(items) {
         for (const item of items) {
           const next = unique('edit.control-', used); used.push(next); ids.set(item.id, next); item.id = next;
@@ -3359,7 +3423,8 @@ function createEditor({ apply, attach, inspect }) {
           else if (item.controls) remap(item.controls);
         }
       }
-      remap(source.controls);
+      remap(source.groups??[]);remap(source.controls);
+      for(const item of [...(source.groups??[]),...source.controls])if(item.parent)item.parent=ids.get(item.parent);
       source.id = id; source.kind = source.kind === 'screen' ? 'menu' : source.kind;
       source.title += ' copy ' + (candidate.screens.filter(s=>s.title.startsWith(source.title+' copy')).length+1); source.evidence = clone(proposed); source.previewPath = [candidate.start, id];
       if (source.initialFocus) source.initialFocus = ids.get(source.initialFocus);
@@ -3525,6 +3590,7 @@ function alignBoxes(boxes, alignment) {
 return {moveBoxes, alignBoxes};
 })();
 modules["artboard"] = (() => {
+const { layerState, groupMembers } = modules["hierarchy"];
 const { moveBoxes, alignBoxes } = modules["geometry"];
 const { paintPresentation } = modules["presentation"];
 const { componentRegistry, saveUserPreset } = modules["registry"];
@@ -3537,25 +3603,25 @@ const { referenceAsset } = modules["package-data"];
 // Authored geometry lives in the working model, never in reference image pixels.
 function createArtboard(editor, inspect, message) {
   let selected = null, screenId = null, currentBody = null, cancelGesture = null;
-  let selection = new Set();
+  let selection = new Set(),selectedGroup=null;
   let grid = true, snap = true, step = 8, reference = true, viewMode = 'styled';
   const panel = document.getElementById('layer-panel');
   const defaults = index => ({ x: 96, y: 120 + index * 88, width: 360, height: 64, order: index });
   function change(id, update) {
     editor.change(raw => { const screen = raw.screens.find(item => item.id === screenId); const control = screen.controls.find(item => item.id === id); update(control, screen, raw); screen.evidence = { status:'proposed', method:'source-review', note:'Authored layer geometry; capture pixels unchanged.' }; }, screenId);
   }
-  function changeBoxes(items,boxes){if(!items.length)return;editor.change(raw=>{const screen=raw.screens.find(s=>s.id===screenId);items.forEach((item,index)=>{const target=screen.controls.find(c=>c.id===item.id);if(target&&!target.box?.locked)target.box=boxes[index];});},screenId);}
-  function nudge(event){if(!currentBody||!selection.size||!event.key.startsWith('Arrow'))return false;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),items=screen.controls.filter(c=>selection.has(c.id)&&c.box&&!c.box.locked&&!c.box.hidden),amount=event.shiftKey?10:1;changeBoxes(items,moveBoxes(items.map(c=>c.box),event.key==='ArrowLeft'?-amount:event.key==='ArrowRight'?amount:0,event.key==='ArrowUp'?-amount:event.key==='ArrowDown'?amount:0,raw.viewport));return true;}
+  function changeBoxes(items,boxes){if(!items.length)return;editor.change(raw=>{const screen=raw.screens.find(s=>s.id===screenId);items.forEach((item,index)=>{const target=screen.controls.find(c=>c.id===item.id);if(target&&!layerState(screen,target).locked)target.box=boxes[index];});},screenId);}
+  function nudge(event){if(!currentBody||!selection.size||!event.key.startsWith('Arrow'))return false;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),items=screen.controls.filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden),amount=event.shiftKey?10:1;changeBoxes(items,moveBoxes(items.map(c=>c.box),event.key==='ArrowLeft'?-amount:event.key==='ArrowRight'?amount:0,event.key==='ArrowUp'?-amount:event.key==='ArrowDown'?amount:0,raw.viewport));return true;}
   function position(style, box, viewport) { Object.assign(style, { left: box.x / viewport.width * 100 + '%', top: box.y / viewport.height * 100 + '%', width: box.width / viewport.width * 100 + '%', height: box.height / viewport.height * 100 + '%', zIndex: String((box.order ?? 0) + 10001) }); }
   function render(body, screen, raw) {
-    if (screenId !== screen.id) {selected = null;selection.clear();}
+    if (screenId !== screen.id) {selected = null;selection.clear();selectedGroup=null;}
     selection=new Set([...selection].filter(id=>screen.controls.some(c=>c.id===id)));
     screenId = screen.id; currentBody = body; body.replaceChildren(); body.classList.add('author-artboard');
     const vp = raw.viewport ?? { width:1920,height:1080,safeArea:.06 };
     if (reference && screen.reference && viewMode !== 'wireframe') { const image = node('img','author-reference'); image.src = referenceAsset(screen.reference.image) ?? ''; image.alt = screen.reference.alt; image.draggable = false; body.append(image); }
     const overlay = node('div','author-grid'); overlay.hidden = !grid; body.append(overlay); refreshGrid();
     screen.controls.filter(control => control.type !== 'tabs' && viewMode !== 'reference' && (!screen.reference || control.box)).forEach((control,index) => {
-      const box = control.box ?? defaults(index); if (box.hidden) return;
+      const originalBox=control.box??defaults(index),inherited=layerState(screen,control);const box={...originalBox,locked:inherited.locked};if(inherited.hidden)return;
       const layer = node('div','author-layer' + (selection.has(control.id) ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
       position(layer.style,box,vp); paintPresentation(layer,control); if(viewMode==='styled')paintMaterial(layer,{...control,box}); bindMotion(layer,control);
@@ -3563,12 +3629,12 @@ function createArtboard(editor, inspect, message) {
       layer.addEventListener('pointerdown',event => {
         if(event.button !== 0) return; event.preventDefault(); event.stopPropagation();
         if(event.shiftKey){selection.has(control.id)?selection.delete(control.id):selection.add(control.id);}else if(!selection.has(control.id))selection=new Set([control.id]);
-        selected=selection.has(control.id)?control.id:[...selection].at(-1)??null;
+        selectedGroup=null;selected=selection.has(control.id)?control.id:[...selection].at(-1)??null;
         for(const item of body.querySelectorAll('.author-layer')) item.classList.toggle('chosen',selection.has(item.dataset.layer));
         drawInspector(screen,raw); if(box.locked||!selection.has(control.id)) return;
         const expectedRevision=editor.snapshot().revision;
         const resize = event.target.closest('.layer-resize'), start={x:event.clientX,y:event.clientY}, bounds=body.getBoundingClientRect(); let next={...box}, moved=false;
-        const moving=screen.controls.map((c,index)=>({...c,box:c.box??(!screen.reference?defaults(index):null)})).filter(c=>selection.has(c.id)&&c.box&&!c.box.locked&&!c.box.hidden);
+        const moving=screen.controls.map((c,index)=>({...c,box:c.box??(!screen.reference?defaults(index):null)})).filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden);
         let nextBoxes=moving.map(c=>({...c.box}));
         const movingElements=new Map([...body.querySelectorAll('[data-layer]')].map(e=>[e.dataset.layer,e]));
         const paint=boxes=>moving.forEach((c,i)=>{const element=movingElements.get(c.id);if(element)position(element.style,boxes[i],vp);});
@@ -3622,23 +3688,33 @@ function createArtboard(editor, inspect, message) {
     for(const [label,on,update] of [['Grid',grid,value=>grid=value],['Snap',snap,value=>snap=value],['Reference',reference,value=>reference=value]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);render(currentBody,screen,raw);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
     field('Grid units',step,value=>{if(!Number.isInteger(value)||value<1||value>128)throw new Error('Grid step must be 1–128 artboard units.');step=value;render(currentBody,screen,raw);});
     panel.append(node('small','','Reference image · immutable background'));
-    const tree=node('details','layer-tree');tree.open=treeOpen;tree.append(node('summary','',screen.title));const list=node('div','layer-list');tree.append(list);
-    [...screen.controls].filter(c=>c.type!=='tabs').sort((a,b)=>(b.box?.order??0)-(a.box?.order??0)).forEach((control,index)=>{
-      const row=node('div','layer-row');const choose=node('button',selection.has(control.id)?'selected':'',control.label + (!control.box ? ' · Unplaced' : ''));choose.type='button';choose.onclick=event=>{if(event.shiftKey){selection.has(control.id)?selection.delete(control.id):selection.add(control.id);}else selection=new Set([control.id]);selected=selection.has(control.id)?control.id:[...selection].at(-1)??null;render(currentBody,screen,raw);};row.append(choose);
-      const box=control.box??defaults(index);
-      for(const [label,key] of [['◉','hidden'],['◇','locked']]){const button=node('button','',box[key]?(key==='hidden'?'○':'◆'):label);button.type='button';button.disabled=!control.box;button.title=(box[key]?'Clear ':'Set ')+key;button.setAttribute('aria-label',button.title+' for '+control.label);button.onclick=()=>change(control.id,c=>c.box={...box,[key]:!box[key]});row.append(button);}list.append(row);
-    });panel.append(tree);
+    const tree=node('details','layer-tree');tree.open=treeOpen;tree.append(node('summary','',screen.title));let list=node('div','layer-list');tree.append(list);
+    function groupEdit(payload){try{editor.dispatch({type:'group.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Edit layer hierarchy',payload:{screen:screenId,...payload}});}catch(error){message(error.message);}}
+    function parentField(item,onchange){const wrap=node('label','layer-field'),select=node('select');wrap.append(node('span','','Parent group'));for(const group of [{id:'',label:'Artboard'},...(screen.groups??[]).filter(g=>g.id!==item.id)]){const option=node('option','',group.label);option.value=group.id;select.append(option);}select.value=item.parent??'';select.onchange=()=>{try{onchange(select.value);}catch(error){message(error.message);select.value=item.parent??'';}};wrap.append(select);panel.append(wrap);}
+    function rows(parent,depth){
+      for(const group of (screen.groups??[]).filter(g=>g.parent===parent)){
+        const branch=node('details','layer-branch');branch.open=true;const summary=node('summary');const choose=node('button',selectedGroup===group.id?'selected':'',group.label);choose.type='button';choose.onclick=event=>{event.preventDefault();selectedGroup=group.id;selection=new Set(groupMembers(screen,group.id).controls);selected=null;render(currentBody,screen,raw);};summary.append(choose);branch.append(summary);list.append(branch);const previous=list;const nested=node('div');branch.append(nested);const old=list;list=nested;rows(group.id,depth+1);list=old;
+      }
+      for(const control of screen.controls.filter(c=>c.type!=='tabs'&&c.parent===parent).sort((a,b)=>(b.box?.order??0)-(a.box?.order??0))){
+        const row=node('div','layer-row');const state=layerState(screen,control);const choose=node('button',selection.has(control.id)?'selected':'',control.label+(!control.box?' · Unplaced':''));choose.type='button';choose.onclick=event=>{selectedGroup=null;if(event.shiftKey){selection.has(control.id)?selection.delete(control.id):selection.add(control.id);}else selection=new Set([control.id]);selected=selection.has(control.id)?control.id:[...selection].at(-1)??null;render(currentBody,screen,raw);};row.append(choose);
+        for(const [label,key]of [['Visible','hidden'],['Lock','locked']]){const button=node('button','',key==='hidden'?(state.hidden?'○':'◉'):(state.locked?'◆':'◇'));button.type='button';button.disabled=!control.box;button.title=label+' · '+control.label;button.setAttribute('aria-label',button.title);button.onclick=()=>change(control.id,c=>c.box={...c.box,[key]:!c.box[key]});row.append(button);}list.append(row);
+      }
+    }
+    rows(undefined,0);panel.append(tree);
+    if(selection.size){const group=node('button','','Group selected layers');group.type='button';group.onclick=()=>{const name=prompt('Group name','New group');if(!name)return;const used=new Set(raw.screens.flatMap(s=>[...s.controls.map(c=>c.id),...(s.groups??[]).map(g=>g.id)]));let serial=1;while(used.has('group-'+serial))serial++;groupEdit({operation:'create',id:'group-'+serial,label:name,controls:[...selection]});};panel.append(group);}
+    const group=screen.groups?.find(g=>g.id===selectedGroup);
+    if(group){field('Group name',group.label,value=>groupEdit({operation:'patch',id:group.id,fields:{label:value}}),'text');parentField(group,value=>groupEdit({operation:'patch',id:group.id,fields:{parent:value}}));for(const key of ['hidden','locked']){const button=node('button','',(group[key]?'Clear ':'Set ')+key);button.type='button';button.onclick=()=>groupEdit({operation:'patch',id:group.id,fields:{[key]:!group[key]}});panel.append(button);}const duplicate=node('button','','Duplicate group');duplicate.type='button';duplicate.onclick=()=>groupEdit({operation:'duplicate',id:group.id});panel.append(duplicate);const remove=node('button','','Ungroup · keep layers');remove.type='button';remove.onclick=()=>{selectedGroup=null;groupEdit({operation:'ungroup',id:group.id});};panel.append(remove,node('small','','Group bounds follow descendants. Geometry remains in artboard units.'));}
     if(selection.size>1){
       panel.append(node('strong','',selection.size+' layers selected'));
       const alignment=node('div','layer-align');
-      for(const [label,mode] of [['Left','left'],['Center','center'],['Right','right'],['Top','top'],['Middle','middle'],['Bottom','bottom']]){const button=node('button','',label);button.type='button';button.title='Align selected unlocked layers: '+label.toLowerCase();button.onclick=()=>{const items=screen.controls.filter(c=>selection.has(c.id)&&c.box&&!c.box.locked&&!c.box.hidden);changeBoxes(items,alignBoxes(items.map(c=>c.box),mode));};alignment.append(button);}panel.append(alignment,node('small','','Shift-click layers to select. Arrow keys move by 1 unit; Shift+arrow by 10. Locked layers stay fixed.'));
+      for(const [label,mode] of [['Left','left'],['Center','center'],['Right','right'],['Top','top'],['Middle','middle'],['Bottom','bottom']]){const button=node('button','',label);button.type='button';button.title='Align selected unlocked layers: '+label.toLowerCase();button.onclick=()=>{const items=screen.controls.filter(c=>selection.has(c.id)&&c.box&&!layerState(screen,c).locked&&!layerState(screen,c).hidden);changeBoxes(items,alignBoxes(items.map(c=>c.box),mode));};alignment.append(button);}panel.append(alignment,node('small','','Shift-click layers to select. Arrow keys move by 1 unit; Shift+arrow by 10. Locked layers stay fixed.'));
     }
     const control=screen.controls.find(c=>c.id===selected);if(!control)return;
     const box=control.box??defaults(screen.controls.indexOf(control));
     const reuse=node('div','layer-options');const save=node('button','','Save preset');save.type='button';save.onclick=()=>{const name=prompt('Reusable preset name',control.label);if(!name)return;try{saveUserPreset(control,name);document.dispatchEvent(new Event('turboui-presets'));message('Preset saved in this browser library.');}catch(error){message(error.message);}};const duplicate=node('button','','Duplicate layer');duplicate.type='button';duplicate.onclick=()=>editor.change(candidate=>{const target=candidate.screens.find(s=>s.id===screenId),copy=structuredClone(control);let serial=1;while(candidate.screens.some(s=>s.controls.some(c=>c.id===control.id+'-copy-'+serial)))serial++;copy.id=control.id+'-copy-'+serial;copy.label+=' copy';if(copy.box){copy.box.x=Math.min(vp.width-copy.box.width,copy.box.x+24);copy.box.y=Math.min(vp.height-copy.box.height,copy.box.y+24);copy.box.order=(copy.box.order??0)+1;}target.controls.push(copy);},screenId);reuse.append(save,duplicate);panel.append(reuse);
     if(!control.box){const place=node('button','','Place proposed layer');place.type='button';place.onclick=()=>change(control.id,c=>c.box={...defaults(0)});panel.append(place,node('small','','No observed rectangle. Place creates authored geometry; it does not locate pixels in the capture.'));return;}
-    field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');
-    for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(box.locked)throw new Error('Unlock this layer first.');change(control.id,c=>c.box={...box,[key]:value});});
+    field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');parentField(control,value=>change(control.id,c=>{if(value)c.parent=value;else delete c.parent;}));
+    for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(layerState(screen,control).locked)throw new Error('Unlock this layer or its parent group first.');change(control.id,c=>c.box={...box,[key]:value});});
     const appearance=node('details','appearance-properties');appearance.append(node('summary','','Appearance'));
     function appearanceField(label,key,type='text'){const wrap=node('label','layer-field'),input=node('input');input.type=type;input.value=control.appearance?.[key]??(type==='color'?'#333333':'');wrap.append(node('span','',label),input);input.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,[key]:type==='number'?Number(input.value):input.value});appearance.append(wrap);}
     for(const [label,key,type]of [['Fill','fill','color'],['Text','ink','color'],['Border','border','color'],['Font size','fontSize','number'],['Radius','radius','number'],['Image path','image','text']])appearanceField(label,key,type);
@@ -3672,24 +3748,33 @@ return {createArtboard};
 })();
 modules["interchange"] = (() => {
 const { parseSpec } = modules["spec"];
+const { groupMembers } = modules["hierarchy"];
 function exportScene(snapshot){
- const raw=snapshot.working;return {format:'turboui-scene',version:1,projectId:raw.id,baseRevision:snapshot.revision,viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},tokens:raw.theme??{},nodes:raw.screens.map(screen=>({id:screen.id,type:'frame',name:screen.title,children:screen.controls.map(control=>({id:control.id,type:control.type,name:control.label,box:control.box??null,appearance:control.appearance??null,preset:control.preset??null,material:control.material??null,motion:control.motion??[],children:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,type:'tab',name:tab.label,children:tab.controls.map(c=>({id:c.id,type:c.type,name:c.label,box:c.box??null}))})):[]}))})),losses:['Reference captures and native assets are not embedded.','Interaction routes remain in the TurboUI project, not Figma shapes.','Generic scene hierarchy is descriptive; arbitrary Figma layout/styles are outside the import subset.']};
+ const raw=snapshot.working;
+ function controlNode(control){return {id:control.id,type:control.type,name:control.label,box:control.box??null,appearance:control.appearance??null,preset:control.preset??null,material:control.material??null,motion:control.motion??[],children:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,type:'tab',name:tab.label,children:tab.controls.map(controlNode)})):[]};}
+ function children(screen,parent){return [...(screen.groups??[]).filter(g=>g.parent===parent).map(group=>{const ids=groupMembers(screen,group.id).controls,boxes=screen.controls.filter(c=>ids.includes(c.id)&&c.box).map(c=>c.box);const x=boxes.length?Math.min(...boxes.map(b=>b.x)):0,y=boxes.length?Math.min(...boxes.map(b=>b.y)):0;return {id:group.id,type:'group',name:group.label,hidden:!!group.hidden,locked:!!group.locked,box:{x,y,width:boxes.length?Math.max(...boxes.map(b=>b.x+b.width))-x:8,height:boxes.length?Math.max(...boxes.map(b=>b.y+b.height))-y:8},children:children(screen,group.id)};}),...screen.controls.filter(c=>c.parent===parent).map(controlNode)];}
+ return {format:'turboui-scene',version:1,coordinateSpace:'artboard',projectId:raw.id,baseRevision:snapshot.revision,viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},tokens:raw.theme??{},nodes:raw.screens.map(screen=>({id:screen.id,type:'frame',name:screen.title,children:children(screen,undefined)})),losses:['Reference captures and native assets are not embedded.','Interaction routes remain in the TurboUI project.','Group bounds are derived; child geometry is in artboard coordinates.']};
 }
 function importScene(current,scene){
  if(scene?.format!=='turboui-scene'||scene.version!==1||scene.projectId!==current.working.id)throw new Error('Scene version/project mismatch');
  if(scene.baseRevision!==current.revision)throw new Error('Scene revision conflict. Export a fresh scene before exchanging edits.');
+ if(scene.coordinateSpace!==undefined&&scene.coordinateSpace!=='artboard')throw new Error('Unsupported scene coordinate space');
  if(!Array.isArray(scene.nodes)||scene.nodes.length>100)throw new Error('Invalid scene nodes');
  if(scene.losses!==undefined&&(!Array.isArray(scene.losses)||scene.losses.length>100||scene.losses.some(note=>typeof note!=='string'||note.length>1000)))throw new Error('Invalid scene loss report');
  const raw=structuredClone(current.working),losses=[...(scene.losses??[])],seen=new Set();if(Object.keys(scene.tokens??{}).length)losses.push('Token changes are not imported; project theme retained.');
- for(const frame of scene.nodes){if(frame.type!=='frame'||!Array.isArray(frame.children)||frame.children.length>40)throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;
- for(const item of frame.children??[]){if(seen.has(item.id))throw new Error('Duplicate scene ID');seen.add(item.id);const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;
- if(item.box&&control.type!=='tabs')control.box=structuredClone(item.box);
- if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
- if(item.appearance)control.appearance=structuredClone(item.appearance);
- if(item.motion)control.motion=structuredClone(item.motion);
- for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
- if(item.children?.length)losses.push('Nested children retained unchanged: '+item.id);
- }screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
+ function visit(items,screen,parent,depth=0){
+  if(!Array.isArray(items)||items.length>80||depth>40)throw new Error('Invalid scene hierarchy');
+  for(const item of items){if(seen.has(item.id))throw new Error('Duplicate scene ID');seen.add(item.id);
+   if(item.type==='group'){const group=screen.groups?.find(g=>g.id===item.id);if(!group){losses.push('Unknown group skipped: '+item.id);continue;}if(item.name)group.label=item.name;if(parent)group.parent=parent;else delete group.parent;for(const key of ['hidden','locked'])if(item[key]!==undefined)group[key]=item[key];visit(item.children??[],screen,group.id,depth+1);continue;}
+   const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;if(parent)control.parent=parent;else delete control.parent;
+   if(item.box&&control.type!=='tabs')control.box=structuredClone(item.box);
+   if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
+   if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion)control.motion=structuredClone(item.motion);
+   for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
+   if(item.children?.length)losses.push('Tab children retained unchanged: '+item.id);
+  }
+ }
+ for(const frame of scene.nodes){if(frame.type!=='frame')throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;visit(frame.children,screen,undefined);screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
  parseSpec(JSON.stringify(raw));return {working:raw,losses:[...new Set(losses)]};
 }
 return {exportScene, importScene};

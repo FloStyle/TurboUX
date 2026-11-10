@@ -1,21 +1,30 @@
 import { parseSpec } from './spec.js';
+import { groupMembers } from './hierarchy.js';
 export function exportScene(snapshot){
- const raw=snapshot.working;return {format:'turboui-scene',version:1,projectId:raw.id,baseRevision:snapshot.revision,viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},tokens:raw.theme??{},nodes:raw.screens.map(screen=>({id:screen.id,type:'frame',name:screen.title,children:screen.controls.map(control=>({id:control.id,type:control.type,name:control.label,box:control.box??null,appearance:control.appearance??null,preset:control.preset??null,material:control.material??null,motion:control.motion??[],children:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,type:'tab',name:tab.label,children:tab.controls.map(c=>({id:c.id,type:c.type,name:c.label,box:c.box??null}))})):[]}))})),losses:['Reference captures and native assets are not embedded.','Interaction routes remain in the TurboUI project, not Figma shapes.','Generic scene hierarchy is descriptive; arbitrary Figma layout/styles are outside the import subset.']};
+ const raw=snapshot.working;
+ function controlNode(control){return {id:control.id,type:control.type,name:control.label,box:control.box??null,appearance:control.appearance??null,preset:control.preset??null,material:control.material??null,motion:control.motion??[],children:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,type:'tab',name:tab.label,children:tab.controls.map(controlNode)})):[]};}
+ function children(screen,parent){return [...(screen.groups??[]).filter(g=>g.parent===parent).map(group=>{const ids=groupMembers(screen,group.id).controls,boxes=screen.controls.filter(c=>ids.includes(c.id)&&c.box).map(c=>c.box);const x=boxes.length?Math.min(...boxes.map(b=>b.x)):0,y=boxes.length?Math.min(...boxes.map(b=>b.y)):0;return {id:group.id,type:'group',name:group.label,hidden:!!group.hidden,locked:!!group.locked,box:{x,y,width:boxes.length?Math.max(...boxes.map(b=>b.x+b.width))-x:8,height:boxes.length?Math.max(...boxes.map(b=>b.y+b.height))-y:8},children:children(screen,group.id)};}),...screen.controls.filter(c=>c.parent===parent).map(controlNode)];}
+ return {format:'turboui-scene',version:1,coordinateSpace:'artboard',projectId:raw.id,baseRevision:snapshot.revision,viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},tokens:raw.theme??{},nodes:raw.screens.map(screen=>({id:screen.id,type:'frame',name:screen.title,children:children(screen,undefined)})),losses:['Reference captures and native assets are not embedded.','Interaction routes remain in the TurboUI project.','Group bounds are derived; child geometry is in artboard coordinates.']};
 }
 export function importScene(current,scene){
  if(scene?.format!=='turboui-scene'||scene.version!==1||scene.projectId!==current.working.id)throw new Error('Scene version/project mismatch');
  if(scene.baseRevision!==current.revision)throw new Error('Scene revision conflict. Export a fresh scene before exchanging edits.');
+ if(scene.coordinateSpace!==undefined&&scene.coordinateSpace!=='artboard')throw new Error('Unsupported scene coordinate space');
  if(!Array.isArray(scene.nodes)||scene.nodes.length>100)throw new Error('Invalid scene nodes');
  if(scene.losses!==undefined&&(!Array.isArray(scene.losses)||scene.losses.length>100||scene.losses.some(note=>typeof note!=='string'||note.length>1000)))throw new Error('Invalid scene loss report');
  const raw=structuredClone(current.working),losses=[...(scene.losses??[])],seen=new Set();if(Object.keys(scene.tokens??{}).length)losses.push('Token changes are not imported; project theme retained.');
- for(const frame of scene.nodes){if(frame.type!=='frame'||!Array.isArray(frame.children)||frame.children.length>40)throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;
- for(const item of frame.children??[]){if(seen.has(item.id))throw new Error('Duplicate scene ID');seen.add(item.id);const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;
- if(item.box&&control.type!=='tabs')control.box=structuredClone(item.box);
- if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
- if(item.appearance)control.appearance=structuredClone(item.appearance);
- if(item.motion)control.motion=structuredClone(item.motion);
- for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
- if(item.children?.length)losses.push('Nested children retained unchanged: '+item.id);
- }screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
+ function visit(items,screen,parent,depth=0){
+  if(!Array.isArray(items)||items.length>80||depth>40)throw new Error('Invalid scene hierarchy');
+  for(const item of items){if(seen.has(item.id))throw new Error('Duplicate scene ID');seen.add(item.id);
+   if(item.type==='group'){const group=screen.groups?.find(g=>g.id===item.id);if(!group){losses.push('Unknown group skipped: '+item.id);continue;}if(item.name)group.label=item.name;if(parent)group.parent=parent;else delete group.parent;for(const key of ['hidden','locked'])if(item[key]!==undefined)group[key]=item[key];visit(item.children??[],screen,group.id,depth+1);continue;}
+   const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;if(parent)control.parent=parent;else delete control.parent;
+   if(item.box&&control.type!=='tabs')control.box=structuredClone(item.box);
+   if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
+   if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion)control.motion=structuredClone(item.motion);
+   for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
+   if(item.children?.length)losses.push('Tab children retained unchanged: '+item.id);
+  }
+ }
+ for(const frame of scene.nodes){if(frame.type!=='frame')throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;visit(frame.children,screen,undefined);screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
  parseSpec(JSON.stringify(raw));return {working:raw,losses:[...new Set(losses)]};
 }

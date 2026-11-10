@@ -1,3 +1,4 @@
+import { editGroup } from './hierarchy.js';
 import { parseSpec } from './spec.js';
 import { appendBrick } from './registry.js';
 import { arrangeFrames } from './layout.js';
@@ -12,7 +13,8 @@ export function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if (command.type === 'elements.append') {
+  if(command.type==='group.edit'){editGroup(working,payload);
+  } else if (command.type === 'elements.append') {
     const screen=working.screens.find(item=>item.id===payload.screen);
     if(!screen||!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>20)throw new Error('Choose a screen and propose 1–20 controls.');
     for(const control of payload.controls){if(control.type==='tabs')throw new Error('Builder currently accepts leaf components only.');screen.controls.push(copy(control));if(['button','card','toggle','slider'].includes(control.type))screen.initialFocus??=control.id;}

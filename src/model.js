@@ -1,3 +1,4 @@
+import { layerState } from './hierarchy.js';
 export function active(state) {
   return state.stack.at(-1);
 }
@@ -21,7 +22,7 @@ export function tabSet(screen) {
 export function visibleControls(screen, frame) {
   if (frame.scenario) return [];
   return screen.controls.flatMap(control => {
-    if (control.box?.hidden) return [];
+    if (layerState(screen,control).hidden) return [];
     if (control.type !== 'tabs') return [control];
     const selected = control.tabs.find(tab => tab.id === frame.tab);
     return [...control.tabs.map(tab => ({ ...tab, type: 'tab' })), ...selected.controls];

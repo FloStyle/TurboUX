@@ -339,7 +339,7 @@ export function createEditor({ apply, attach, inspect }) {
       const source = clone(candidate.screens.find(item => item.id === selected));
       const id = unique('screen-', candidate.screens.map(item => item.id));
       const ids = new Map();
-      const used = candidate.screens.flatMap(controlIds);
+      const used = candidate.screens.flatMap(s=>[...controlIds(s),...(s.groups??[]).map(g=>g.id)]);
       function remap(items) {
         for (const item of items) {
           const next = unique('edit.control-', used); used.push(next); ids.set(item.id, next); item.id = next;
@@ -347,7 +347,8 @@ export function createEditor({ apply, attach, inspect }) {
           else if (item.controls) remap(item.controls);
         }
       }
-      remap(source.controls);
+      remap(source.groups??[]);remap(source.controls);
+      for(const item of [...(source.groups??[]),...source.controls])if(item.parent)item.parent=ids.get(item.parent);
       source.id = id; source.kind = source.kind === 'screen' ? 'menu' : source.kind;
       source.title += ' copy ' + (candidate.screens.filter(s=>s.title.startsWith(source.title+' copy')).length+1); source.evidence = clone(proposed); source.previewPath = [candidate.start, id];
       if (source.initialFocus) source.initialFocus = ids.get(source.initialFocus);

@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {executeProjectCommand} from '../src/commands.js';
+import {parseSpec} from '../src/spec.js';
+import {layerState} from '../src/hierarchy.js';
+import {exportScene,importScene} from '../src/interchange.js';
+import {visibleControls} from '../src/model.js';
+test('persistent nested groups preserve controls and reject cycles across commands and scene exchange',()=>{
+ const raw=JSON.parse(readFileSync('examples/pause-settings.json','utf8')),screen=raw.screens[0],id=screen.controls[0].id;
+ screen.controls[0].box={x:10,y:20,width:100,height:40};
+ let current={working:raw,editor:{positions:{},space:'frames-v1'},revision:0};
+ const apply=payload=>current=executeProjectCommand(current,{type:'group.edit',origin:'human',summary:'Group check',expectedRevision:current.revision,payload:{screen:screen.id,...payload}});
+ apply({operation:'create',id:'inner',label:'Inner',controls:[id]});
+ current.working.screens[0].groups.push({id:'outer',label:'Outer'});
+ apply({operation:'patch',id:'inner',fields:{parent:'outer'}});
+ assert.throws(()=>apply({operation:'patch',id:'outer',fields:{parent:'inner'}}),/cycles/);
+ apply({operation:'patch',id:'outer',fields:{hidden:true,locked:true}});
+ const grouped=current.working.screens[0];assert.deepEqual(layerState(grouped,grouped.controls[0]),{hidden:true,locked:true});assert.ok(!visibleControls(grouped,{}).some(c=>c.id===id));
+ const scene=exportScene(current),inner=scene.nodes[0].children.find(n=>n.id==='outer').children[0];assert.equal(inner.id,'inner');inner.children[0].box.x=45;
+ const restored=importScene(current,JSON.parse(JSON.stringify(scene))).working;assert.equal(restored.screens[0].controls[0].box.x,45);assert.deepEqual(restored.actions,raw.actions);parseSpec(JSON.stringify(restored));
+ apply({operation:'duplicate',id:'outer'});parseSpec(JSON.stringify(current.working));assert.ok(current.working.screens[0].groups.some(g=>g.id==='inner.copy-1'&&g.parent==='outer.copy-1'));
+ apply({operation:'ungroup',id:'inner'});assert.equal(current.working.screens[0].controls[0].parent,'outer');assert.equal(raw.screens[0].groups,undefined);
+});
