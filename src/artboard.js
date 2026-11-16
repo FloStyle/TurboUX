@@ -182,5 +182,5 @@ export function createArtboard(editor, inspect, message) {
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
-  return {render,add,refreshGrid,nudge,selectionAction,deselect,selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
+  return {render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){if(!currentBody||!screenId)throw Error('Open Edit before selecting layers');selection=new Set(ids);selected=ids.at(-1)??null;selectedGroup=null;const raw=editor.snapshot().working;render(currentBody,raw.screens.find(s=>s.id===screenId),raw);},selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
 }

@@ -2,6 +2,7 @@ pub mod assets;
 pub mod http;
 pub mod migrate;
 pub mod store;
+pub mod ui_session;
 use rquickjs::{Context, Function, Runtime};
 use serde_json::Value;
 use std::time::{Duration, Instant};

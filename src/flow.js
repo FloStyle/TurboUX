@@ -552,7 +552,10 @@ export function createFlow({ editor, preview, editScreen }) {
   new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {
     selectionContext(){return selected?{screen:selected,controls:entered&&!playing?artboard.selection():[]}:null;},
-    captureCamera(){return {view:{...(previousView??view)},selected,selection:[...selection]};},
+    selectControls(ids){artboard.select(ids);},
+    captureCamera(){return {view:{...(entered?(previousView??view):view)},selected,selection:[...selection]};},
+    sessionCamera(){return {view:{...view},selected,selection:[...selection]};},
+    setSessionCamera(value){view={...value};setView();},
     restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
     show: draw,
     select(id, edit = false) { if (chooseFrame(id)) { focusFrame(id); if (edit) enterContents(); } },

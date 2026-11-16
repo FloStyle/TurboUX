@@ -18,7 +18,7 @@ export async function ensureProjectAssets(editor,files){
  if(missing.length)throw new Error('Missing assets: '+missing.join('; '));if(editor.snapshot()?.working.id!==project.working.id||editor.snapshot().revision!==project.revision)throw new Error('Project changed while copying assets. Save again from its current revision.');if(JSON.stringify(bindings)!==JSON.stringify(project.editor.assets??{}))editor.dispatch({type:'assets.bind',expectedRevision:project.revision,origin:'human',summary:'Bind project asset dependencies',payload:{bindings}});
  return editor.snapshot();
 }
-export async function ensureSnapshotAssets(project,files){let snapshot=structuredClone(project);await ensureProjectAssets({snapshot:()=>snapshot,dispatch:command=>{snapshot=executeProjectCommand(snapshot,command);}},files);return snapshot;}
+export async function ensureSnapshotAssets(project,files){let snapshot=structuredClone(project);await ensureProjectAssets({snapshot:()=>snapshot,dispatch:command=>{const next=executeProjectCommand(snapshot,command);snapshot={...snapshot,working:next.working,editor:next.editor,revision:next.revision};}},files);return snapshot;}
 export function mountPortable(editor,loadProject,getContext){
  globalThis.TurboUIAssets?.mountAssetManager({
  list:offset=>api('binary/list',{offset,limit:50}),

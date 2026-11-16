@@ -5,6 +5,7 @@ import {executeProjectCommand} from '../src/commands.js';
 import {commandCatalog} from '../src/command-catalog.js';
 import {planModelEdits} from '../src/model-edit.js';
 import {exportScene} from '../src/interchange.js';
+import {componentRegistry,registerUserPreset,registerProjectPresets} from '../src/registry.js';
 const state=()=>({working:JSON.parse(readFileSync(new URL('../examples/pause-settings.json',import.meta.url))),editor:{positions:{},space:'frames-v1'},revision:0});
 const run=(s,type,payload,origin='human')=>executeProjectCommand(s,{type,payload,origin,expectedRevision:s.revision,summary:type});
 test('style edits retain stable identity, update bindings and detach without losing appearance',()=>{
@@ -23,6 +24,7 @@ test('layer commands preserve locking and revisioned history validation',()=>{
  assert.throws(()=>run(s,'layer.boxes.set',{screen:screen.id,items:[{id:control.id,box:{x:20,y:20,width:300,height:80}}]}),/locked/);
  assert.throws(()=>run(s,'layer.edit',{screen:screen.id,controls:[control.id],operation:'delete'}),/Unlock/);
  assert.throws(()=>run(s,'history.restore',{working:s.working,editor:{positions:{missing:{x:0,y:0}},space:'frames-v1'}}),/position/);
+ let grouped=state();grouped=run(grouped,'group.edit',{screen:screen.id,operation:'create',id:'locked-parent',label:'Locked',controls:[control.id]});grouped=run(grouped,'group.edit',{screen:screen.id,operation:'patch',id:'locked-parent',fields:{locked:true}});grouped=run(grouped,'style.save',{style:{id:'locked-style',name:'Locked style',fill:'#112233',ink:'#ffffff',hover:'#334455',fontSize:24,radius:4,spacing:12}});assert.throws(()=>run(grouped,'style.apply',{id:'locked-style',screen:screen.id,controls:[control.id]}),/parent groups/);
 });
 test('catalogue includes explicit UI operations and bounded payload metadata',()=>{
  assert.equal(new Set(commandCatalog.map(c=>c.name)).size,commandCatalog.length);
@@ -37,4 +39,9 @@ test('property-form semantic batches preserve linked routes atomically and match
 });
 test('Play simulation shares navigation and remains read-only',()=>{
  const s=state(),screen=s.working.screens[0],target=screen.controls.find(c=>c.action&&!c.disabled);const next=run(s,'play.simulate',{steps:[{type:'activate',id:target.id},{type:'back'}]});assert(next.readOnly);assert.equal(next.revision,0);assert.equal(next.result.trace.length,2);assert(next.result.trace[0].screen);assert.deepEqual(s.working,state().working);
+});
+test('project preset overlays stay unique and restore the shared copy after switching projects',()=>{
+ const shared=registerUserPreset({id:'test-scope-preset',name:'Shared',type:'text'});
+ registerProjectPresets([{...shared,name:'Project A'}]);assert.equal(componentRegistry.filter(p=>p.id===shared.id).length,1);assert.equal(componentRegistry.find(p=>p.id===shared.id).name,'Project A');
+ registerUserPreset({...shared.document,name:'Shared updated'});assert.equal(componentRegistry.find(p=>p.id===shared.id).name,'Project A');registerProjectPresets([]);assert.equal(componentRegistry.find(p=>p.id===shared.id).name,'Shared updated');assert.equal(componentRegistry.filter(p=>p.id===shared.id).length,1);
 });

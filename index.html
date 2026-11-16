@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-F+DWgrmT0au3NRBUxcHzFGnj1FmLDDMy9owSHyl7BdY='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-V8pZ7UvibRx/FTdzpQ21oAemN5IexBsMfUGwvfaKQ1A='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUX Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1326,7 +1326,9 @@ button:disabled{opacity:.38;cursor:not-allowed!important}.workbar,.workbar .quic
 .canvas-contextbar .app-menu{position:relative}.canvas-contextbar .app-menu-body{z-index:40;min-width:190px}.canvas-contextbar .app-menu-body button{display:flex;align-items:center;gap:8px;width:100%;text-align:left}.canvas-contextbar svg{width:16px;height:16px;fill:currentColor}
 .ux-workspace{height:calc(100vh - 80px);box-sizing:border-box;padding:24px 32px}.ux-heading{margin-bottom:24px!important}.ux-docked>header,.ux-docked>p:first-of-type{display:none}.ux-two-column{grid-template-columns:240px minmax(360px,640px);max-width:none}.ux-workspace .ux-card{box-sizing:border-box}
 @media(max-width:1150px){.workbar{gap:6px;padding:0 8px}.workbar .brand h1{display:none}.workbar .ux-workspaces{margin-left:2px}.workbar .ux-workspaces button{padding:7px}.workbar .quick #project-save-state{display:none}.application-menus summary{padding:5px 7px}}
-@media(max-width:800px){.workbar .ux-workspaces{overflow:auto;min-width:0}.workbar .identity{display:none}.workbar .quick{gap:3px}.ux-two-column{grid-template-columns:1fr}.canvas-contextbar{overflow-x:auto}.ux-workspace{padding:16px}.project-tabs{padding-left:8px}}</style>
+@media(max-width:800px){.workbar .ux-workspaces{overflow:auto;min-width:0}.workbar .identity{display:none}.workbar .quick{gap:3px}.ux-two-column{grid-template-columns:1fr}.canvas-contextbar{overflow-x:auto}.ux-workspace{padding:16px}.project-tabs{padding-left:8px}}
+.ux-workspace .asset-library.ux-docked > [data-help]{display:block;color:var(--muted);margin:0 0 16px;line-height:1.5}
+.authored-control-preview{overflow:hidden}.control.toggle{display:flex;align-items:center}.control.toggle>.control-body{width:100%;min-width:0;gap:calc(8 * var(--design-unit,1px))}.control-body>.control-copy{flex:1;min-width:0}.control-body>.authored-icon{width:1em;height:1em;margin:0;max-height:100%}.author-artboard .control-label,.surface.has-positioned .control-label{line-height:1}.author-artboard .control.toggle>.control-body{gap:calc(8 * var(--design-unit,1px))}.control.toggle .switch{width:calc(44 * var(--design-unit,1px));height:calc(24 * var(--design-unit,1px));min-width:calc(44 * var(--design-unit,1px));box-sizing:border-box}.control.toggle .switch::after{left:calc(3 * var(--design-unit,1px));top:calc(3 * var(--design-unit,1px));width:calc(16 * var(--design-unit,1px));height:calc(16 * var(--design-unit,1px))}.control.toggle[aria-checked=true] .switch::after{transform:translateX(calc(20 * var(--design-unit,1px)))}</style>
 </head>
 <body>
   <header class="workbar">
@@ -7275,6 +7277,365 @@ const commandCatalog = [
 ];
 return {commandCatalog};
 })();
+modules["session-commands"] = (() => {
+// Named live UI actions. Separate view revisions; no arbitrary selectors or scripts.
+const sessionCommandCatalog = [
+  {
+    "name": "workspace.open",
+    "ui": "Primary workspace navigation / Help Documentation",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": [
+            "Canvas",
+            "Element Factory",
+            "Styles",
+            "Skills",
+            "Inputs",
+            "Library",
+            "Documentation"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "workspace.subview",
+    "ui": "Inputs and Library local tabs",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "workspace.filter",
+    "ui": "Screen, Factory, Inputs, asset-page and command search",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "enum": [
+            "screens",
+            "factory",
+            "inputs",
+            "assets",
+            "commands"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "target",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas.mode",
+    "ui": "Overview / Edit / Play / Restart",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "overview",
+            "edit",
+            "play",
+            "restart"
+          ]
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas.panel",
+    "ui": "Panels / Hide / Open / Help MCP",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": [
+            "screens",
+            "properties",
+            "inputs",
+            "grid",
+            "showcase",
+            "mcp",
+            "hide",
+            "open"
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas.camera",
+    "ui": "Canvas pan / zoom / Fit",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "set",
+            "fit-all",
+            "fit-selection",
+            "zoom-in",
+            "zoom-out",
+            "reset"
+          ]
+        },
+        "view": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            "y": {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.08,
+              "maximum": 2.5
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "scale"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas.select",
+    "ui": "Screen and layer selection",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "screen": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "controls": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "screen"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas.view",
+    "ui": "Representation / links / cable preferences / input summaries",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "representation": {
+          "type": "string",
+          "enum": [
+            "reference",
+            "wireframe",
+            "styled"
+          ]
+        },
+        "links": {
+          "type": "string",
+          "enum": [
+            "selected",
+            "all",
+            "hidden"
+          ]
+        },
+        "incoming": {
+          "type": "boolean"
+        },
+        "outgoing": {
+          "type": "boolean"
+        },
+        "bundle": {
+          "type": "boolean"
+        },
+        "colors": {
+          "type": "boolean"
+        },
+        "dots": {
+          "type": "boolean"
+        },
+        "inputSummaries": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "input.device",
+    "ui": "Canvas input device menu",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "keyboard",
+            "gamepad"
+          ]
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "project.tab.select",
+    "ui": "Project tab selection",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "project.tab.close",
+    "ui": "Project tab close / Save / Discard / Cancel",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "save",
+            "discard",
+            "cancel"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "decision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "library.offline.export",
+    "ui": "Fonts/Icons / Export offline library",
+    "payload": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "library.offline.import",
+    "ui": "Fonts/Icons / Import library",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "records": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "records"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "library.offline.remove",
+    "ui": "Fonts/Icons / Remove browser record",
+    "payload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  }
+];
+function validateSessionCommand(command){
+ if(!command||Object.keys(command).some(k=>!['type','payload'].includes(k)))throw Error('Provide only action type and payload');const entry=sessionCommandCatalog.find(c=>c.name===command.type);if(!entry)throw Error('Unknown session action');
+ function check(value,schema){if(schema.type==='object'){if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Object payload required');if(schema.properties){for(const key of schema.required??[])if(!Object.hasOwn(value,key))throw Error('Missing field: '+key);for(const [key,field]of Object.entries(value)){if(!schema.properties[key])throw Error('Unsupported field: '+key);check(field,schema.properties[key]);}}}else if(schema.type==='array'){if(!Array.isArray(value)||value.length>schema.maxItems)throw Error('Array exceeds bounds');for(const item of value)check(item,schema.items);}else if(typeof value!==schema.type)throw Error('Invalid field type');if(schema.enum&&!schema.enum.includes(value))throw Error('Unsupported field value');if(schema.type==='number'&&(!Number.isFinite(value)||value<schema.minimum||value>schema.maximum))throw Error('Numeric field exceeds bounds');if(schema.type==='string'&&value.length>schema.maxLength)throw Error('Text field exceeds bounds');}
+ check(command.payload,entry.payload);return command;
+}
+return {sessionCommandCatalog, validateSessionCommand};
+})();
 modules["assets"] = (() => {
 // Generated from typed/assets.ts by tools/package-typed.mjs. Edit the typed source.
 function validateAssetBindings(value = {}) {
@@ -8591,6 +8952,22 @@ async function projectAssetBlob(path, filesOverride) {
     if (!file) throw new Error('not attached');
     return file;
   }
+  // Embedded package assets are already local bytes. Decoding avoids a fetch
+  // that the app's self-only connection policy correctly refuses for data URLs.
+  if (Object.hasOwn(data.images, path)) {
+    const match = /^data:([^;,]+);base64,(.*)$/.exec(data.images[path]);
+    if (!match) throw new Error('Invalid packaged asset encoding');
+    if (match[1] === 'image/svg+xml') {
+      // Only trusted, bundled illustrations take this path. The shared binary
+      // store continues to reject imported SVG; portable copies retain pixels.
+      const image = new Image(); image.src = data.images[path]; await image.decode();
+      if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth > 4096 || image.naturalHeight > 4096) throw new Error('Packaged illustration exceeds raster bounds');
+      const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Packaged illustration conversion failed')), 'image/png'));
+    }
+    return new Blob([Uint8Array.from(atob(match[2]), char => char.charCodeAt(0))], { type: match[1] });
+  }
   const response = await fetch(referenceAsset(path), { credentials: 'omit' });
   if (!response.ok) throw new Error('not found');
   return response.blob();
@@ -8678,8 +9055,8 @@ function paintPresentation(host,control){
  if(a.padding!==undefined)host.style.padding='calc('+a.padding+' * var(--design-unit, 1px))';if(a.hoverFill){host.style.setProperty('--control-hover',a.hoverFill);host.dataset.hoverFill='true';}
  for(const [key,property]of [['fill','backgroundColor'],['ink','color'],['border','borderColor']])if(a[key])host.style[property]=a[key];
  if(a.fontSize!==undefined)host.style.fontSize='calc('+a.fontSize+' * var(--design-unit, 1px))';if(a.radius!==undefined)host.style.borderRadius='calc('+a.radius+' * var(--design-unit, 1px))';
- if(a.fontFamily)host.style.fontFamily=a.fontFamily;if(a.icon){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',a.icon.viewBox);svg.setAttribute('aria-hidden','true');svg.classList.add('authored-icon');for(const d of a.icon.paths){const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',d);svg.append(path);}host.prepend(svg);}if(a.align)host.style.textAlign=a.align;
- if(a.image){const img=document.createElement('img');img.src=referenceAsset(a.image);img.alt=control.label;img.className='element-image';host.prepend(img);}
+ if(a.fontFamily)host.style.fontFamily=a.fontFamily;if(a.icon){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',a.icon.viewBox);svg.setAttribute('aria-hidden','true');svg.classList.add('authored-icon');for(const d of a.icon.paths){const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',d);svg.append(path);}(host.querySelector(':scope > .control-body')??host).prepend(svg);}if(a.align)host.style.textAlign=a.align;
+ if(a.image){if(control.type==='image'){const img=document.createElement('img');img.src=referenceAsset(a.image);img.alt=control.label;img.className='element-image';host.prepend(img);}else{host.style.backgroundImage='url('+JSON.stringify(referenceAsset(a.image))+')';host.style.backgroundSize='cover';host.style.backgroundPosition='center';}}
  if(control.type==='list'){host.textContent='';const list=document.createElement('ul');for(const text of a.items??['Sample item 1','Sample item 2','Sample item 3']){const item=document.createElement('li');item.textContent=text;list.append(item);}host.append(list);host.classList.add('element-list');}
  if(control.type==='scene'){host.textContent='3D scene placeholder';host.classList.add('element-scene');}
  host.dataset.elementKind=control.type;
@@ -9332,16 +9709,18 @@ const componentRegistry = [
   {id:'scene',name:'3D scene · assign in 3D',category:'Media',type:'scene',size:[480,320]},
 ];
 
+const sharedPresets=new Map();
 function registerProjectPresets(presets=[]){
  for(let i=componentRegistry.length-1;i>=0;i--)if(componentRegistry[i].projectLocal)componentRegistry.splice(i,1);
- for(const preset of presets)componentRegistry.push({...preset,projectLocal:true});
+ for(const preset of sharedPresets.values())if(!componentRegistry.some(p=>p.id===preset.id))componentRegistry.push(preset);
+ for(const preset of presets){const index=componentRegistry.findIndex(p=>p.id===preset.id),value={...preset,projectLocal:true};if(index<0)componentRegistry.push(value);else componentRegistry[index]=value;}
 }
 let sharedPresetStore=null;
 function configurePresetStore(save){sharedPresetStore=save;}
 function registerUserPreset(input){
  const value=validatePreset(input),template={};for(const key of ['appearance','material','motion','options'])if(value[key])template[key]=structuredClone(value[key]);
  const preset={id:value.id,name:value.name,category:'My presets',type:value.type,size:value.size,template,document:value};
- const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);return preset;
+ sharedPresets.set(value.id,preset);const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0){if(!componentRegistry[existing].projectLocal)componentRegistry[existing]=preset;}else componentRegistry.push(preset);return preset;
 }
 function userPresetDocument(id){return componentRegistry.find(item=>item.id===id)?.document;}
 try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
@@ -9453,12 +9832,12 @@ function validateBuilderRequest(working,input){
 return {validateSelection, validateBuilderRequest};
 })();
 modules["authoring-domain"] = (() => {
-const { allLayerControls } = modules["hierarchy"];
+const { allLayerControls, layerState } = modules["hierarchy"];
 const { validatePreset } = modules["preset"];
 
 function text(value,label,max=160){if(typeof value!=='string'||!value.trim()||value.length>max)throw Error(label+' must contain 1–'+max+' characters.');return value;}
 function id(value){text(value,'ID',120);if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(value))throw Error('Use a stable ID containing letters, numbers, dots, dashes or underscores.');return value;}
-function selected(raw,payload){const screen=raw.screens.find(s=>s.id===payload.screen);if(!screen)throw Error('Choose an existing screen.');if(!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>200)throw Error('Select 1–200 elements.');const controls=payload.controls.map(id=>allLayerControls(screen).find(c=>c.id===id));if(controls.some(c=>!c))throw Error('Selection contains an unknown element.');if(controls.some(c=>c.box?.locked))throw Error('Unlock selected elements before editing.');return controls;}
+function selected(raw,payload){const screen=raw.screens.find(s=>s.id===payload.screen);if(!screen)throw Error('Choose an existing screen.');if(!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>200)throw Error('Select 1–200 elements.');const controls=payload.controls.map(id=>allLayerControls(screen).find(c=>c.id===id));if(controls.some(c=>!c))throw Error('Selection contains an unknown element.');if(controls.some(c=>layerState(screen,c).locked))throw Error('Unlock selected elements or their parent groups before editing.');return controls;}
 function styleAppearance(style){return {fill:style.fill,ink:style.ink,fontSize:style.fontSize,radius:style.radius,padding:style.spacing,hoverFill:style.hover};}
 
 function authoringCommand(raw,type,payload){
@@ -10513,7 +10892,7 @@ function createArtboard(editor, inspect, message) {
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
-  return {render,add,refreshGrid,nudge,selectionAction,deselect,selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
+  return {render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){if(!currentBody||!screenId)throw Error('Open Edit before selecting layers');selection=new Set(ids);selected=ids.at(-1)??null;selectedGroup=null;const raw=editor.snapshot().working;render(currentBody,raw.screens.find(s=>s.id===screenId),raw);},selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
 }
 return {createArtboard};
 })();
@@ -10584,14 +10963,14 @@ function presetPreview(preset){
 }
 function mountElementBrowser(editor,insert,message){
  const dialog=node('dialog','element-browser');dialog.setAttribute('aria-label','Element browser and preset factory');dialog.innerHTML='<header><h2>Elements</h2><button data-close>Close</button></header><p>Browse common UI, configure a leaf preset, then reuse it in your project.</p><input data-search type="search" placeholder="Search elements and categories" aria-label="Search elements"><div class="element-browser-layout"><div data-grid></div><form data-factory><h3>Preset factory</h3><div data-preview></div><label>Name<input name="name" required></label><label>Width<input name="width" type="number" min="8" max="3840" required></label><label>Height<input name="height" type="number" min="8" max="3840" required></label><label>Fill<input name="fill" type="color"></label><label>Text<input name="ink" type="color"></label><button type="submit">Save reusable preset</button><button type="button" data-insert>Insert selected preset</button><output data-status></output></form></div>';
- document.body.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('[data-status]');let chosen=null,control=null;
+ document.body.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('[data-status]');let chosen=null,control=null,projectId=null;
  const remove=node('button','','Remove project preset');remove.type='button';form.append(remove);remove.onclick=()=>{try{if(!chosen)throw Error('Select a project preset.');editor.dispatch({type:'preset.remove',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Remove reusable preset from project',payload:{id:chosen.id}});status.textContent='Project preset removed. Placed elements and the shared library copy are retained; Undo restores the project copy.';draw();}catch(error){status.textContent=error.message;}};
  function select(preset){chosen=preset;const raw=structuredClone(editor.snapshot().working),screen=raw.screens.find(s=>s.id===raw.start);screen.controls=[];screen.layout={type:'list'};delete screen.initialFocus;delete screen.navigation;try{const id=appendBrick(raw,screen.id,preset.id);control=allLayerControls(screen).find(c=>c.id===id);dialog.querySelector('[data-preview]').replaceChildren(buildControlPreview(control,raw,'styled'));form.elements.name.value=preset.name;form.elements.width.value=preset.size?.[0]??360;form.elements.height.value=preset.size?.[1]??64;form.elements.fill.value=control.appearance?.fill??'#303030';form.elements.ink.value=control.appearance?.ink??'#ededed';form.querySelector('[type=submit]').disabled=control.type==='tabs'||preset.type==='dialog'||preset.id==='dialog';status.textContent=form.querySelector('[type=submit]').disabled?'Compound structures can be inserted; reusable factory currently saves leaf elements.':'Save the same custom name to update its reusable preset, or use a new name to create a variant.';}catch(error){control=null;status.textContent=error.message;}}
  function draw(){const query=dialog.querySelector('[data-search]').value.toLowerCase(),grid=dialog.querySelector('[data-grid]');grid.replaceChildren();for(const preset of componentRegistry.filter(p=>(p.name+' '+p.category).toLowerCase().includes(query))){const button=node('button','browser-preset');button.type='button';button.append(presetPreview(preset),node('strong','',preset.name),node('small','',preset.category));button.onclick=()=>select(preset);button.draggable=true;button.ondragstart=e=>{e.dataTransfer.setData('application/x-turboui-brick',preset.id);document.dispatchEvent(new CustomEvent('turboux-workspace',{detail:'Canvas'}));};grid.append(button);}}
  dialog.querySelector('[data-search]').oninput=draw;dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('[data-insert]').onclick=()=>{if(chosen){dialog.close();insert(chosen.id);}};
  form.oninput=()=>{if(control){const c={...control,label:form.elements.name.value,appearance:{...control.appearance,fill:form.elements.fill.value,ink:form.elements.ink.value}};dialog.querySelector('[data-preview]').replaceChildren(buildControlPreview(c,{settings:[{id:c.setting,initial:c.type==='toggle'?false:50,min:0,max:100,step:5}]},'styled'));}};
  form.onsubmit=async event=>{event.preventDefault();if(!control)return;try{const value=structuredClone(control);value.box={x:0,y:0,width:Number(form.elements.width.value),height:Number(form.elements.height.value)};value.appearance={...value.appearance,fill:form.elements.fill.value,ink:form.elements.ink.value};const saved=await saveUserPreset(value,form.elements.name.value);editor.dispatch({type:'preset.save',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Save reusable project preset',payload:{preset:saved.document}});document.dispatchEvent(new Event('turboui-presets'));chosen=saved;status.textContent='Preset saved to '+saved.savedTo+'. Select Insert to add it to the screen.';draw();}catch(error){status.textContent=error.message;}};
- const launch=node('button','','Browse / create presets');launch.type='button';launch.dataset.factoryLaunch='true';launch.onclick=()=>{if(!editor.snapshot()){message('Open a project first.');return;}draw();if(!chosen)select(componentRegistry[0]);dialog.showModal();};document.getElementById('canvas-palette').prepend(launch);
+ const launch=node('button','','Browse / create presets');launch.type='button';launch.dataset.factoryLaunch='true';launch.onclick=()=>{if(!editor.snapshot()){message('Open a project first.');return;}const next=editor.snapshot().working.id;if(projectId!==next){chosen=null;control=null;projectId=next;}draw();if(!chosen)select(componentRegistry[0]);dialog.showModal();};document.getElementById('canvas-palette').prepend(launch);
 }
 return {presetPreview, mountElementBrowser};
 })();
@@ -11173,7 +11552,10 @@ function createFlow({ editor, preview, editScreen }) {
   new ResizeObserver(()=>{if(entered)fitFocused();}).observe(host);
   return {
     selectionContext(){return selected?{screen:selected,controls:entered&&!playing?artboard.selection():[]}:null;},
-    captureCamera(){return {view:{...(previousView??view)},selected,selection:[...selection]};},
+    selectControls(ids){artboard.select(ids);},
+    captureCamera(){return {view:{...(entered?(previousView??view):view)},selected,selection:[...selection]};},
+    sessionCamera(){return {view:{...view},selected,selection:[...selection]};},
+    setSessionCamera(value){view={...value};setView();},
     restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
     show: draw,
     select(id, edit = false) { if (chooseFrame(id)) { focusFrame(id); if (edit) enterContents(); } },
@@ -11239,7 +11621,7 @@ async function ensureProjectAssets(editor,files){
  if(missing.length)throw new Error('Missing assets: '+missing.join('; '));if(editor.snapshot()?.working.id!==project.working.id||editor.snapshot().revision!==project.revision)throw new Error('Project changed while copying assets. Save again from its current revision.');if(JSON.stringify(bindings)!==JSON.stringify(project.editor.assets??{}))editor.dispatch({type:'assets.bind',expectedRevision:project.revision,origin:'human',summary:'Bind project asset dependencies',payload:{bindings}});
  return editor.snapshot();
 }
-async function ensureSnapshotAssets(project,files){let snapshot=structuredClone(project);await ensureProjectAssets({snapshot:()=>snapshot,dispatch:command=>{snapshot=executeProjectCommand(snapshot,command);}},files);return snapshot;}
+async function ensureSnapshotAssets(project,files){let snapshot=structuredClone(project);await ensureProjectAssets({snapshot:()=>snapshot,dispatch:command=>{const next=executeProjectCommand(snapshot,command);snapshot={...snapshot,working:next.working,editor:next.editor,revision:next.revision};}},files);return snapshot;}
 function mountPortable(editor,loadProject,getContext){
  globalThis.TurboUIAssets?.mountAssetManager({
  list:offset=>api('binary/list',{offset,limit:50}),
@@ -11258,6 +11640,7 @@ return {configureSharedAssets, sharedFontRecords, publishFont, hydrateSharedAsse
 modules["service-ui"] = (() => {
 const { configureSharedAssets, mountPortable, hydrateSharedAssets, ensureProjectAssets } = modules["shared-assets"];
 const { commandCatalog } = modules["command-catalog"];
+const { sessionCommandCatalog } = modules["session-commands"];
 const { mountBuilder } = modules["builder"];
 const { configurePresetStore, registerUserPreset } = modules["registry"];
 const { node } = modules["view"];
@@ -11266,13 +11649,14 @@ async function connectService(editor,loadProject,getSelection=()=>null,getContex
  const builderLaunch=node('button','','Build with agent');builderLaunch.type='button';builderLaunch.id='builder-open';document.getElementById('canvas-palette').prepend(builderLaunch);
  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'){builderLaunch.onclick=launch.onclick=()=>alert('Launch TurboUX.exe or its --web mode to edit shared skills and save projects. Offline reference reading remains available.');return;}
  let key;try{key=(await(await fetch('/api/session')).json()).key;}catch{return;}
- async function api(path,data){const response=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'X-TurboUI-Key':key,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error);return value;}
+ let requestOrigin='human';async function withAgent(action){const previous=requestOrigin;requestOrigin='assistant';try{return await action();}finally{requestOrigin=previous;}}
+ async function api(path,data,options={}){const response=await fetch('/api/'+path,{signal:options.signal,method:data?'POST':'GET',headers:{'X-TurboUI-Key':key,...(requestOrigin==='assistant'?{'X-TurboUX-Origin':'assistant'}:{}),...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error);return value;}
  async function assetRequest(path,options){const response=await fetch('/api/'+path,{...options,headers:{...options?.headers,'X-TurboUI-Key':key}});if(!response.ok){const value=await response.json();throw new Error(value.error??'Asset service failed');}return response;}
  configureSharedAssets(api,assetRequest);mountPortable(editor,loadProject,getContext);if(editor.snapshot())hydrateSharedAssets(editor.snapshot()).then(()=>document.dispatchEvent(new Event('turboui-assets-ready'))).catch(error=>console.warn(error.message));
  const known=new Map();const save=node('button','','Save');save.id='save-local-project';save.setAttribute('aria-label','Save project to local service');save.type='button';save.title='Save current project to local service';const open=node('button','','Saved projects');open.type='button';const monitor=node('details','service-monitor');monitor.innerHTML='<summary>Local app · MCP</summary><div><output></output><button type="button" data-review>Review pending changes</button><button type="button" data-connection>Copy connection details</button><details><summary>Recent operations</summary><ol data-calls></ol></details></div>';document.getElementById('quick-tools').append(save);const mcpPanel=document.getElementById('mcp-panel');mcpPanel.replaceChildren(node('h2','','MCP connection'),monitor);monitor.open=true;document.getElementById('shell-left').append(mcpPanel);monitor.querySelector('div').prepend(open);
  const output=monitor.querySelector('output');document.querySelector('.project-menu>div').append(open);
  const catalog=node('details','command-browser'),catalogTitle=node('summary','','Command catalog'),catalogQuery=node('input'),catalogRows=node('div');catalogQuery.type='search';catalogQuery.placeholder='Find a command or UI action';catalogQuery.setAttribute('aria-label','Search MCP commands');catalog.append(catalogTitle,catalogQuery,catalogRows);mcpPanel.append(catalog);
- function drawCatalog(){catalogRows.replaceChildren();const query=catalogQuery.value.toLowerCase();for(const item of commandCatalog.filter(c=>(c.name+' '+c.ui+' '+c.description).toLowerCase().includes(query))){const row=node('details'),title=node('summary','',item.name),text=node('p','',item.ui+' · '+item.description),schema=node('pre','',JSON.stringify(item.payload,null,2));row.append(title,text,schema);catalogRows.append(row);}}catalogQuery.oninput=drawCatalog;drawCatalog();
+ function drawCatalog(){catalogRows.replaceChildren();const query=catalogQuery.value.toLowerCase(),entries=[...commandCatalog,...sessionCommandCatalog.map(c=>({...c,description:'Live UI action. Use turboux_session_inspect, then turboux_session_command with its separate view revision.'}))];for(const item of entries.filter(c=>(c.name+' '+c.ui+' '+c.description).toLowerCase().includes(query))){const row=node('details'),title=node('summary','',item.name),text=node('p','',item.ui+' · '+item.description),schema=node('pre','',JSON.stringify(item.payload,null,2));row.append(title,text,schema);catalogRows.append(row);}}catalogQuery.oninput=drawCatalog;drawCatalog();
  const serviceCatalog=node('details'),serviceTitle=node('summary','','Shared service commands'),serviceRows=node('div');serviceCatalog.append(serviceTitle,serviceRows);mcpPanel.append(serviceCatalog);api('tool-catalog').then(items=>{for(const item of items){const row=node('details');row.append(node('summary','',item.name),node('p','',item.description),node('pre','',JSON.stringify(item.inputSchema,null,2)));serviceRows.append(row);}}).catch(()=>serviceRows.append(node('p','','This host does not expose service discovery here. Use MCP tools/list.')));
  const remote=node('button','','Load newer project revision');remote.type='button';remote.hidden=true;monitor.querySelector('div').append(remote);remote.onclick=async()=>{try{const id=editor.snapshot().working.id,record=await api('projects/'+id);if(record&&await loadProject(record.data)){known.set(id,record.revision);editor.markSaved(record.revision);remote.hidden=true;}}catch(error){output.textContent=error.message;}};
  let monitorState=null;monitor.querySelector('[data-connection]').onclick=async()=>{try{if(!monitorState?.endpoint)throw new Error('Service endpoint unavailable');await navigator.clipboard.writeText(JSON.stringify({transport:'streamable-http',url:monitorState.endpoint,authentication:'Bearer token from your local data root/access.key; configure it in the MCP client. Never commit the key.'},null,2));output.textContent='Connection details copied without credentials.';}catch(error){output.textContent=error.message;}};
@@ -11311,7 +11695,7 @@ async function connectService(editor,loadProject,getSelection=()=>null,getContex
  dialog.querySelector('[data-draft]').onclick=()=>{if(!leave())return;try{const draft=JSON.parse(localStorage.getItem('turboui.skill-draft'));if(!draft)throw new Error('No recovery draft');fill(draft.data,draft.revision);dirty=true;status.textContent='Recovered local draft. Save will check its original revision.';}catch(e){status.textContent=e.message;}};
  window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
  async function poll(){try{const state=await api('monitor');monitorState=state;const projectId=editor.snapshot()?.working.id;if(projectId&&known.has(projectId)){const head=await api('projects/'+projectId+'?head');remote.hidden=!head||head.revision<=known.get(projectId);if(!remote.hidden)remote.textContent='Review / load project r'+head.revision;}else remote.hidden=true;const calls=monitor.querySelector('[data-calls]');calls.replaceChildren(...(state.calls??[]).slice().reverse().map(call=>node('li','',call.operation+' · '+call.client+' · '+call.elapsedMs+' ms'+(call.revision?' · r'+call.revision:'')+(call.error?' · '+call.error:''))));output.textContent='Ready · '+state.transport+'\n'+state.endpoint+'\nLast client: '+(state.lastClient??'none')+'\nLast operation: '+(state.lastOperation??'none')+'\nPending: '+state.pending+(state.error?'\nError: '+state.error:'');if(dialog.open&&current&&revision){const head=await api('skills/'+current);if(head&&head.revision!==revision)status.textContent='Remote revision '+head.revision+' available. Your draft is retained; reload or recover before saving.';}}catch(e){output.textContent='Service disconnected · '+e.message;}setTimeout(poll,4000);}poll();
- return {saveSnapshot};
+ return {saveSnapshot,api,withAgent};
 }
 return {connectService};
 })();
@@ -11322,9 +11706,9 @@ const { googleFamily, googleIcon, fontURLs, validVector, downloadData } = module
 const encode=bytes=>{let text='';for(const byte of bytes)text+=String.fromCharCode(byte);return btoa(text);};
 const decode=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
 function mountAssetLibrary(editor,getContext){
- const dialog=node('dialog','asset-library');dialog.innerHTML='<header><strong>Library</strong><button data-close>Close</button></header><nav><button data-binary>Shared assets</button><button data-skills>Skills</button><button data-fonts>Fonts</button><button data-icons>Icons</button></nav><p data-help></p><label>Name or official URL<input data-name placeholder="Noto Sans"></label><button data-download>Download and keep offline</button><button data-export>Export offline library</button><button data-import>Import library</button><input data-file type="file" accept=".json" hidden><output role="status"></output><div data-list></div>';document.body.append(dialog);let kind='font',records=[],db;const status=dialog.querySelector('output'),list=dialog.querySelector('[data-list]');
+ const dialog=node('dialog','asset-library');dialog.innerHTML='<header><strong>Library</strong><button data-close>Close</button></header><nav><button data-binary>Shared assets</button><button data-skills>Skills</button><button data-fonts>Fonts</button><button data-icons>Icons</button></nav><p data-help></p><label>Name or official URL<input data-name placeholder="Noto Sans"></label><button data-download>Download and keep offline</button><button data-export>Export offline library</button><button data-import>Import library</button><input data-file type="file" accept=".json" hidden><output role="status"></output><div data-list></div>';document.body.append(dialog);let kind='font',records=[],db,libraryRevision=0;const status=dialog.querySelector('output'),list=dialog.querySelector('[data-list]');
  const database=new Promise((resolve,reject)=>{const request=indexedDB.open('turboui-font-icon-library',1);request.onupgradeneeded=()=>request.result.createObjectStore('assets',{keyPath:'id'});request.onsuccess=()=>{db=request.result;resolve(db);};request.onerror=()=>reject(request.error);});
- async function stored(action,value){await database;return new Promise((resolve,reject)=>{const tx=db.transaction('assets',action==='getAll'?'readonly':'readwrite'),store=tx.objectStore('assets'),request=value===undefined?store[action]():store[action](value);let result;request.onsuccess=()=>result=request.result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);});}
+ async function stored(action,value){await database;return new Promise((resolve,reject)=>{const tx=db.transaction('assets',action==='getAll'?'readonly':'readwrite'),store=tx.objectStore('assets'),request=value===undefined?store[action]():store[action](value);let result;request.onsuccess=()=>result=request.result;tx.oncomplete=()=>{if(action!=='getAll')libraryRevision++;resolve(result);};tx.onerror=()=>reject(tx.error);});}
  dialog.querySelector('[data-binary]').onclick=()=>{dialog.close();document.dispatchEvent(new Event('turboui-binary-library'));};
  const loaded=new Map();async function loadFont(record){if(loaded.has(record.id))return;const faces=[];for(const [index,binary] of record.binaries.entries()){const face=new FontFace(record.id,decode(binary).buffer,record.ranges?.[index]?{unicodeRange:record.ranges[index]}:{});await face.load();document.fonts.add(face);faces.push(face);}loaded.set(record.id,faces);}
  function validate(record){if(!record||!/^g-(font|icon)-[a-z0-9-]{1,80}$/.test(record.id)||!['font','icon'].includes(record.kind)||typeof record.name!=='string'||record.name.length>80||typeof record.license!=='string'||typeof record.source!=='string')throw new Error('Invalid library record.');if(record.kind==='font'){if(record.ranges&&(!Array.isArray(record.ranges)||record.ranges.some(r=>typeof r!=='string'||r.length>2000||!/^U\+[0-9A-F?,-]+(?:\s*U\+[0-9A-F?,-]+)*$/i.test(r))))throw new Error('Invalid unicode ranges.');if(!Array.isArray(record.binaries)||!record.binaries.length||record.binaries.length>30)throw new Error('Invalid font files.');for(const binary of record.binaries){const bytes=decode(binary);if(bytes.length>3000000||!['wOFF','wOF2','OTTO','\x00\x01\x00\x00'].includes(String.fromCharCode(...bytes.slice(0,4))))throw new Error('Unsupported font binary.');}}else if(!validVector(record.paths)||!/^(0 0 24 24|0 0 960 960|0 -960 960 960)$/.test(record.viewBox))throw new Error('Unsupported SVG geometry.');return record;}
@@ -11335,7 +11719,10 @@ function mountAssetLibrary(editor,getContext){
  dialog.querySelector('[data-download]').onclick=async()=>{const button=dialog.querySelector('[data-download]');button.disabled=true;status.textContent='Downloading from Google…';try{const input=dialog.querySelector('[data-name]').value,name=kind==='font'?googleFamily(input):googleIcon(input),id='g-'+kind+'-'+name.toLowerCase().replaceAll(' ','-').replaceAll('_','-');let record={id,kind,name,source:kind==='font'?'https://fonts.google.com/specimen/'+name.replaceAll(' ','+'):'https://fonts.google.com/icons?icon.query='+name,license:kind==='icon'?'Apache-2.0':'Google Fonts family license — see source; retain license when redistributing'};if(kind==='font'){const css=new TextDecoder().decode(await downloadData('https://fonts.googleapis.com/css2?family='+encodeURIComponent(name)+'&display=swap',100000));const slug=name.toLowerCase().replaceAll(' ','');record.licenseText=new TextDecoder().decode(await downloadData('https://raw.githubusercontent.com/google/fonts/main/ofl/'+slug+'/OFL.txt',30000));if(!record.licenseText.includes('SIL OPEN FONT LICENSE'))throw new Error('Family license could not be verified.');record.license='SIL Open Font License 1.1';record.binaries=[];record.ranges=[];for(const url of fontURLs(css)){record.binaries.push(encode(await downloadData(url)));const block=css.split('}').find(b=>b.includes(url));record.ranges.push(block?.match(/unicode-range:\s*([^;]+)/)?.[1]??'U+0-10FFFF');}validate(record);await loadFont(record);}else{const text=new TextDecoder().decode(await downloadData('https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/'+name+'/default/24px.svg',100000));const doc=new DOMParser().parseFromString(text,'image/svg+xml');if(doc.querySelector('parsererror')||doc.querySelector('script,foreignObject,image,use'))throw new Error('Unsupported SVG content.');record.paths=[...doc.querySelectorAll('path')].map(p=>p.getAttribute('d'));record.viewBox=doc.documentElement.getAttribute('viewBox');validate(record);}await stored('put',record);await refresh();status.textContent='Downloaded and saved offline in this browser library.';}catch(error){status.textContent='Import failed: '+error.message+' No remote CSS or scripts were installed.';}finally{button.disabled=false;}};
  dialog.querySelector('[data-export]').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'turboui-assets',version:1,records},null,2)],{type:'application/json'})),a=node('a');a.href=url;a.download='turboui-fonts-icons.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Library downloaded; includes font binaries, icon geometry and source metadata.';};dialog.querySelector('[data-import]').onclick=()=>dialog.querySelector('[data-file]').click();dialog.querySelector('[data-file]').onchange=async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>20000000)throw new Error('Library exceeds 20 MB.');const data=JSON.parse(await file.text());if(data.format!=='turboui-assets'||data.version!==1||!Array.isArray(data.records)||data.records.length>100)throw new Error('Unsupported library.');for(const record of data.records)validate(record);for(const record of data.records)await stored('put',record);await refresh();status.textContent='Offline library imported.';}catch(error){status.textContent=error.message;}};
  document.addEventListener('turboui-shared-assets',()=>refresh().catch(error=>status.textContent=error.message));
- refresh().catch(error=>status.textContent='Local library unavailable: '+error.message);return ()=>{draw();dialog.showModal();};
+ refresh().catch(error=>status.textContent='Local library unavailable: '+error.message);const open=()=>{draw();dialog.showModal();};
+ Object.defineProperty(open,'revision',{get:()=>libraryRevision});open.export=async()=>{await refresh();return {format:'turboui-assets',version:1,records};};
+ open.import=async values=>{if(!Array.isArray(values)||values.length>100||JSON.stringify(values).length>20000000)throw Error('Library exceeds bounds');for(const record of values)validate(record);for(const record of values)await stored('put',record);await refresh();return {imported:values.length};};
+ open.remove=async id=>{const record=(await stored('getAll')).find(r=>r.id===id);if(!record)throw Error('Unknown browser-local library record');await stored('delete',id);for(const face of loaded.get(id)??[])document.fonts.delete(face);loaded.delete(id);await refresh();return {removed:id};};return open;
 }
 return {mountAssetLibrary};
 })();
@@ -11409,7 +11796,7 @@ function mountWorkspaces(editor,flow){
  const $=id=>document.getElementById(id),nav=node('nav','ux-workspaces'),host=node('section','ux-workspace');
  nav.setAttribute('aria-label','Workspaces');host.hidden=true;document.querySelector('.workbar').insertBefore(nav,$('quick-tools'));$('flow-workspace').after(host);
  let current='Canvas',sub='Contexts',device='all',query='',chosenState='',selection='',statusText='',styleSelection='',skillSelection='',libraryTab='Assets';
- const buttons=new Map(),panels=new Map();
+ const buttons=new Map(),panels=new Map(),screenLinkDrafts=new Map();
  function button(label,action){const b=node('button','',label);b.type='button';b.onclick=()=>{try{action();}catch(e){statusText=e.message;status.textContent=statusText;}};return b;}
  const status=node('output','ux-status');status.setAttribute('role','status');
  function command(type,payload,origin='human',expectedRevision=editor.snapshot().revision){const c={type,payload,origin,expectedRevision,summary:type};document.dispatchEvent(new CustomEvent('turboux-command',{detail:c}));const result=editor.dispatch(c);statusText='Changes applied. Save to keep them in the local project library.';return result;}
@@ -11443,10 +11830,10 @@ function mountWorkspaces(editor,flow){
   $('flow-workspace').hidden=current!=='Canvas';
   for(const child of [...host.children])if(!child.classList.contains('ux-docked')&&child.id!=='react-asset-library-root')child.remove();
   const title=node('header','ux-heading');title.append(node('h1','',current),node('span','',current==='Library'?'Shared library · all projects':editor.snapshot()?.working.title??'Open a project'));host.prepend(title);host.append(status);status.textContent=statusText;
-  if(current==='Element Factory'){const tools=node('div','ux-tools');tools.append(button('Build with agent',()=>document.getElementById('builder-open')?.click()),button('Refresh shared presets',()=>document.getElementById('refresh-presets')?.click()));host.append(tools);const p=panels.get(current);if(p){p.hidden=false;p.open=true;p.querySelector('[data-close]').hidden=true;document.querySelector('#canvas-palette button[data-factory-launch]')?.click();}return;}
+  if(current==='Element Factory'){const tools=node('div','ux-tools');tools.append(button('Build with agent',()=>document.getElementById('builder-open')?.click()),button('Refresh shared presets',()=>document.getElementById('refresh-presets')?.click()));host.append(tools);const p=panels.get(current);if(p){host.append(p);p.hidden=false;p.open=true;p.querySelector('[data-close]').hidden=true;document.querySelector('#canvas-palette button[data-factory-launch]')?.click();}return;}
   if(current==='Library'){
    const tabs=node('nav','ux-subviews');tabs.setAttribute('aria-label','Asset types');for(const name of ['Assets','Fonts','Icons']){const b=button(name,()=>{libraryTab=name;render();});b.setAttribute('aria-pressed',String(libraryTab===name));tabs.append(b);}host.append(tabs);
-   const p=panels.get(current),binary=$('react-asset-library-root');if(p){p.hidden=libraryTab==='Assets';p.open=true;p.querySelector('nav').hidden=true;p.querySelector('[data-close]').hidden=true;}
+   const p=panels.get(current),binary=$('react-asset-library-root');if(p){host.append(p);p.hidden=libraryTab==='Assets';p.open=true;p.querySelector('nav').hidden=true;p.querySelector('[data-close]').hidden=true;}
    if(binary){host.append(binary);binary.hidden=libraryTab!=='Assets';}
    if(libraryTab==='Assets'){if(binary)document.dispatchEvent(new Event('turboui-binary-library'));else host.append(node('p','','The shared asset service is starting. Reopen this workspace when Save is available.'));}
    else p?.querySelector(libraryTab==='Fonts'?'[data-fonts]':'[data-icons]').click();return;
@@ -11488,7 +11875,8 @@ function mountWorkspaces(editor,flow){
   if(sub==='Devices'){const key=input(query);host.append(table(['Device','Kind','Profile'],doc.devices.map(d=>[d.label??d.id,d.kind,details(d)])),field('Exact key usage',key),button('Find key',()=>{query=key.value;const rows=read('input.query',{query:'keyUsage',args:{key:query}});host.append(table(['State','Key','Status'],rows.map(r=>[r.state,r.key,r.status])));}));}
   if(sub==='Conflicts'){const conflicts=read('input.conflicts',{device});host.append(node('p','',conflicts.length+' findings. Multiple kinds can describe one key. Trigger overlap does not establish runtime firing.'),table(['State','Key','Kind','Trace'],conflicts.filter(match).map(c=>[c.state,c.key,c.kind,details(c)])));}
   if(sub==='Screen links'){
-   for(const screen of raw.screens){const card=node('section','ux-card'),s=select(doc.states.map(s=>[s.id,s.label??s.id]),doc.screens?.find(v=>v.id===screen.id)?.states[0]?.state),role=select(['base','overlay'],'base'),intent=select(['back','activate','pause','secondary','tertiary','view','up','down','left','right','previous-tab','next-tab'],'back'),action=select(doc.actions.map(a=>[a.id,a.label??a.id]),doc.actions[0]?.id);
+   for(const screen of raw.screens){const draftKey=raw.id+':'+screen.id,draft=screenLinkDrafts.get(draftKey)??{},card=node('section','ux-card'),s=select(doc.states.map(s=>[s.id,s.label??s.id]),draft.state??doc.screens?.find(v=>v.id===screen.id)?.states[0]?.state??doc.states[0]?.id),role=select(['base','overlay'],draft.role??'base'),intent=select(['back','activate','pause','secondary','tertiary','view','up','down','left','right','previous-tab','next-tab'],draft.intent??'back'),action=select(doc.actions.map(a=>[a.id,a.label??a.id]),draft.action??doc.actions[0]?.id);
+    for(const control of [s,role,intent,action])control.onchange=()=>screenLinkDrafts.set(draftKey,{state:s.value,role:role.value,intent:intent.value,action:action.value});
     const resolved=screenInputs(doc,screen.id,device);card.append(node('h2','',screen.title),field('Input state',s),field('Role',role),button('Link state',()=>command('input.screen.link',{screen:screen.id,state:s.value,role:role.value})),button('Unlink state',()=>command('input.screen.link',{screen:screen.id,state:s.value,remove:true})),field('Intent',intent),field('Input action',action),button('Bind intent',()=>command('input.intent.set',{screen:screen.id,intent:intent.value,action:action.value})),button('Unbind intent',()=>command('input.intent.remove',{screen:screen.id,intent:intent.value})),node('p','',resolved.warnings.join(' · ')),details(resolved),button('Show on Canvas',()=>{switchTo('Canvas');flow.select(screen.id);}));host.append(card);
    }
    const unlinked=doc.states.filter(s=>!doc.screens?.some(v=>v.states.some(x=>x.state===s.id)));host.append(node('h2','','States without screen links'),node('p','',unlinked.map(s=>s.id).join(' · ')));
@@ -11535,8 +11923,46 @@ function mountWorkspaces(editor,flow){
 }
 return {mountWorkspaces};
 })();
+modules["session-bridge"] = (() => {
+const { sessionCommandCatalog,validateSessionCommand } = modules["session-commands"];
+const { validateSelection } = modules["context"];
+function mountSessionBridge({api,withAgent,editor,flow,workspaces,tabs,selectTab,closeTab,offline,representation}){
+ const id=crypto.randomUUID();let revision=0,last='',completed=[],stopped=false,lastError='',timer=null,polling=false;
+ const $=id=>document.getElementById(id);
+ function snapshot(){
+  const state={workspace:document.body.dataset.uxWorkspace,project:document.body.hasAttribute('data-empty')?null:{id:editor.snapshot().working.id,revision:editor.snapshot().revision},mode:flow.isPlaying()?'play':flow.isEntered()?'edit':'overview',selection:flow.selectionContext(),camera:flow.sessionCamera(),tabs:tabs(),device:$('device-select').value,leftHidden:$('flow-workspace').classList.contains('left-collapsed'),subview:document.querySelector('.ux-subviews [aria-pressed=true]')?.textContent,filters:Object.fromEntries(Object.entries(filters).map(([key,selector])=>[key,document.querySelector(selector)?.value??'']))};
+  state.offlineLibraryRevision=offline.revision;state.representation=representation();
+  state.viewPreferences=Object.fromEntries(['canvas-cables','cables-incoming','cables-outgoing','cables-bundle','cables-colors','macro-dots'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]));
+  const fields=[...document.querySelectorAll('input,select,textarea')].filter(e=>e.getClientRects().length).map(e=>[e.id||e.name,e.value,e.checked]);
+  const text=JSON.stringify([state,fields]);if(text!==last){last=text;revision++;}return state;
+ }
+ const filters={screens:'#canvas-search',factory:'.element-browser [data-search]',inputs:'.ux-workspace input[type=search]',assets:'.binary-library input[aria-label="Search asset page"]',commands:'.command-browser input'};
+ const click=id=>{const control=$(id);if(!control||control.disabled)throw Error('Action unavailable in current context: '+id);control.click();};
+ async function execute(command){const {type,payload:p}=validateSessionCommand(command);
+  if(type==='workspace.open'){if(typeof p.name!=='string')throw Error('Workspace required');workspaces.switchTo(p.name);}
+  else if(type==='workspace.subview'){const button=[...document.querySelectorAll('.ux-subviews button')].find(b=>b.textContent===p.name);if(!button)throw Error('No such local tab in the current workspace');button.click();}
+  else if(type==='workspace.filter'){if(typeof p.text!=='string'||p.text.length>200||!filters[p.target])throw Error('Choose a filter and up to 200 characters');const control=document.querySelector(filters[p.target]);if(!control||!control.getClientRects().length)throw Error('Open the relevant workspace or panel first');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(control,p.text);control.dispatchEvent(new Event('input',{bubbles:true}));control.dispatchEvent(new Event('change',{bubbles:true}));}
+  else if(type==='canvas.mode'){workspaces.switchTo('Canvas');if(p.mode===(flow.isPlaying()?'play':flow.isEntered()?'edit':'overview'))return {state:snapshot()};click({overview:'canvas-macro',edit:'canvas-edit',play:'canvas-play',restart:'restart'}[p.mode]);}
+  else if(type==='canvas.panel'){workspaces.switchTo('Canvas');if(['hide','open'].includes(p.name))$('flow-workspace').classList.toggle('left-collapsed',p.name==='hide');else if(p.name==='properties'){if($('edit-pane').hidden)click('canvas-properties');}else if(p.name==='inputs'){if($('inspector-pane').hidden)click('canvas-inputs');}else if(['grid','showcase'].includes(p.name)){const title=p.name==='grid'?'Named artboard grids and layout guides':'3D showcase scenes';const button=[...document.querySelectorAll('.canvas-contextbar button')].find(b=>b.title===title);if(!button)throw Error('Panel unavailable');button.click();}else document.dispatchEvent(new CustomEvent('turboui-panel',{detail:p.name}));}
+  else if(type==='canvas.camera'){if(p.operation==='set'){const v=p.view;if(!v||![v.x,v.y,v.scale].every(Number.isFinite)||Math.abs(v.x)>100000||Math.abs(v.y)>100000||v.scale<.08||v.scale>2.5)throw Error('Invalid bounded canvas view');flow.setSessionCamera(v);}else click({'fit-all':'flow-fit','fit-selection':'fit-selection','zoom-in':'flow-zoom-in','zoom-out':'flow-zoom-out',reset:'canvas-reset-zoom'}[p.operation]);}
+  else if(type==='canvas.select'){const selection=validateSelection(editor.snapshot().working,p);workspaces.switchTo('Canvas');flow.select(selection.screen,p.controls!==undefined);if(flow.selectionContext()?.screen!==selection.screen)throw Error('Screen selection was declined; resolve the local form first');if(p.controls!==undefined)flow.selectControls(selection.controls);}
+  else if(type==='canvas.view'){if(p.representation){const b=document.querySelector('[data-view="'+p.representation+'"]');b.click();}if(p.links){$('canvas-cables').value=p.links;$('canvas-cables').dispatchEvent(new Event('change'));}for(const [key,id]of [['incoming','cables-incoming'],['outgoing','cables-outgoing'],['bundle','cables-bundle'],['colors','cables-colors'],['dots','macro-dots']])if(p[key]!==undefined){if(typeof p[key]!=='boolean')throw Error('View flag must be boolean');$(id).checked=p[key];$(id).dispatchEvent(new Event('change'));}if(p.inputSummaries!==undefined){if(typeof p.inputSummaries!=='boolean')throw Error('View flag must be boolean');const shown=$('canvas-input-summary-toggle').textContent.startsWith('Hide');if(shown!==p.inputSummaries)click('canvas-input-summary-toggle');}}
+  else if(type==='input.device'){if(!p.device)throw Error('Device required');$('device-select').value=p.device;$('device-select').dispatchEvent(new Event('change'));}
+  else if(type==='project.tab.select')await selectTab(p.id);
+  else if(type==='project.tab.close'){if(!p.decision)throw Error('Explicit save, discard or cancel decision required');await closeTab(p.id,p.decision);}
+  else if(type==='library.offline.export')return await offline.export();
+  else if(type==='library.offline.import')return await offline.import(p.records);
+  else if(type==='library.offline.remove')return await offline.remove(p.id);
+  return {state:snapshot()};
+ }
+ async function poll(){if(stopped||polling)return;polling=true;try{const state=snapshot(),batch=completed.slice();const result=await api('ui/sync',{id,revision,state,completed:batch},{signal:AbortSignal.timeout(8000)});if(stopped)return;lastError='';completed.splice(0,batch.length);for(const request of result.requests){snapshot();try{if(Date.now()>request.expiresAt)throw Error('Session request expired before execution; inspect current state before retrying');if(request.expectedRevision!==revision)throw Error('Stale session revision; human view changed before execution');const result=await withAgent(()=>execute(request.command));revision++;snapshot();completed.push({id:request.id,status:'applied',revision,result});}catch(error){completed.push({id:request.id,status:'refused',revision,error:error.message});}}}catch(error){if(error.message!==lastError){lastError=error.message;console.warn('Session synchronization unavailable: '+lastError);}}finally{polling=false;if(!stopped)timer=setTimeout(poll,500);}}
+ window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer);});window.addEventListener('pageshow',()=>{if(stopped){stopped=false;clearTimeout(timer);poll();}});poll();return {id,catalog:sessionCommandCatalog};
+}
+return {mountSessionBridge};
+})();
 modules["main"] = (() => {
 const { mountWorkspaces } = modules["workspaces"];
+const { mountSessionBridge } = modules["session-bridge"];
 const { screenInputs, resolveScreenKey } = modules["input-domain"];
 const { registerProjectPresets } = modules["registry"];
 const { hydrateSharedAssets, ensureSnapshotAssets } = modules["shared-assets"];
@@ -11706,10 +12132,10 @@ function renderProjects() {
 
 }
 const empty=node('section','empty-workspace');empty.hidden=true;empty.innerHTML='<h2>Open a project to begin</h2><p>Create a menu or import an existing workflow.</p><button data-new>New project</button><button data-import>Import project</button>';shell.tabs.after(empty);for(const action of ['new','import'])empty.querySelector('[data-'+action+']').onclick=()=>{const picker=$('project-selector');picker.value=action;picker.dispatchEvent(new Event('change'));};
-async function closeProject(id){rememberProject();const entry=sessions.get(id);if(!entry)return;let choice='discard';if(entry.project.sessionDirty){choice=await new Promise(resolve=>{const dialog=node('dialog','close-project-dialog');dialog.innerHTML='<h2>Save changes before closing?</h2><p></p><output></output><footer></footer>';dialog.querySelector('p').textContent=entry.project.working.title;for(const [label,value]of [['Save','save'],['Discard','discard'],['Cancel','cancel']]){const button=node('button','',label);button.type='button';button.onclick=()=>{resolve(value);dialog.close();};dialog.querySelector('footer').append(button);}dialog.addEventListener('cancel',()=>resolve('cancel'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});}if(choice==='cancel')return;if(choice==='save'){try{if(id===currentSession&&editor.hasUnapplied())throw new Error('Apply the property form before saving and closing.');const service=await serviceReady;if(!service)throw new Error('Local Save requires the app service. Export your project first, or Cancel.');const prepared=await ensureSnapshotAssets(entry.project,entry.files);await service.saveSnapshot(prepared);}catch(error){$('authoring-status').textContent=error.message;alert(error.message);return;}}
+async function closeProject(id,explicitDecision){rememberProject();const entry=sessions.get(id);if(!entry)return;let choice='discard';if(entry.project.sessionDirty&&explicitDecision){choice=explicitDecision;}else if(entry.project.sessionDirty){choice=await new Promise(resolve=>{const dialog=node('dialog','close-project-dialog');dialog.innerHTML='<h2>Save changes before closing?</h2><p></p><output></output><footer></footer>';dialog.querySelector('p').textContent=entry.project.working.title;for(const [label,value]of [['Save','save'],['Discard','discard'],['Cancel','cancel']]){const button=node('button','',label);button.type='button';button.onclick=()=>{resolve(value);dialog.close();};dialog.querySelector('footer').append(button);}dialog.addEventListener('cancel',()=>resolve('cancel'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});}if(choice==='cancel')return;if(choice==='save'){try{if(id===currentSession&&editor.hasUnapplied())throw new Error('Apply the property form before saving and closing.');const service=await serviceReady;if(!service)throw new Error('Local Save requires the app service. Export your project first, or Cancel.');const prepared=await ensureSnapshotAssets(entry.project,entry.files);await service.saveSnapshot(prepared);if(sessions.get(id)?.project.revision!==entry.project.revision||(id===currentSession&&editor.hasUnapplied()))throw new Error("New edits arrived while saving. The saved snapshot is retained and this tab stays open with your latest draft.");}catch(error){$('authoring-status').textContent=error.message;alert(error.message);return;}}
  if(id===currentSession){editor.discardSession();currentSession=undefined;}sessions.delete(id);if(pendingRecovery)pendingRecovery.tabs=pendingRecovery.tabs.filter(t=>t.id!==id);if(!currentSession){const next=sessions.values().next().value;if(next)await load(()=>JSON.stringify({format:'turboui-project',version:1,...next.project}),next.files,false,next.private,next);else{noProject=true;document.body.dataset.empty='true';$('flow-workspace').hidden=true;$('guide').hidden=true;empty.hidden=false;}}renderProjects();persistRecovery();}
 
-document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); scheduleRecovery(); });
+document.addEventListener('turboui-project', () => { registerProjectPresets(editor.snapshot().working.authoring?.presets??[]);rememberProject(); renderProjects(); scheduleRecovery(); });
 document.addEventListener('pointerup',scheduleRecovery);document.addEventListener('wheel',scheduleRecovery,{passive:true});
 window.addEventListener('beforeunload', event => {
   rememberProject();persistRecovery();
@@ -12249,6 +12675,12 @@ const workspaces=mountWorkspaces(editor,flowEditor);
 offerRecovery();
 if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
 else openExample();
+
+serviceReady.then(service=>{if(service)mountSessionBridge({api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
+ tabs:()=>[...sessions].map(([id,entry])=>({id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
+ selectTab:async id=>{const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
+ closeTab:async(id,decision)=>{if(!sessions.has(id))throw Error('Unknown open project tab');if(decision==='cancel')return;await closeProject(id,decision);if(sessions.has(id))throw Error('Project tab retained; resolve the save/form error before closing.');}
+});});
 return {};
 })();
 } catch (error) {

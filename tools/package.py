@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
-MODULES = ("command-catalog", "assets", "hierarchy", "layer-edit", "grid", "google-assets", "showcase", "input-schema", "input-domain", "spec", "model", "input", "package-data", "material", "motion", "showcase-render", "presentation", "view", "guide", "preset", "registry", "layout", "context", "authoring-domain", "model-edit", "interchange", "handoff", "project-read", "commands", "editor", "devices", "geometry", "grid-view", "artboard", "scene-review", "routing", "element-browser", "showcase-ui", "flow", "builder", "shared-assets", "service-ui", "asset-library", "shell-icons", "shell", "workspaces", "main")
+MODULES = ("command-catalog", "session-commands", "assets", "hierarchy", "layer-edit", "grid", "google-assets", "showcase", "input-schema", "input-domain", "spec", "model", "input", "package-data", "material", "motion", "showcase-render", "presentation", "view", "guide", "preset", "registry", "layout", "context", "authoring-domain", "model-edit", "interchange", "handoff", "project-read", "commands", "editor", "devices", "geometry", "grid-view", "artboard", "scene-review", "routing", "element-browser", "showcase-ui", "flow", "builder", "shared-assets", "service-ui", "asset-library", "shell-icons", "shell", "workspaces", "session-bridge", "main")
 IMPORT = re.compile(r"^import \{([^}]+)\} from '\./([a-z-]+)\.js';[ \t]*$", re.M)
 EXPORT = re.compile(r"^export (?:async )?(?:function|const) ([A-Za-z_]\w*)", re.M)
 

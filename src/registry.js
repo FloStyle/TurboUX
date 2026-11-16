@@ -20,16 +20,18 @@ export const componentRegistry = [
   {id:'scene',name:'3D scene · assign in 3D',category:'Media',type:'scene',size:[480,320]},
 ];
 
+const sharedPresets=new Map();
 export function registerProjectPresets(presets=[]){
  for(let i=componentRegistry.length-1;i>=0;i--)if(componentRegistry[i].projectLocal)componentRegistry.splice(i,1);
- for(const preset of presets)componentRegistry.push({...preset,projectLocal:true});
+ for(const preset of sharedPresets.values())if(!componentRegistry.some(p=>p.id===preset.id))componentRegistry.push(preset);
+ for(const preset of presets){const index=componentRegistry.findIndex(p=>p.id===preset.id),value={...preset,projectLocal:true};if(index<0)componentRegistry.push(value);else componentRegistry[index]=value;}
 }
 let sharedPresetStore=null;
 export function configurePresetStore(save){sharedPresetStore=save;}
 export function registerUserPreset(input){
  const value=validatePreset(input),template={};for(const key of ['appearance','material','motion','options'])if(value[key])template[key]=structuredClone(value[key]);
  const preset={id:value.id,name:value.name,category:'My presets',type:value.type,size:value.size,template,document:value};
- const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);return preset;
+ sharedPresets.set(value.id,preset);const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0){if(!componentRegistry[existing].projectLocal)componentRegistry[existing]=preset;}else componentRegistry.push(preset);return preset;
 }
 export function userPresetDocument(id){return componentRegistry.find(item=>item.id===id)?.document;}
 try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}

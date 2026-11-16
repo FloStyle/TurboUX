@@ -1163,12 +1163,29 @@ function referenceAsset(path) {
   return new URL(path, document.baseURI).href;
 }
 
-async function projectAssetBlob(path) {
+async function projectAssetBlob(path, filesOverride) {
+  if (filesOverride) { const file=filesOverride.get(path);if(!file)throw new Error('not attached');return file; }
   if (sharedFiles.has(path)) return sharedFiles.get(path);
   if (localFiles) {
     const file = localFiles.get(path);
     if (!file) throw new Error('not attached');
     return file;
+  }
+  // Embedded package assets are already local bytes. Decoding avoids a fetch
+  // that the app's self-only connection policy correctly refuses for data URLs.
+  if (Object.hasOwn(data.images, path)) {
+    const match = /^data:([^;,]+);base64,(.*)$/.exec(data.images[path]);
+    if (!match) throw new Error('Invalid packaged asset encoding');
+    if (match[1] === 'image/svg+xml') {
+      // Only trusted, bundled illustrations take this path. The shared binary
+      // store continues to reject imported SVG; portable copies retain pixels.
+      const image = new Image(); image.src = data.images[path]; await image.decode();
+      if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth > 4096 || image.naturalHeight > 4096) throw new Error('Packaged illustration exceeds raster bounds');
+      const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Packaged illustration conversion failed')), 'image/png'));
+    }
+    return new Blob([Uint8Array.from(atob(match[2]), char => char.charCodeAt(0))], { type: match[1] });
   }
   const response = await fetch(referenceAsset(path), { credentials: 'omit' });
   if (!response.ok) throw new Error('not found');
@@ -1243,16 +1260,18 @@ const componentRegistry = [
   {id:'scene',name:'3D scene · assign in 3D',category:'Media',type:'scene',size:[480,320]},
 ];
 
+const sharedPresets=new Map();
 function registerProjectPresets(presets=[]){
  for(let i=componentRegistry.length-1;i>=0;i--)if(componentRegistry[i].projectLocal)componentRegistry.splice(i,1);
- for(const preset of presets)componentRegistry.push({...preset,projectLocal:true});
+ for(const preset of sharedPresets.values())if(!componentRegistry.some(p=>p.id===preset.id))componentRegistry.push(preset);
+ for(const preset of presets){const index=componentRegistry.findIndex(p=>p.id===preset.id),value={...preset,projectLocal:true};if(index<0)componentRegistry.push(value);else componentRegistry[index]=value;}
 }
 let sharedPresetStore=null;
 function configurePresetStore(save){sharedPresetStore=save;}
 function registerUserPreset(input){
  const value=validatePreset(input),template={};for(const key of ['appearance','material','motion','options'])if(value[key])template[key]=structuredClone(value[key]);
  const preset={id:value.id,name:value.name,category:'My presets',type:value.type,size:value.size,template,document:value};
- const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0)componentRegistry[existing]=preset;else componentRegistry.push(preset);return preset;
+ sharedPresets.set(value.id,preset);const existing=componentRegistry.findIndex(item=>item.id===value.id);if(existing>=0){if(!componentRegistry[existing].projectLocal)componentRegistry[existing]=preset;}else componentRegistry.push(preset);return preset;
 }
 function userPresetDocument(id){return componentRegistry.find(item=>item.id===id)?.document;}
 try{if(typeof localStorage!=='undefined'){const text=localStorage.getItem('turboui.presets.v1');if(text&&text.length<250000)for(const preset of JSON.parse(text).slice(0,100))registerUserPreset(preset);}}catch{}
@@ -1358,12 +1377,12 @@ function validateBuilderRequest(working,input){
  return {projectId:working.id,screen:selected.screen,expectedRevision:input.expectedRevision,description:input.description,referenceScreens:[...references],componentIds:selected.controls};
 }
 ;return {validateSelection,validateBuilderRequest};})();
-modules["authoring-domain"]=(()=>{const { allLayerControls }=modules["hierarchy"];
+modules["authoring-domain"]=(()=>{const { allLayerControls, layerState }=modules["hierarchy"];
 const { validatePreset }=modules["preset"];
 
 function text(value,label,max=160){if(typeof value!=='string'||!value.trim()||value.length>max)throw Error(label+' must contain 1–'+max+' characters.');return value;}
 function id(value){text(value,'ID',120);if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(value))throw Error('Use a stable ID containing letters, numbers, dots, dashes or underscores.');return value;}
-function selected(raw,payload){const screen=raw.screens.find(s=>s.id===payload.screen);if(!screen)throw Error('Choose an existing screen.');if(!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>200)throw Error('Select 1–200 elements.');const controls=payload.controls.map(id=>allLayerControls(screen).find(c=>c.id===id));if(controls.some(c=>!c))throw Error('Selection contains an unknown element.');if(controls.some(c=>c.box?.locked))throw Error('Unlock selected elements before editing.');return controls;}
+function selected(raw,payload){const screen=raw.screens.find(s=>s.id===payload.screen);if(!screen)throw Error('Choose an existing screen.');if(!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>200)throw Error('Select 1–200 elements.');const controls=payload.controls.map(id=>allLayerControls(screen).find(c=>c.id===id));if(controls.some(c=>!c))throw Error('Selection contains an unknown element.');if(controls.some(c=>layerState(screen,c).locked))throw Error('Unlock selected elements or their parent groups before editing.');return controls;}
 function styleAppearance(style){return {fill:style.fill,ink:style.ink,fontSize:style.fontSize,radius:style.radius,padding:style.spacing,hoverFill:style.hover};}
 
 function authoringCommand(raw,type,payload){
