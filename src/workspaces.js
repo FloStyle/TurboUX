@@ -7,7 +7,7 @@ export function mountWorkspaces(editor,flow){
  const $=id=>document.getElementById(id),nav=node('nav','ux-workspaces'),host=node('section','ux-workspace');
  nav.setAttribute('aria-label','Workspaces');host.hidden=true;document.querySelector('.workbar').insertBefore(nav,$('quick-tools'));$('flow-workspace').after(host);
  let current='Canvas',sub='Contexts',device='all',query='',chosenState='',selection='',statusText='',styleSelection='',skillSelection='',libraryTab='Assets';
- const buttons=new Map(),panels=new Map(),screenLinkDrafts=new Map(),disclosureStates=new Map();
+ const buttons=new Map(),panels=new Map(),screenLinkDrafts=new Map(),disclosureStates=new Map(),inputDevices=new Map();
  function button(label,action){const b=node('button','',label);b.type='button';b.onclick=()=>{try{action();}catch(e){statusText=e.message;status.textContent=statusText;}};return b;}
  const status=node('output','ux-status');status.setAttribute('role','status');
  function command(type,payload,origin='human',expectedRevision=editor.snapshot().revision){const c={type,payload,origin,expectedRevision,summary:type};document.dispatchEvent(new CustomEvent('turboux-command',{detail:c}));const result=editor.dispatch(c);statusText='Changes applied. Save to keep them in the local project library.';return result;}
@@ -21,6 +21,8 @@ export function mountWorkspaces(editor,flow){
  function details(value,id){const d=rememberDisclosure(node('details'),id),summary=node('summary','','Inspect metadata / evidence'),pre=node('pre','',JSON.stringify(value,null,2));d.append(summary,pre);return d;}
  function disclosures(){if(current!=='Inputs'||host.hidden||document.body.hasAttribute('data-empty'))return [];return [...host.querySelectorAll('[data-workspace-disclosure]')].map(element=>({id:element.dataset.workspaceDisclosure,label:element.querySelector('summary').textContent,expanded:element.open}));}
  function setDisclosures(name,changes){if(current!=='Inputs'||name!==sub||host.hidden||document.body.hasAttribute('data-empty'))throw Error('Open the requested Inputs tab before changing its disclosures.');const entries=[...host.querySelectorAll('[data-workspace-disclosure]')],targets=changes.map(change=>{const element=entries.find(item=>item.dataset.workspaceDisclosure===change.id);if(!element||typeof change.expanded!=='boolean')throw Error('Unknown visible Inputs disclosure: '+change.id);return {element,change};});for(const {element,change}of targets){element.open=change.expanded;disclosureStates.set(JSON.stringify([editor.snapshot().working.id,sub,change.id]),change.expanded);}return disclosures();}
+ function inputDeviceState(){if(current!=='Inputs'||host.hidden||document.body.hasAttribute('data-empty')||['Review','Proposals'].includes(sub))return null;const doc=editor.snapshot().working.inputs;if(!doc)return null;return {selected:device,available:['all',...doc.devices.map(d=>d.id)],tab:sub};}
+ function setInputDevice(name,value){const state=inputDeviceState();if(!state||name!==sub)throw Error('Open the requested Inputs tab with a Device filter first.');if(!state.available.includes(value))throw Error('Choose a device from the current input document.');device=value;inputDevices.set(editor.snapshot().working.id,value);render();return inputDeviceState();}
  function switchTo(name){current=name;for(const [n,b]of buttons)b.setAttribute('aria-current',n===name?'page':'false');document.body.dataset.uxWorkspace=name;
   $('guide').hidden=name!=='Documentation';$('workbench').hidden=true;$('quick-tools').hidden=false;$('flow-workspace').hidden=name!=='Canvas';host.hidden=name==='Canvas'||name==='Documentation';
   for(const p of panels.values())p.hidden=true;
@@ -64,7 +66,8 @@ export function mountWorkspaces(editor,flow){
   host.append(node('p','ux-summary',doc.actions.length+' actions · '+doc.contexts.length+' contexts · '+doc.states.length+' states · '+(doc.decisions?.length??0)+' decisions'));
   const adapter=raw.authoring?.inputAdapter;if(adapter)host.append(node('p','ux-limits',Object.values(adapter.labels??{}).join(' · ')+' · '+(adapter.activation??'')));
   const tabs=node('nav','ux-subviews');for(const name of ['Contexts','States','Actions','Devices','Conflicts','Screen links','Review','Proposals']){const b=button(name,()=>{sub=name;query='';render();});b.setAttribute('aria-pressed',String(name===sub));tabs.append(b);}host.append(tabs);
-  const filters=node('div','ux-tools'),search=input(query,'search'),devices=select([['all','All devices'],...doc.devices.map(d=>[d.id,d.label??d.id])],device);search.placeholder='Filter '+sub.toLowerCase();search.onchange=()=>{query=search.value;render();};devices.onchange=()=>{device=devices.value;render();};if(sub!=='Proposals')filters.append(field('Search',search));if(!['Review','Proposals'].includes(sub))filters.append(field('Device',devices));if(filters.childElementCount)host.append(filters);
+  device=inputDevices.get(raw.id)??'all';if(device!=='all'&&!doc.devices.some(d=>d.id===device))device='all';
+  const filters=node('div','ux-tools'),search=input(query,'search'),devices=select([['all','All devices'],...doc.devices.map(d=>[d.id,d.label??d.id])],device);search.placeholder='Filter '+sub.toLowerCase();search.onchange=()=>{query=search.value;render();};devices.onchange=()=>setInputDevice(sub,devices.value);if(sub!=='Proposals')filters.append(field('Search',search));if(!['Review','Proposals'].includes(sub))filters.append(field('Device',devices));if(filters.childElementCount)host.append(filters);
   const match=x=>JSON.stringify(x).toLowerCase().includes(query.toLowerCase());
   const kind={Contexts:'contexts',States:'states',Actions:'actions',Devices:'devices'}[sub];
   if(kind){const manage=rememberDisclosure(node('details','ux-card'),'records:'+kind);manage.append(node('summary','','Create, edit or delete '+kind));const picker=select([['','New record'],...doc[kind].map(v=>[v.id,v.label??v.id])],''),id=input(''),label=input(''),deviceKind=select(['keyboard','mouse','gamepad','touch','other'],'keyboard');let original=null;
@@ -133,5 +136,5 @@ export function mountWorkspaces(editor,flow){
   form.append(field('Title',title),field('Guidance Markdown',text),node('p','ux-context',selectionNote()),save,apply,detach,remove,node('p','ux-limits','Applying attaches a screen snapshot. Editing or deleting reusable guidance preserves attached snapshots. No script or agent runs automatically.'));
   const shared=button('Shared SKILL.md packages',()=>document.getElementById('skill-library-open')?.click());list.append(shared);layout.append(list,form);host.append(layout);
  }
- switchTo('Canvas');return {switchTo,disclosures,setDisclosures};
+ switchTo('Canvas');return {switchTo,disclosures,setDisclosures,inputDeviceState,setInputDevice};
 }

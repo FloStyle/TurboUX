@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Ck3SsfJTcdoHxO+s1SAREmsztCnUda2C8TBa4D1teCM='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-S0knu/dP/iaJ4pAkYTHJKi4bevxX4wnjClwNPYUubRM='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUX Workbench</title>
   <style>@layer base, shell, game;
 
@@ -1345,7 +1345,19 @@ button:disabled{opacity:.38;cursor:not-allowed!important}.workbar,.workbar .quic
 
 #stage{isolation:isolate}
 
-.authored-control-preview{--ui-radius:.15rem}.authored-control-preview[data-preview-mode="styled"]{--ui-radius:.48rem}</style>
+.authored-control-preview{--ui-radius:.15rem}.authored-control-preview[data-preview-mode="styled"]{--ui-radius:.48rem}
+
+.saved-projects { width: min(640px, calc(100vw - 32px)); max-height: 85vh; padding: 24px; color: var(--text, #eee); background: #242424; border: 1px solid #666; border-radius: 10px; }
+.saved-projects::backdrop { background: #0009; }
+.saved-projects h2 { margin-top: 0; }
+.saved-projects output { display: block; min-height: 2.5em; margin: 12px 0; }
+.saved-projects fieldset { border: 1px solid #555; padding: 8px; max-height: 45vh; overflow: auto; }
+.saved-project-row { display: flex; align-items: start; gap: 12px; padding: 12px; border-bottom: 1px solid #444; cursor: pointer; }
+.saved-project-row:focus-within { outline: 2px solid #9fc9ff; outline-offset: -2px; }
+.saved-project-row input { width: auto; margin-top: 4px; }
+.saved-project-row span, .saved-project-row small { display: block; }
+.saved-project-row small { color: #bbb; margin-top: 4px; overflow-wrap: anywhere; }
+.saved-projects footer { display: flex; justify-content: end; gap: 8px; margin-top: 16px; }</style>
 </head>
 <body>
   <header class="workbar">
@@ -7332,7 +7344,7 @@ const sessionCommandCatalog = [
   },
   {
     "name": "workspace.subview",
-    "ui": "Inputs and Library local tabs / current Inputs named disclosures from session inspection / Documentation topic ID (returns packaged text)",
+    "ui": "Inputs and Library local tabs / current Inputs device filter (device ID or all) and named disclosures from session inspection / Documentation topic ID (returns packaged text)",
     "payload": {
       "type": "object",
       "properties": {
@@ -7340,6 +7352,7 @@ const sessionCommandCatalog = [
           "type": "string",
           "maxLength": 200
         },
+        "device":{"type":"string","maxLength":200},
         "disclosures":{"type":"array","maxItems":100,"items":{"type":"object","properties":{"id":{"type":"string","maxLength":22000},"expanded":{"type":"boolean"}},"required":["id","expanded"],"additionalProperties":false}}
       },
       "required": [
@@ -11874,19 +11887,29 @@ async function connectService(editor,loadProject,getSelection=()=>null,getContex
  async function saveSnapshot(snapshot){const id=snapshot.working.id;if(!known.has(id)){const existing=await api('projects/'+id);if(existing)throw new Error('A saved project exists. Open its latest revision before overwriting it; export this draft to retain it.');known.set(id,0);}const record=await api('projects/save',{id,expectedRevision:known.get(id),data:snapshot});known.set(id,record.revision);return record;}
  save.onclick=async()=>{try{if(editor.hasUnapplied())throw new Error('Apply or reset the property form before saving.');await ensureProjectAssets(editor);const snapshot=editor.snapshot(),selection=getContext();if(selection)snapshot.editor.selection=selection;const record=await saveSnapshot(snapshot);const current=editor.snapshot();if(current.working.id===snapshot.working.id&&current.revision===snapshot.revision&&!editor.hasUnapplied())editor.markSaved(record.revision);output.textContent='Saved this snapshot to the local project library. Later edits remain unsaved.';}catch(error){output.textContent=error.message;document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'mcp'}));}};
 
- async function openSavedProject(id,expectedRevision){
+ async function openSavedProject(id,expectedRevision,allowed=()=>true){
   if(typeof id!=='string'||!/^[a-z][a-z0-9._-]{0,79}$/.test(id)||id.includes('..'))throw new Error('Choose a valid saved project ID.');
   if(expectedRevision!==undefined&&(!Number.isInteger(expectedRevision)||expectedRevision<1))throw new Error('Provide the inspected saved project revision.');
   if(getOpenProjects().includes(id))throw new Error('This project is already open. Select its tab, or close it explicitly before loading its saved revision.');
-  if(requestOrigin==='assistant'&&editor.hasUnapplied())throw new Error('Apply or reset the current property form before opening another project.');
-  const stamp=()=>{const current=editor.snapshot();return JSON.stringify([current?.working.id,current?.revision,current?.sessionDirty,editor.hasUnapplied(),getContext(),getOpenProjects()]);},before=stamp(),guard=()=>stamp()===before;
+  if(editor.hasUnapplied())throw new Error('Apply or reset the current property form before opening another project.');
+  const stamp=()=>{const current=editor.snapshot();return JSON.stringify([current?.working.id,current?.revision,current?.sessionDirty,editor.hasUnapplied(),getContext(),getOpenProjects()]);},before=stamp(),guard=()=>allowed()&&stamp()===before;
   const record=await api('projects/'+encodeURIComponent(id),undefined,{signal:AbortSignal.timeout(8000)});
   if(!record)throw new Error('Project not found');if(expectedRevision!==undefined&&record.revision!==expectedRevision)throw new Error('Saved project revision changed. Inspect it again before opening.');
   if(!guard())throw new Error('The current editor changed while reading the saved project; its draft was retained.');
   if(!await loadProject(record.data,{guard}))throw new Error('Project opening was declined; current edits and tabs were retained.');
   known.set(id,record.revision);editor.markSaved(record.revision);return {id,revision:record.revision};
  }
- open.onclick=async()=>{try{const list=await api('projects');const id=prompt('Saved project ID:\n'+list.map(r=>r.id+' · r'+r.revision).join('\n'));if(id)await openSavedProject(id);}catch(e){output.textContent=e.message;monitor.open=true;}};
+ const chooser=node('dialog','saved-projects');chooser.setAttribute('aria-labelledby','saved-projects-title');
+ chooser.innerHTML='<h2 id="saved-projects-title">Saved projects</h2><p>Open a saved revision in a project tab. Current drafts are retained.</p><output role="status" aria-live="polite"></output><fieldset><legend>Choose a project</legend><div data-project-list></div></fieldset><footer><button type="button" data-refresh>Refresh</button><button type="button" data-cancel>Cancel</button><button type="button" data-open disabled>Open project</button></footer>';
+ document.body.append(chooser);const chooserStatus=chooser.querySelector('output'),chooserList=chooser.querySelector('[data-project-list]'),chooserOpen=chooser.querySelector('[data-open]'),chooserRefresh=chooser.querySelector('[data-refresh]');let chooserEpoch=0,chooserFetch=null,chosenProject=null;
+ function cancelChooser(){chooserEpoch++;chooserFetch?.abort();chooser.close();}
+ chooser.querySelector('[data-cancel]').onclick=cancelChooser;chooser.addEventListener('cancel',event=>{event.preventDefault();cancelChooser();});
+ async function refreshChooser(){const epoch=++chooserEpoch;chooserFetch?.abort();const controller=new AbortController();chooserFetch=controller;const timeout=setTimeout(()=>controller.abort(),8000);chosenProject=null;chooserOpen.disabled=true;chooserRefresh.disabled=true;chooserList.replaceChildren();chooserStatus.textContent='Loading saved projects…';chooser.setAttribute('aria-busy','true');
+  try{const list=await api('projects',undefined,{signal:chooserFetch.signal});if(epoch!==chooserEpoch||!chooser.open)return;if(!Array.isArray(list))throw Error('Unexpected saved-project response.');const opened=getOpenProjects();for(const item of list){const row=node('label','saved-project-row'),radio=node('input'),text=node('span'),title=node('strong','',item.title||item.id),detail=node('small','',item.id+' · revision '+item.revision);radio.type='radio';radio.name='saved-project';radio.value=item.id;radio.disabled=opened.includes(item.id);if(radio.disabled)detail.append(' · Already open; select its tab, or close it to load the saved copy.');radio.onchange=()=>{chosenProject=item;chooserOpen.disabled=false;};text.append(title,detail);row.append(radio,text);chooserList.append(row);}chooserStatus.textContent=list.length?'Choose a project, then Open project.':'No saved projects yet. Create or import a project, then Save.';
+  }catch(error){if(epoch===chooserEpoch&&chooser.open)chooserStatus.textContent='Could not load saved projects. '+(error.name==='AbortError'?'The request timed out.':error.message)+' Use Refresh to retry.';}finally{clearTimeout(timeout);if(epoch===chooserEpoch){chooserRefresh.disabled=false;chooser.removeAttribute('aria-busy');}}}
+ chooserRefresh.onclick=refreshChooser;
+ chooserOpen.onclick=async()=>{if(!chosenProject)return;const item=chosenProject,epoch=++chooserEpoch;chooserOpen.disabled=true;chooserRefresh.disabled=true;chooserList.querySelectorAll('input').forEach(input=>input.disabled=true);chooserStatus.textContent='Opening '+(item.title||item.id)+'…';chooser.setAttribute('aria-busy','true');try{await openSavedProject(item.id,item.revision,()=>epoch===chooserEpoch&&chooser.open);if(epoch===chooserEpoch)cancelChooser();}catch(error){if(epoch===chooserEpoch&&chooser.open)chooserStatus.textContent=error.message+' Refresh the list to retry.';}finally{if(epoch===chooserEpoch){chooserRefresh.disabled=false;chooser.removeAttribute('aria-busy');}}};
+ open.onclick=()=>{if(!chooser.open)chooser.showModal();refreshChooser();};
  monitor.querySelector('[data-review]').onclick=async()=>{try{const list=await api('proposals');const id=prompt('Proposal ID to inspect:\n'+list.map(r=>r.id).join('\n'));if(!id)return;const record=await api('proposals/'+id);if(!record)throw new Error('Proposal not found');if(confirm(JSON.stringify(record.data,null,2)+'\nApply through revision checks?'))await api('proposals/apply',{id,expectedRevision:record.revision});}catch(e){output.textContent=e.message;monitor.open=true;}};
  mountBuilder({api,editor,loadProject,getSelection,getContext,known,launch:builderLaunch});
  const dialog=node('dialog','skill-editor');dialog.innerHTML='<header><strong>Shared Skill Library</strong><button data-close>Close</button></header><div class="skill-layout"><aside><input data-search type="search" placeholder="Search reusable skills"><select data-category aria-label="Filter skill category"><option value="">All categories</option></select><select data-template aria-label="New skill template"><option value="blank">Blank skill</option><option value="pattern">UI pattern</option><option value="review">Review checklist</option></select><button data-new>New skill</button><div data-list></div></aside><form><output data-status>No skill selected</output><label>Stable ID<input name="id" required></label><label>Title<input name="title" required></label><label>Description<input name="description" required></label><label>Category<input name="category" value="General"></label><label>Tags · comma separated<input name="tags"></label><label>License / rights<input name="license" required></label><label>Provenance<textarea name="provenance" rows="2"></textarea></label><label>SKILL.md<textarea name="markdown" rows="14" spellcheck="false"></textarea></label><details><summary>Supporting text resources</summary><textarea name="resources" hidden></textarea><select data-resource-list aria-label="Supporting resource"></select><label>New text resource path<input data-resource-path placeholder="references/example.md"></label><button type="button" data-resource-add>Add resource</button><button type="button" data-resource-remove>Remove selected resource</button><textarea data-resource-body rows="8" spellcheck="false" aria-label="Resource text"></textarea></details><footer><button type="submit">Save revision</button><button type="button" data-reload>Reload latest</button><button type="button" data-history>Recover revision</button><button type="button" data-draft>Recover local draft</button></footer></form></div>';document.body.append(dialog);
@@ -12020,7 +12043,7 @@ function mountWorkspaces(editor,flow){
  const $=id=>document.getElementById(id),nav=node('nav','ux-workspaces'),host=node('section','ux-workspace');
  nav.setAttribute('aria-label','Workspaces');host.hidden=true;document.querySelector('.workbar').insertBefore(nav,$('quick-tools'));$('flow-workspace').after(host);
  let current='Canvas',sub='Contexts',device='all',query='',chosenState='',selection='',statusText='',styleSelection='',skillSelection='',libraryTab='Assets';
- const buttons=new Map(),panels=new Map(),screenLinkDrafts=new Map(),disclosureStates=new Map();
+ const buttons=new Map(),panels=new Map(),screenLinkDrafts=new Map(),disclosureStates=new Map(),inputDevices=new Map();
  function button(label,action){const b=node('button','',label);b.type='button';b.onclick=()=>{try{action();}catch(e){statusText=e.message;status.textContent=statusText;}};return b;}
  const status=node('output','ux-status');status.setAttribute('role','status');
  function command(type,payload,origin='human',expectedRevision=editor.snapshot().revision){const c={type,payload,origin,expectedRevision,summary:type};document.dispatchEvent(new CustomEvent('turboux-command',{detail:c}));const result=editor.dispatch(c);statusText='Changes applied. Save to keep them in the local project library.';return result;}
@@ -12034,6 +12057,8 @@ function mountWorkspaces(editor,flow){
  function details(value,id){const d=rememberDisclosure(node('details'),id),summary=node('summary','','Inspect metadata / evidence'),pre=node('pre','',JSON.stringify(value,null,2));d.append(summary,pre);return d;}
  function disclosures(){if(current!=='Inputs'||host.hidden||document.body.hasAttribute('data-empty'))return [];return [...host.querySelectorAll('[data-workspace-disclosure]')].map(element=>({id:element.dataset.workspaceDisclosure,label:element.querySelector('summary').textContent,expanded:element.open}));}
  function setDisclosures(name,changes){if(current!=='Inputs'||name!==sub||host.hidden||document.body.hasAttribute('data-empty'))throw Error('Open the requested Inputs tab before changing its disclosures.');const entries=[...host.querySelectorAll('[data-workspace-disclosure]')],targets=changes.map(change=>{const element=entries.find(item=>item.dataset.workspaceDisclosure===change.id);if(!element||typeof change.expanded!=='boolean')throw Error('Unknown visible Inputs disclosure: '+change.id);return {element,change};});for(const {element,change}of targets){element.open=change.expanded;disclosureStates.set(JSON.stringify([editor.snapshot().working.id,sub,change.id]),change.expanded);}return disclosures();}
+ function inputDeviceState(){if(current!=='Inputs'||host.hidden||document.body.hasAttribute('data-empty')||['Review','Proposals'].includes(sub))return null;const doc=editor.snapshot().working.inputs;if(!doc)return null;return {selected:device,available:['all',...doc.devices.map(d=>d.id)],tab:sub};}
+ function setInputDevice(name,value){const state=inputDeviceState();if(!state||name!==sub)throw Error('Open the requested Inputs tab with a Device filter first.');if(!state.available.includes(value))throw Error('Choose a device from the current input document.');device=value;inputDevices.set(editor.snapshot().working.id,value);render();return inputDeviceState();}
  function switchTo(name){current=name;for(const [n,b]of buttons)b.setAttribute('aria-current',n===name?'page':'false');document.body.dataset.uxWorkspace=name;
   $('guide').hidden=name!=='Documentation';$('workbench').hidden=true;$('quick-tools').hidden=false;$('flow-workspace').hidden=name!=='Canvas';host.hidden=name==='Canvas'||name==='Documentation';
   for(const p of panels.values())p.hidden=true;
@@ -12077,7 +12102,8 @@ function mountWorkspaces(editor,flow){
   host.append(node('p','ux-summary',doc.actions.length+' actions · '+doc.contexts.length+' contexts · '+doc.states.length+' states · '+(doc.decisions?.length??0)+' decisions'));
   const adapter=raw.authoring?.inputAdapter;if(adapter)host.append(node('p','ux-limits',Object.values(adapter.labels??{}).join(' · ')+' · '+(adapter.activation??'')));
   const tabs=node('nav','ux-subviews');for(const name of ['Contexts','States','Actions','Devices','Conflicts','Screen links','Review','Proposals']){const b=button(name,()=>{sub=name;query='';render();});b.setAttribute('aria-pressed',String(name===sub));tabs.append(b);}host.append(tabs);
-  const filters=node('div','ux-tools'),search=input(query,'search'),devices=select([['all','All devices'],...doc.devices.map(d=>[d.id,d.label??d.id])],device);search.placeholder='Filter '+sub.toLowerCase();search.onchange=()=>{query=search.value;render();};devices.onchange=()=>{device=devices.value;render();};if(sub!=='Proposals')filters.append(field('Search',search));if(!['Review','Proposals'].includes(sub))filters.append(field('Device',devices));if(filters.childElementCount)host.append(filters);
+  device=inputDevices.get(raw.id)??'all';if(device!=='all'&&!doc.devices.some(d=>d.id===device))device='all';
+  const filters=node('div','ux-tools'),search=input(query,'search'),devices=select([['all','All devices'],...doc.devices.map(d=>[d.id,d.label??d.id])],device);search.placeholder='Filter '+sub.toLowerCase();search.onchange=()=>{query=search.value;render();};devices.onchange=()=>setInputDevice(sub,devices.value);if(sub!=='Proposals')filters.append(field('Search',search));if(!['Review','Proposals'].includes(sub))filters.append(field('Device',devices));if(filters.childElementCount)host.append(filters);
   const match=x=>JSON.stringify(x).toLowerCase().includes(query.toLowerCase());
   const kind={Contexts:'contexts',States:'states',Actions:'actions',Devices:'devices'}[sub];
   if(kind){const manage=rememberDisclosure(node('details','ux-card'),'records:'+kind);manage.append(node('summary','','Create, edit or delete '+kind));const picker=select([['','New record'],...doc[kind].map(v=>[v.id,v.label??v.id])],''),id=input(''),label=input(''),deviceKind=select(['keyboard','mouse','gamepad','touch','other'],'keyboard');let original=null;
@@ -12146,7 +12172,7 @@ function mountWorkspaces(editor,flow){
   form.append(field('Title',title),field('Guidance Markdown',text),node('p','ux-context',selectionNote()),save,apply,detach,remove,node('p','ux-limits','Applying attaches a screen snapshot. Editing or deleting reusable guidance preserves attached snapshots. No script or agent runs automatically.'));
   const shared=button('Shared SKILL.md packages',()=>document.getElementById('skill-library-open')?.click());list.append(shared);layout.append(list,form);host.append(layout);
  }
- switchTo('Canvas');return {switchTo,disclosures,setDisclosures};
+ switchTo('Canvas');return {switchTo,disclosures,setDisclosures,inputDeviceState,setInputDevice};
 }
 return {mountWorkspaces};
 })();
@@ -12158,7 +12184,7 @@ function mountSessionBridge({servicePanel,recovery,guide,api,withAgent,editor,fl
  const $=id=>document.getElementById(id);
  function snapshot(){
   const state={workspace:document.body.dataset.uxWorkspace,project:document.body.hasAttribute('data-empty')?null:{id:editor.snapshot().working.id,revision:editor.snapshot().revision},mode:flow.isPlaying()?'play':flow.isEntered()?'edit':'overview',selection:flow.selectionContext(),camera:flow.sessionCamera(),tabs:tabs(),device:$('device-select').value,leftHidden:$('flow-workspace').classList.contains('left-collapsed'),subview:document.querySelector('.ux-subviews [aria-pressed=true]')?.textContent,filters:Object.fromEntries(Object.keys(filters).map(key=>[key,filterControl(key)?.value??'']))};
-  state.workspaceDisclosures=workspaces.disclosures();state.skillLibrary=servicePanel.skillState();state.screenLanes=flow.screenLanes();state.inspectorDisclosures=flow.inspectorDisclosures();state.servicePanel=servicePanel.panelState();state.recovery=recovery();state.documentation=guide.snapshot();state.artboardPreferences=flow.artboardPreferences();state.offlineLibraryRevision=offline.revision;state.representation=representation();
+  state.inputDevice=workspaces.inputDeviceState();state.workspaceDisclosures=workspaces.disclosures();state.skillLibrary=servicePanel.skillState();state.screenLanes=flow.screenLanes();state.inspectorDisclosures=flow.inspectorDisclosures();state.servicePanel=servicePanel.panelState();state.recovery=recovery();state.documentation=guide.snapshot();state.artboardPreferences=flow.artboardPreferences();state.offlineLibraryRevision=offline.revision;state.representation=representation();
   state.viewPreferences=Object.fromEntries(['canvas-cables','cables-incoming','cables-outgoing','cables-bundle','cables-colors','macro-dots'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]));
   state.viewPreferences.inputSummaries=$('canvas-input-summary-toggle').textContent.startsWith('Hide');
   const fields=[...document.querySelectorAll('input,select,textarea')].filter(e=>e.getClientRects().length).map(e=>[e.id||e.name,e.value,e.checked]);
@@ -12169,7 +12195,7 @@ function mountSessionBridge({servicePanel,recovery,guide,api,withAgent,editor,fl
  const click=id=>{const control=$(id);if(!control||control.disabled)throw Error('Action unavailable in current context: '+id);control.click();};
  async function execute(command){const {type,payload:p}=validateSessionCommand(command);
   if(type==='workspace.open'){if(typeof p.name!=='string')throw Error('Workspace required');workspaces.switchTo(p.name);}
-  else if(type==='workspace.subview'){if(p.disclosures)return {disclosures:workspaces.setDisclosures(p.name,p.disclosures)};if(document.body.dataset.uxWorkspace==='Documentation')return {document:guide.select(p.name)};const button=[...document.querySelectorAll('.ux-subviews button')].find(b=>b.textContent===p.name);if(!button)throw Error('No such local tab in the current workspace');button.click();}
+  else if(type==='workspace.subview'){if(p.device!==undefined){if(p.disclosures)throw Error('Choose a device filter or disclosures, not both.');return {inputDevice:workspaces.setInputDevice(p.name,p.device)};}if(p.disclosures)return {disclosures:workspaces.setDisclosures(p.name,p.disclosures)};if(document.body.dataset.uxWorkspace==='Documentation')return {document:guide.select(p.name)};const button=[...document.querySelectorAll('.ux-subviews button')].find(b=>b.textContent===p.name);if(!button)throw Error('No such local tab in the current workspace');button.click();}
   else if(type==='workspace.filter'){if(typeof p.text!=='string'||p.text.length>200||!filters[p.target])throw Error('Choose a filter and up to 200 characters');if(p.target==='projects')document.querySelector('.project-menu').open=true;const control=filterControl(p.target);if(!control)throw Error('Open the relevant workspace or panel first');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(control,p.text);control.dispatchEvent(new Event('input',{bubbles:true}));control.dispatchEvent(new Event('change',{bubbles:true}));}
   else if(type==='canvas.mode'){workspaces.switchTo('Canvas');if(p.mode===(flow.isPlaying()?'play':flow.isEntered()?'edit':'overview'))return {state:snapshot()};click({overview:'canvas-macro',edit:'canvas-edit',play:'canvas-play',restart:'restart'}[p.mode]);}
   else if(type==='canvas.panel'){if(p.name!=='skills'&&['operation','decision'].some(key=>p[key]!==undefined))throw Error('Skill action fields require panel skills.');if(p.name==='skills'){if(['section','command','expanded'].some(key=>p[key]!==undefined))throw Error('MCP disclosure fields require panel mcp.');return {skill:await servicePanel.skillAction(p)};}if(p.name!=='mcp'&&['section','command','expanded'].some(key=>p[key]!==undefined))throw Error('MCP disclosure fields require panel mcp.');if(p.name==='mcp')servicePanel.configurePanel(p);workspaces.switchTo('Canvas');if(['hide','open'].includes(p.name))$('flow-workspace').classList.toggle('left-collapsed',p.name==='hide');else if(p.name==='properties'){if($('edit-pane').hidden)click('canvas-properties');}else if(p.name==='inputs'){if($('inspector-pane').hidden)click('canvas-inputs');}else if(['grid','showcase'].includes(p.name)){const title=p.name==='grid'?'Named artboard grids and layout guides':'3D showcase scenes';const button=[...document.querySelectorAll('.canvas-contextbar button')].find(b=>b.title===title);if(!button)throw Error('Panel unavailable');button.click();}else document.dispatchEvent(new CustomEvent('turboui-panel',{detail:p.name}));if(p.name==='mcp')return {state:snapshot(),service:await servicePanel.readMonitor()};}

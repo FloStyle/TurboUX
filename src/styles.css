@@ -1338,3 +1338,15 @@ button:disabled{opacity:.38;cursor:not-allowed!important}.workbar,.workbar .quic
 #stage{isolation:isolate}
 
 .authored-control-preview{--ui-radius:.15rem}.authored-control-preview[data-preview-mode="styled"]{--ui-radius:.48rem}
+
+.saved-projects { width: min(640px, calc(100vw - 32px)); max-height: 85vh; padding: 24px; color: var(--text, #eee); background: #242424; border: 1px solid #666; border-radius: 10px; }
+.saved-projects::backdrop { background: #0009; }
+.saved-projects h2 { margin-top: 0; }
+.saved-projects output { display: block; min-height: 2.5em; margin: 12px 0; }
+.saved-projects fieldset { border: 1px solid #555; padding: 8px; max-height: 45vh; overflow: auto; }
+.saved-project-row { display: flex; align-items: start; gap: 12px; padding: 12px; border-bottom: 1px solid #444; cursor: pointer; }
+.saved-project-row:focus-within { outline: 2px solid #9fc9ff; outline-offset: -2px; }
+.saved-project-row input { width: auto; margin-top: 4px; }
+.saved-project-row span, .saved-project-row small { display: block; }
+.saved-project-row small { color: #bbb; margin-top: 4px; overflow-wrap: anywhere; }
+.saved-projects footer { display: flex; justify-content: end; gap: 8px; margin-top: 16px; }

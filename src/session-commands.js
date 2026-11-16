@@ -27,7 +27,7 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "workspace.subview",
-    "ui": "Inputs and Library local tabs / current Inputs named disclosures from session inspection / Documentation topic ID (returns packaged text)",
+    "ui": "Inputs and Library local tabs / current Inputs device filter (device ID or all) and named disclosures from session inspection / Documentation topic ID (returns packaged text)",
     "payload": {
       "type": "object",
       "properties": {
@@ -35,6 +35,7 @@ export const sessionCommandCatalog = [
           "type": "string",
           "maxLength": 200
         },
+        "device":{"type":"string","maxLength":200},
         "disclosures":{"type":"array","maxItems":100,"items":{"type":"object","properties":{"id":{"type":"string","maxLength":22000},"expanded":{"type":"boolean"}},"required":["id","expanded"],"additionalProperties":false}}
       },
       "required": [
