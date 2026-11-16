@@ -194,7 +194,7 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "canvas.view",
-    "ui": "Representation / links / cable preferences / input summaries",
+    "ui": "Representation / links / cable preferences / input summaries / Edit Grid, Snap, Guides, Reference and grid units",
     "payload": {
       "type": "object",
       "properties": {
@@ -231,6 +231,17 @@ export const sessionCommandCatalog = [
         },
         "inputSummaries": {
           "type": "boolean"
+        },
+        "artboard": {
+          "type":"object",
+          "properties": {
+            "grid":{"type":"boolean"},
+            "snap":{"type":"boolean"},
+            "guides":{"type":"boolean"},
+            "reference":{"type":"boolean"},
+            "gridUnits":{"type":"number","minimum":1,"maximum":128}
+          },
+          "additionalProperties":false
         }
       },
       "required": [],

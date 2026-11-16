@@ -19,6 +19,22 @@ export function createArtboard(editor, inspect, message) {
   let grid = true, snap = true, guides=true, step = 8, reference = true, viewMode = 'styled';
   const panel = document.getElementById('layer-panel');
   const defaults = index => ({ x: 96, y: 120 + index * 88, width: 360, height: 64, order: index });
+  function viewPreferences() {
+    const screen=editor.snapshot()?.working.screens.find(item=>item.id===screenId);
+    return {grid:screen?.grid?.visible??grid,snap:screen?.grid?.snap??snap,guides,reference,gridUnits:step,assignedGrid:screen?.grid?.preset??null};
+  }
+  function setViewPreferences(values) {
+    const raw=editor.snapshot()?.working,screen=raw?.screens.find(item=>item.id===screenId);
+    if(!currentBody?.isConnected||!screen)throw Error('Enter a screen in Edit before changing artboard preferences.');
+    for(const [key,value]of Object.entries(values)){
+      if(!['grid','snap','guides','reference','gridUnits'].includes(key))throw Error('Unknown artboard preference.');
+      if(key==='gridUnits'){if(!Number.isInteger(value)||value<1||value>128)throw Error('Grid step must be 1–128 artboard units.');}
+      else if(typeof value!=='boolean')throw Error('Artboard flag must be boolean.');
+    }
+    if(screen.grid&&['grid','snap','gridUnits'].some(key=>Object.hasOwn(values,key)))throw Error('This screen uses an assigned grid. Use grid.edit for its visibility, snapping or units.');
+    ({grid,snap,guides,reference,gridUnits:step}={grid,snap,guides,reference,gridUnits:step,...values});
+    render(currentBody,screen,raw);
+  }
   function change(id, update) {
     editor.change(raw => { const screen = raw.screens.find(item => item.id === screenId); const control = allLayerControls(screen).find(item => item.id === id); update(control, screen, raw); screen.evidence = { status:'proposed', method:'source-review', note:'Authored layer geometry; capture pixels unchanged.' }; }, screenId);
   }
@@ -110,8 +126,8 @@ export function createArtboard(editor, inspect, message) {
     function field(label,value,onchange,type='number'){const wrap=node('label','layer-field');wrap.append(node('span','',label));const input=node('input');input.type=type;input.value=value;input.onchange=()=>{try{onchange(type==='number'?Number(input.value):input.value);}catch(error){message(error.message);input.value=value;}};wrap.append(input);panel.append(wrap);}
     field('Width',vp.width,value=>editor.change(candidate=>candidate.viewport={...vp,width:value},screenId));field('Height',vp.height,value=>editor.change(candidate=>candidate.viewport={...vp,height:value},screenId));
     const options=node('div','layer-options');
-    for(const [label,on,update] of [['Grid',screen.grid?.visible??grid,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid visibility',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{visible:value}}});else grid=value;}],['Snap',screen.grid?.snap??snap,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid snapping',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{snap:value}}});else snap=value;}],['Guides',guides,value=>guides=value],['Reference',reference,value=>reference=value]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);const next=editor.snapshot().working;render(currentBody,next.screens.find(s=>s.id===screen.id),next);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
-    if(!screen.grid)field('Grid units',step,value=>{if(!Number.isInteger(value)||value<1||value>128)throw new Error('Grid step must be 1–128 artboard units.');step=value;render(currentBody,screen,raw);});
+    for(const [label,on,update] of [['Grid',screen.grid?.visible??grid,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid visibility',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{visible:value}}});else setViewPreferences({grid:value});}],['Snap',screen.grid?.snap??snap,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid snapping',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{snap:value}}});else setViewPreferences({snap:value});}],['Guides',guides,value=>setViewPreferences({guides:value})],['Reference',reference,value=>setViewPreferences({reference:value})]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);const next=editor.snapshot().working;render(currentBody,next.screens.find(s=>s.id===screen.id),next);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
+    if(!screen.grid)field('Grid units',step,value=>setViewPreferences({gridUnits:value}));
     panel.append(node('small','','Reference image · immutable background'));
     const tree=node('details','layer-tree');tree.open=treeOpen;tree.append(node('summary','',screen.title));let list=node('div','layer-list');tree.append(list);
     function groupEdit(payload){try{editor.dispatch({type:'group.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Edit layer hierarchy',payload:{screen:screenId,...payload}});}catch(error){message(error.message);}}
@@ -181,7 +197,7 @@ export function createArtboard(editor, inspect, message) {
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
-  return {render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){
+  return {viewPreferences,setViewPreferences,render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){
     if(!currentBody||!screenId)throw Error('Open Edit before selecting layers');
     selection=new Set(ids);selected=ids.at(-1)??null;selectedGroup=null;
     const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId);

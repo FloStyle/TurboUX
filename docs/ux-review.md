@@ -185,3 +185,24 @@ asserts the original field value is restored. Screenshots
 show the actual retained tabs at 1440 by 1000 and 1024 by 768 (Fit after narrowing; the camera otherwise retains its zoom and offset). These synthetic
 fixture captures are evidence, not presentation assets. Browser draft recovery,
 the older load-newer shortcut and other pending matrix rows remain uncertified.
+
+
+## Artboard preference parity
+
+`tools/ux-artboard-preferences-review.mjs` checks all five local inspector
+preferences through the existing `canvas.view` command and shared artboard
+setter. It compares the project before and after to prove the preferences do
+not fabricate model mutations, observes actual grid/reference rendering, and
+performs pointer drags to verify a 32-unit snap step, free movement with Snap
+disabled, and alignment guide visibility. Human changes appear in session
+inspection and invalidate older assistant view revisions. Invalid fractional
+or out-of-range units and unavailable-context requests are refused.
+
+Named grid fields remain revisioned `grid.edit` operations. The local preference
+command refuses those fields before changing another field in the same request;
+the human Grid and Snap switches are checked against the exported project.
+MCP inspection and the visible command search expose the same bounded schema.
+The browser result is `.runtime/ux-review/artboard-preferences-result.json` and
+the rendered inspector capture is `artboard-preferences.png`. The session
+interface still has 14 names. This closes the legacy artboard-preference parity
+gap, without claiming coverage of all named-grid configuration fields.

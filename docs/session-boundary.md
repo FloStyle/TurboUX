@@ -33,3 +33,14 @@ activation commit together after that guard. This operation does not accept a
 path or URL, overwrite an open draft, or grant human Save authority. Close an
 existing tab explicitly before reopening its saved version. The legacy
 load-newer shortcut is a separate UI path and is not certified by these checks.
+
+
+`canvas.view` accepts a bounded optional `artboard` object for local Edit
+preferences: boolean `grid`, `snap`, `guides`, `reference`, and integer
+`gridUnits` from 1 through 128. These call the same setter as the inspector and
+appear in `artboardPreferences` in the session snapshot. They change the view
+revision without fabricating a project edit. Enter a screen in Edit first.
+An assigned named grid owns its visibility, snapping and units in the project:
+use `grid.edit` for those fields. A mixed request containing a forbidden assigned
+grid field is refused before other artboard preferences change. Guide and
+reference visibility remain local even when a named grid is assigned.

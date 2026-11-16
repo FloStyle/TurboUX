@@ -554,6 +554,8 @@ export function createFlow({ editor, preview, editScreen }) {
     selectionContext(){return selected?{screen:selected,controls:entered&&!playing?artboard.selection():[]}:null;},
     selectControls(ids){artboard.select(ids);},
     captureCamera(){return {view:{...(entered?(previousView??view):view)},selected,selection:[...selection]};},
+    artboardPreferences(){return artboard.viewPreferences();},
+    setArtboardPreferences(values){if(!entered||playing)throw Error('Enter a screen in Edit before changing artboard preferences.');artboard.setViewPreferences(values);},
     sessionCamera(){return {view:{...view},selected,selection:[...selection]};},
     setSessionCamera(value){view={...value};setView();},
     restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},

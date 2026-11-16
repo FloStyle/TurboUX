@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-5qWY38e40t4dAKyyAlT08A+omh/e3Vjeysm67hP8KzY='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-iR2J1+feItrfLgavzFi8aurVO5BJzAYd03KT3ktCpjA='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUX Workbench</title>
   <style>@layer base, shell, game;
 
@@ -7498,7 +7498,7 @@ const sessionCommandCatalog = [
   },
   {
     "name": "canvas.view",
-    "ui": "Representation / links / cable preferences / input summaries",
+    "ui": "Representation / links / cable preferences / input summaries / Edit Grid, Snap, Guides, Reference and grid units",
     "payload": {
       "type": "object",
       "properties": {
@@ -7535,6 +7535,17 @@ const sessionCommandCatalog = [
         },
         "inputSummaries": {
           "type": "boolean"
+        },
+        "artboard": {
+          "type":"object",
+          "properties": {
+            "grid":{"type":"boolean"},
+            "snap":{"type":"boolean"},
+            "guides":{"type":"boolean"},
+            "reference":{"type":"boolean"},
+            "gridUnits":{"type":"number","minimum":1,"maximum":128}
+          },
+          "additionalProperties":false
         }
       },
       "required": [],
@@ -10762,6 +10773,22 @@ function createArtboard(editor, inspect, message) {
   let grid = true, snap = true, guides=true, step = 8, reference = true, viewMode = 'styled';
   const panel = document.getElementById('layer-panel');
   const defaults = index => ({ x: 96, y: 120 + index * 88, width: 360, height: 64, order: index });
+  function viewPreferences() {
+    const screen=editor.snapshot()?.working.screens.find(item=>item.id===screenId);
+    return {grid:screen?.grid?.visible??grid,snap:screen?.grid?.snap??snap,guides,reference,gridUnits:step,assignedGrid:screen?.grid?.preset??null};
+  }
+  function setViewPreferences(values) {
+    const raw=editor.snapshot()?.working,screen=raw?.screens.find(item=>item.id===screenId);
+    if(!currentBody?.isConnected||!screen)throw Error('Enter a screen in Edit before changing artboard preferences.');
+    for(const [key,value]of Object.entries(values)){
+      if(!['grid','snap','guides','reference','gridUnits'].includes(key))throw Error('Unknown artboard preference.');
+      if(key==='gridUnits'){if(!Number.isInteger(value)||value<1||value>128)throw Error('Grid step must be 1–128 artboard units.');}
+      else if(typeof value!=='boolean')throw Error('Artboard flag must be boolean.');
+    }
+    if(screen.grid&&['grid','snap','gridUnits'].some(key=>Object.hasOwn(values,key)))throw Error('This screen uses an assigned grid. Use grid.edit for its visibility, snapping or units.');
+    ({grid,snap,guides,reference,gridUnits:step}={grid,snap,guides,reference,gridUnits:step,...values});
+    render(currentBody,screen,raw);
+  }
   function change(id, update) {
     editor.change(raw => { const screen = raw.screens.find(item => item.id === screenId); const control = allLayerControls(screen).find(item => item.id === id); update(control, screen, raw); screen.evidence = { status:'proposed', method:'source-review', note:'Authored layer geometry; capture pixels unchanged.' }; }, screenId);
   }
@@ -10853,8 +10880,8 @@ function createArtboard(editor, inspect, message) {
     function field(label,value,onchange,type='number'){const wrap=node('label','layer-field');wrap.append(node('span','',label));const input=node('input');input.type=type;input.value=value;input.onchange=()=>{try{onchange(type==='number'?Number(input.value):input.value);}catch(error){message(error.message);input.value=value;}};wrap.append(input);panel.append(wrap);}
     field('Width',vp.width,value=>editor.change(candidate=>candidate.viewport={...vp,width:value},screenId));field('Height',vp.height,value=>editor.change(candidate=>candidate.viewport={...vp,height:value},screenId));
     const options=node('div','layer-options');
-    for(const [label,on,update] of [['Grid',screen.grid?.visible??grid,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid visibility',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{visible:value}}});else grid=value;}],['Snap',screen.grid?.snap??snap,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid snapping',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{snap:value}}});else snap=value;}],['Guides',guides,value=>guides=value],['Reference',reference,value=>reference=value]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);const next=editor.snapshot().working;render(currentBody,next.screens.find(s=>s.id===screen.id),next);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
-    if(!screen.grid)field('Grid units',step,value=>{if(!Number.isInteger(value)||value<1||value>128)throw new Error('Grid step must be 1–128 artboard units.');step=value;render(currentBody,screen,raw);});
+    for(const [label,on,update] of [['Grid',screen.grid?.visible??grid,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid visibility',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{visible:value}}});else setViewPreferences({grid:value});}],['Snap',screen.grid?.snap??snap,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid snapping',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{snap:value}}});else setViewPreferences({snap:value});}],['Guides',guides,value=>setViewPreferences({guides:value})],['Reference',reference,value=>setViewPreferences({reference:value})]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);const next=editor.snapshot().working;render(currentBody,next.screens.find(s=>s.id===screen.id),next);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
+    if(!screen.grid)field('Grid units',step,value=>setViewPreferences({gridUnits:value}));
     panel.append(node('small','','Reference image · immutable background'));
     const tree=node('details','layer-tree');tree.open=treeOpen;tree.append(node('summary','',screen.title));let list=node('div','layer-list');tree.append(list);
     function groupEdit(payload){try{editor.dispatch({type:'group.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Edit layer hierarchy',payload:{screen:screenId,...payload}});}catch(error){message(error.message);}}
@@ -10924,7 +10951,7 @@ function createArtboard(editor, inspect, message) {
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
-  return {render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){
+  return {viewPreferences,setViewPreferences,render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){
     if(!currentBody||!screenId)throw Error('Open Edit before selecting layers');
     selection=new Set(ids);selected=ids.at(-1)??null;selectedGroup=null;
     const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId);
@@ -11606,6 +11633,8 @@ function createFlow({ editor, preview, editScreen }) {
     selectionContext(){return selected?{screen:selected,controls:entered&&!playing?artboard.selection():[]}:null;},
     selectControls(ids){artboard.select(ids);},
     captureCamera(){return {view:{...(entered?(previousView??view):view)},selected,selection:[...selection]};},
+    artboardPreferences(){return artboard.viewPreferences();},
+    setArtboardPreferences(values){if(!entered||playing)throw Error('Enter a screen in Edit before changing artboard preferences.');artboard.setViewPreferences(values);},
     sessionCamera(){return {view:{...view},selected,selection:[...selection]};},
     setSessionCamera(value){view={...value};setView();},
     restoreCamera(camera){selected=snapshot.working.screens.some(screen=>screen.id===camera.selected)?camera.selected:null;selection=new Set(camera.selection.filter(id=>snapshot.working.screens.some(screen=>screen.id===id)));view={...camera.view};draw();setView();},
@@ -12003,7 +12032,7 @@ function mountSessionBridge({api,withAgent,editor,flow,workspaces,tabs,selectTab
  const $=id=>document.getElementById(id);
  function snapshot(){
   const state={workspace:document.body.dataset.uxWorkspace,project:document.body.hasAttribute('data-empty')?null:{id:editor.snapshot().working.id,revision:editor.snapshot().revision},mode:flow.isPlaying()?'play':flow.isEntered()?'edit':'overview',selection:flow.selectionContext(),camera:flow.sessionCamera(),tabs:tabs(),device:$('device-select').value,leftHidden:$('flow-workspace').classList.contains('left-collapsed'),subview:document.querySelector('.ux-subviews [aria-pressed=true]')?.textContent,filters:Object.fromEntries(Object.keys(filters).map(key=>[key,filterControl(key)?.value??'']))};
-  state.offlineLibraryRevision=offline.revision;state.representation=representation();
+  state.artboardPreferences=flow.artboardPreferences();state.offlineLibraryRevision=offline.revision;state.representation=representation();
   state.viewPreferences=Object.fromEntries(['canvas-cables','cables-incoming','cables-outgoing','cables-bundle','cables-colors','macro-dots'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]));
   state.viewPreferences.inputSummaries=$('canvas-input-summary-toggle').textContent.startsWith('Hide');
   const fields=[...document.querySelectorAll('input,select,textarea')].filter(e=>e.getClientRects().length).map(e=>[e.id||e.name,e.value,e.checked]);
@@ -12020,7 +12049,7 @@ function mountSessionBridge({api,withAgent,editor,flow,workspaces,tabs,selectTab
   else if(type==='canvas.panel'){workspaces.switchTo('Canvas');if(['hide','open'].includes(p.name))$('flow-workspace').classList.toggle('left-collapsed',p.name==='hide');else if(p.name==='properties'){if($('edit-pane').hidden)click('canvas-properties');}else if(p.name==='inputs'){if($('inspector-pane').hidden)click('canvas-inputs');}else if(['grid','showcase'].includes(p.name)){const title=p.name==='grid'?'Named artboard grids and layout guides':'3D showcase scenes';const button=[...document.querySelectorAll('.canvas-contextbar button')].find(b=>b.title===title);if(!button)throw Error('Panel unavailable');button.click();}else document.dispatchEvent(new CustomEvent('turboui-panel',{detail:p.name}));}
   else if(type==='canvas.camera'){if(p.operation==='set'){const v=p.view;if(!v||![v.x,v.y,v.scale].every(Number.isFinite)||Math.abs(v.x)>100000||Math.abs(v.y)>100000||v.scale<.08||v.scale>2.5)throw Error('Invalid bounded canvas view');flow.setSessionCamera(v);}else click({'fit-all':'flow-fit','fit-selection':'fit-selection','zoom-in':'flow-zoom-in','zoom-out':'flow-zoom-out',reset:'canvas-reset-zoom'}[p.operation]);}
   else if(type==='canvas.select'){const selection=validateSelection(editor.snapshot().working,p);workspaces.switchTo('Canvas');flow.select(selection.screen,p.controls!==undefined);if(flow.selectionContext()?.screen!==selection.screen)throw Error('Screen selection was declined; resolve the local form first');if(p.controls!==undefined)flow.selectControls(selection.controls);}
-  else if(type==='canvas.view'){if(p.representation){const b=document.querySelector('[data-view="'+p.representation+'"]');b.click();}if(p.links){$('canvas-cables').value=p.links;$('canvas-cables').dispatchEvent(new Event('change'));}for(const [key,id]of [['incoming','cables-incoming'],['outgoing','cables-outgoing'],['bundle','cables-bundle'],['colors','cables-colors'],['dots','macro-dots']])if(p[key]!==undefined){if(typeof p[key]!=='boolean')throw Error('View flag must be boolean');$(id).checked=p[key];$(id).dispatchEvent(new Event('change'));}if(p.inputSummaries!==undefined){if(typeof p.inputSummaries!=='boolean')throw Error('View flag must be boolean');const shown=$('canvas-input-summary-toggle').textContent.startsWith('Hide');if(shown!==p.inputSummaries)click('canvas-input-summary-toggle');}}
+  else if(type==='canvas.view'){if(p.artboard)flow.setArtboardPreferences(p.artboard);if(p.representation){const b=document.querySelector('[data-view="'+p.representation+'"]');b.click();}if(p.links){$('canvas-cables').value=p.links;$('canvas-cables').dispatchEvent(new Event('change'));}for(const [key,id]of [['incoming','cables-incoming'],['outgoing','cables-outgoing'],['bundle','cables-bundle'],['colors','cables-colors'],['dots','macro-dots']])if(p[key]!==undefined){if(typeof p[key]!=='boolean')throw Error('View flag must be boolean');$(id).checked=p[key];$(id).dispatchEvent(new Event('change'));}if(p.inputSummaries!==undefined){if(typeof p.inputSummaries!=='boolean')throw Error('View flag must be boolean');const shown=$('canvas-input-summary-toggle').textContent.startsWith('Hide');if(shown!==p.inputSummaries)click('canvas-input-summary-toggle');}}
   else if(type==='input.device'){if(!p.device)throw Error('Device required');$('device-select').value=p.device;$('device-select').dispatchEvent(new Event('change'));}
   else if(type==='project.tab.select')await selectTab(p.id,p);
   else if(type==='project.tab.close'){if(!p.decision)throw Error('Explicit save, discard or cancel decision required');await closeTab(p.id,p.decision);}
