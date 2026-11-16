@@ -95,7 +95,7 @@
   },
   {
     "name": "canvas.panel",
-    "ui": "Panels / Hide / Open / Help MCP (returns connection and recent operations; named section or command disclosure)",
+    "ui": "Panels / Hide / Open / Help MCP / Shared Skill Library open, recover-draft or close (explicit discard/cancel for unsaved form)",
     "payload": {
       "type": "object",
       "properties": {
@@ -107,9 +107,25 @@
             "inputs",
             "grid",
             "showcase",
+            "skills",
             "mcp",
             "hide",
             "open"
+          ]
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "open",
+            "recover-draft",
+            "close"
+          ]
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "discard",
+            "cancel"
           ]
         },
         "section": {

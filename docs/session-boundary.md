@@ -101,3 +101,16 @@ integer track index (0–7). It uses the same human Preview handler, honors
 reduced motion, cancels on completion/render/close, and restores authored
 bounds. It returns trigger, duration, started count and reduced-motion state.
 It does not simulate engine timing or mutate the project.
+
+
+`canvas.panel {name:skills}` opens the shared skill library. Its bounded
+`operation` may be `open`, `recover-draft` or `close`; `decision` is `discard`
+or `cancel` for the latter two operations. A dirty form requires an explicit
+assistant decision. Recovery requires the open library, validates the complete
+local envelope before replacing fields, and returns its draft plus state.
+It accepts incomplete text as a draft; shared Save still requires valid skill
+metadata/front matter and the recovered original base revision. No recovery
+action saves to disk or claims a human origin. Session inspection exposes the
+library state and recovery descriptor, including a view revision updated when
+local recovery content changes. Fields for MCP catalog disclosures and skill
+actions cannot be mixed. No command names or arbitrary paths were added.

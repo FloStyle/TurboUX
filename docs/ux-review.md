@@ -293,3 +293,25 @@ are in `disclosure-motion-result.json`; the 17 workspace regressions also pass.
 The inspector is intentionally scrolled to its animation fields in this capture.
 Live 3D gestures, all numeric combinations and other matrix Pending rows remain
 unverified. This is a feedback candidate, not full parity or product V1 acceptance.
+
+
+## Shared skill local-draft recovery
+
+`tools/ux-skill-draft-review.mjs` covers six real browser/MCP groups. A human
+unsaved skill survives reload and both recovery paths restore exactly the same
+fields without writing a shared revision. The existing panel command now opens
+the library, recovers its local draft or closes it. Dirty forms require explicit
+assistant discard/cancel; human confirmation retains the existing behavior.
+
+Recovery validates the whole bounded draft before replacing fields. Incomplete
+metadata/front matter remains recoverable as draft text; Save still uses the
+full shared skill validator and original expected revision. Malformed resource
+paths leave both form and recovery source intact. An old recovered draft cannot
+overwrite a newer saved revision. Human edits invalidate earlier session requests.
+
+The rendered review found Save/recovery messages scrolling offscreen, so the
+status now stays at the top of the form while fields scroll. Reviewed normal
+and narrow captures are `skill-draft-recovery.png` and `skill-draft-narrow.png`
+in `.runtime/ux-review`; results are `skill-draft-result.json`. The source-build
+workspace regression and existing MCP panel groups also pass. This repair is
+after the frozen feedback candidate `30c7de4`; that versioned package is unchanged.

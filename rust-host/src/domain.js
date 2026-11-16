@@ -1684,6 +1684,18 @@ function executeProjectCommand(current, command) {
 ;return {executeProjectCommand};})();
 modules["skill"]=(()=>{const validId=id=>typeof id==='string'&&/^[a-z][a-z0-9._-]{0,79}$/.test(id)&&!id.includes('..');
 function check(value,message){if(!value)throw new Error(message);}
+// Drafts may contain incomplete metadata/front matter; Save still uses validateSkill.
+function validateSkillDraft(value){
+ check(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>['data','revision'].includes(key)),'Invalid recovery envelope');
+ check(Number.isSafeInteger(value.revision)&&value.revision>=0,'Invalid recovery revision');
+ const data=value.data,limits={id:80,title:160,description:1000,license:300,provenance:2000,markdown:100000,category:80};
+ check(data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).every(key=>Object.hasOwn(limits,key)||['tags','resources'].includes(key)),'Invalid recovery fields');
+ for(const [key,limit]of Object.entries(limits))check((key==='category'&&data[key]===undefined)||(typeof data[key]==='string'&&data[key].length<=limit),'Invalid recovery '+key);
+ check(data.tags===undefined||(Array.isArray(data.tags)&&data.tags.length<=12&&data.tags.every(tag=>typeof tag==='string'&&tag.length<=40)),'Invalid recovery tags');
+ const resources=data.resources??{};check(resources&&typeof resources==='object'&&!Array.isArray(resources)&&Object.keys(resources).length<=32,'Invalid recovery resources');
+ for(const [name,text]of Object.entries(resources)){check(/^(?:references\/)?[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(md|json|txt)$/.test(name)&&!name.includes('..'),'Unsupported recovery resource path');check(typeof text==='string'&&text.length<=100000,'Invalid recovery resource text');}
+ check(new TextEncoder().encode(JSON.stringify(value)).length<=500000,'Recovery draft too large');return structuredClone({...value,data:{...data,resources}});
+}
 function validateSkill(value){
  check(value&&Object.keys(value).every(key=>['id','title','description','license','provenance','markdown','resources','category','tags'].includes(key)),'Unknown skill metadata field');
  check(value&&validId(value.id),'Invalid stable skill ID');check(typeof value.title==='string'&&value.title.trim()&&value.title.length<=160,'Skill title required');
@@ -1698,6 +1710,6 @@ function validateSkill(value){
  for(const [name,text] of Object.entries(resources)){check(/^(?:references\/)?[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(md|json|txt)$/.test(name)&&!name.includes('..'),'Unsupported resource path');check(typeof text==='string'&&text.length<=100000,'Resource exceeds size limit');}
  check(new TextEncoder().encode(JSON.stringify(value)).length<=500000,'Skill package too large');return structuredClone({...value,resources});
 }
-;return {validateSkill};})();
+;return {validateSkillDraft,validateSkill};})();
 globalThis.TextEncoder=class {encode(text){const bytes=[];for(const character of String(text)){let c=character.codePointAt(0);if(c>=0xd800&&c<=0xdfff)c=0xfffd;if(c<128)bytes.push(c);else if(c<2048)bytes.push(192|(c>>6),128|(c&63));else if(c<65536)bytes.push(224|(c>>12),128|((c>>6)&63),128|(c&63));else bytes.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));}return new Uint8Array(bytes);}};
 globalThis.turbouiDomain=(operation,text)=>{try{const input=JSON.parse(text);let value;if(operation==='selection'){value=modules.context.validateSelection(input.working,input.selection);}else if(operation==='builder.request'){value=modules.context.validateBuilderRequest(input.working,input.request);}else if(operation==='validate'){modules.spec.parseSpec(JSON.stringify(input));value=input;}else if(operation==='preset'){value=modules.preset.validatePreset(input);}else if(operation==='skill'){value=modules.skill.validateSkill(input);}else if(operation==='command'){value=modules.commands.executeProjectCommand(input.current,input.command);}else throw new Error('Unsupported domain operation');return JSON.stringify({ok:true,value});}catch(error){return JSON.stringify({ok:false,error:String(error.message).slice(0,2000)});}};
