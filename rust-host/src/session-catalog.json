@@ -26,13 +26,34 @@
   },
   {
     "name": "workspace.subview",
-    "ui": "Inputs and Library local tabs / Documentation topic ID from session inspection (returns packaged text)",
+    "ui": "Inputs and Library local tabs / current Inputs named disclosures from session inspection / Documentation topic ID (returns packaged text)",
     "payload": {
       "type": "object",
       "properties": {
         "name": {
           "type": "string",
           "maxLength": 200
+        },
+        "disclosures": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 22000
+              },
+              "expanded": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "expanded"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

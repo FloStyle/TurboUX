@@ -114,3 +114,13 @@ action saves to disk or claims a human origin. Session inspection exposes the
 library state and recovery descriptor, including a view revision updated when
 local recovery content changes. Fields for MCP catalog disclosures and skill
 actions cannot be mixed. No command names or arbitrary paths were added.
+
+
+`workspace.subview` optionally accepts `disclosures:[{id,expanded}]` for the
+already-open named Inputs tab. `state.workspaceDisclosures` lists its current
+IDs, labels and expansion state. The complete requested set must resolve in
+the visible tab before any disclosure changes. These operations preserve
+project data/revision and cannot select arbitrary DOM nodes. IDs may include
+imported conflict keys, so their bounded length is 22,000 characters; the
+array is limited to 100 entries. Human and MCP expansion use the same state
+map keyed by project, tab and disclosure, and session view revisions cover it.

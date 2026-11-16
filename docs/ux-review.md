@@ -336,3 +336,33 @@ configuration form. Results: `.runtime/ux-review/factory-race-result.json`.
 These edge cases exist in the frozen `30c7de4` feedback package. Keep its
 Factory project/fields unchanged until Save finishes; a shared refresh may need
 a workspace reopen. This later source patch does not replace that frozen build.
+
+
+## Inputs contextual disclosure review
+
+`tools/ux-input-disclosures-review.mjs` covers four groups across all seven
+disclosure-bearing Inputs tabs. Each current form/evidence section has a
+discoverable ID. The existing `workspace.subview` action expands/collapses
+only entries in the already-open named Inputs tab. It validates the complete
+set before changes. Hidden filtered entries, unknown IDs, another tab or
+workspace refuse; human changes invalidate stale requests.
+
+Human/MCP disclosure state survives search and workspace redraw and stays
+isolated between projects with identical input IDs. Rendered context, state,
+action, device, conflict and screen evidence is compared with actual saved
+input/MCP results. No project model or saved revision changes. Unknown trigger
+semantics remain unknown. Normal/narrow full-shell captures are
+`input-disclosures.png` and `input-disclosures-narrow.png` under
+`.runtime/ux-review`; the result is `input-disclosures-result.json`.
+
+Rendered review also exposed a flex-item shrink issue: Inputs occupied only
+its content width and left blank workspace space. The workspace now fills
+the available width, verified at 1440 and 1024 pixels. The workspace regression
+now opens a section only if collapsed, because redraw no longer implicitly
+closes it; its original create/edit/delete assertions remain intact.
+
+The live Inputs device dropdown still has no session selection field, though
+its data queries and human behavior have focused evidence. Live 3D gestures,
+Google downloads and the matrix Pending combinations remain outstanding.
+This is the final bounded source batch held for integrator review, not a full
+parity or V1 completion claim. The frozen `30c7de4` feedback build is unchanged.
