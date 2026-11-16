@@ -1,35 +1,49 @@
-"""Package the explicitly built Rust preview, without Node or user data."""
+"""Package one explicitly built generic application; projects are external data."""
 from pathlib import Path
 import hashlib
 import json
+import shutil
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "dist"
-OUT.mkdir(exist_ok=True)
+OUT = ROOT / "release"
 binary = ROOT / "desktop-host/target/debug/turboui-desktop.exe"
 if not binary.is_file():
     raise SystemExit("Build desktop-host first; this packager does not run builds.")
-for private in (False, True):
-    entries = [(binary, "TurboUX.exe"), (ROOT / "docs/turboux-guide.md", "README.md")]
-    for name in ["index.html", "assets", "skills"] + (["local-examples/current-game"] if private else []):
-        source = ROOT / name
-        for file in ([source] if source.is_file() else source.rglob("*")):
-            if ("local-examples" in file.relative_to(ROOT).parts and "references" in file.relative_to(ROOT).parts) or file.name in {"palette-inventory.json","palette-glass-evidence.md"}:
-                continue
-            if not file.is_file():
-                continue
-            if file.is_symlink():
-                raise ValueError("Symlink refused: " + str(file))
+entries = [(binary, "TurboUX.exe"), (ROOT / "docs/turboux-guide.md", "README.md")]
+for name in ["index.html", "assets", "skills"]:
+    source = ROOT / name
+    for file in ([source] if source.is_file() else sorted(source.rglob("*"))):
+        if file.is_symlink():
+            raise ValueError("Symlink refused: " + str(file))
+        if file.is_file():
             entries.append((file, "app/" + file.relative_to(ROOT).as_posix()))
-    for file in (ROOT / "adapters/figma").iterdir():
-        if file.is_file() and not file.is_symlink():
-            entries.append((file, "adapters/figma/" + file.name))
-    target = OUT / ("TurboUX-0.1.0-rust-preview-" + ("private-SAMPLE" if private else "generic") + ".zip")
-    manifest = []
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for source, name in entries:
-            archive.write(source, name)
-            manifest.append({"path": name, "sha256": hashlib.sha256(source.read_bytes()).hexdigest()})
-        archive.writestr("manifest.json", json.dumps(manifest, indent=2))
-    print(target)
+for file in sorted((ROOT / "adapters/figma").iterdir()):
+    if file.is_file() and not file.is_symlink():
+        entries.append((file, "adapters/figma/" + file.name))
+stage = ROOT / ".runtime" / ("release-stage-" + str(time.time_ns()))
+stage.mkdir(parents=True)
+for source, name in entries:
+    target = stage / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
+(stage / "Start TurboUX.cmd").write_text('@echo off\nsetlocal\n"%~dp0TurboUX.exe" %*\n', encoding="utf-8")
+manifest = [{"path": file.relative_to(stage).as_posix(), "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
+            for file in sorted(stage.rglob("*")) if file.is_file()]
+(stage / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+OUT.mkdir(exist_ok=True)
+# Retain previous output; never silently overwrite a running executable.
+previous = [path for path in [OUT / "TurboUX", OUT / "TurboUX.zip"] if path.exists()]
+if previous:
+    archive = ROOT / ".runtime" / ("archived-release-" + str(time.time_ns()))
+    archive.mkdir()
+    (archive / "ARCHIVED.txt").write_text("Superseded release. Use release/TurboUX.zip. No user data was removed.\n")
+    for path in previous:
+        path.rename(archive / path.name)
+stage.rename(OUT / "TurboUX")
+with zipfile.ZipFile(OUT / "TurboUX.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+    for file in sorted((OUT / "TurboUX").rglob("*")):
+        if file.is_file():
+            archive.write(file, file.relative_to(OUT / "TurboUX").as_posix())
+print(OUT / "TurboUX.zip")

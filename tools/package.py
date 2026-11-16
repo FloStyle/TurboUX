@@ -1,6 +1,5 @@
 """Write the standalone generic TurboUX entry point from local source files."""
 
-import argparse
 import base64
 import hashlib
 import json
@@ -52,7 +51,7 @@ def bundle_script():
     return script
 
 
-def package_data(private_sample=False):
+def package_data():
     guide = json.loads(read(SOURCE / "guide-catalog.json"))
     texts = {}
     for _, entries in guide:
@@ -64,26 +63,17 @@ def package_data(private_sample=False):
     image = "assets/pause-reference.svg"
     encoded = base64.b64encode((ROOT / image).read_bytes()).decode("ascii")
     payload = {"guide": guide, "text": texts, "images": {image: "data:image/svg+xml;base64," + encoded}}
-    if private_sample:
-        flow = json.loads(read(ROOT / "local-examples/current-game/working-project.json")) if (ROOT / "local-examples/current-game/working-project.json").exists() else json.loads(read(ROOT / "local-examples/current-game/flow.json"))
-
-        for screen in flow["screens"]:
-            if screen["id"] == "pause":
-                screen["evidence"]["note"] += " Archive caveat: Start to Home was marked assumed, not verified."
-        payload["startup"] = flow
-        payload["privateEntry"] = True
-        payload["paletteEvidence"] = json.loads(read(ROOT / "local-examples/current-game/palette-summary.json"))
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def package(private_sample=False):
+def package():
     script = bundle_script()
     style = read(SOURCE / "styles.css").rstrip()
     if "</style" in style.lower():
         raise ValueError("The stylesheet contains a closing style tag")
     values = {
         "STYLES": style.replace("@@NOTO_FONT@@", base64.b64encode((ROOT / "assets/fonts/NotoSans.ttf").read_bytes()).decode()),
-        "PACKAGE_DATA": package_data(private_sample),
+        "PACKAGE_DATA": package_data(),
         "RUNTIME": script,
         "SCRIPT_HASH": base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii"),
     }
@@ -92,15 +82,14 @@ def package(private_sample=False):
         if template.count(f"@@{name}@@") != 1:
             raise ValueError(f"Expected one template marker for {name}")
     output = re.sub(r"@@([A-Z_]+)@@", lambda match: values[match[1]], template)
-    destination_path = ROOT / ("local-examples/current-game/index.html" if private_sample else "index.html")
-    if private_sample:
-        output = output.replace("<title>TurboUX Workbench</title>", "<title>SAMPLE · TurboUX private workspace</title>")
+    destination_path = ROOT / "index.html"
     with destination_path.open("w", encoding="utf-8", newline="\n") as destination:
         destination.write(output)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--private-sample", action="store_true", help="Write the private SAMPLE entry beside its unchanged local captures")
-    package(parser.parse_args().private_sample)
+    import sys
+    if len(sys.argv) != 1:
+        raise SystemExit("One generic application is produced. Import project archives in that application.")
+    package()
 

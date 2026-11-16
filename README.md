@@ -4,11 +4,11 @@ TurboUX is a local game UX authoring preview with one revisioned project shared 
 
 ## Run the current preview
 
-Extract `dist/TurboUX-0.1.0-rust-preview-generic.zip` and run `TurboUX.exe`. Native mode chooses an available loopback port. The application requires the Windows WebView2 runtime; Node is not required.
+Extract `release/TurboUX.zip` and run `Start TurboUX.cmd`, or run `release/TurboUX/Start TurboUX.cmd` from the prepared checkout. There is one generic application for every project. Native mode chooses an available loopback port. The application requires the Windows WebView2 runtime; Node is not required.
 
 For browser mode, run `TurboUX.exe --web` and open the printed local URL (port 4318 by default). Set `TURBOUI_PORT=0` to choose an available port. The legacy environment names and application-data directory are intentionally retained for compatibility.
 
-The optional private package includes its project under `app/local-examples/`. Open that project's `index.html` at the corresponding local service URL, or use Project → Open capture folder / Import portable project. The generic package contains no private project, profile, report or asset. The private working folder retains original captures and reference material separately from the authored working project.
+Project folders remain separate from the application. Use Export / Import → Import portable project to open a `.turboui` archive, then Save to keep it in the local library. Project tabs let private projects and the generic demo coexist in this same application. The release contains no private project, profile, report or asset. Keep original captures and reference material in the separate project folder.
 
 ## Author, review and play
 
@@ -27,12 +27,11 @@ Save writes a revision to the local service. Project JSON retains authored model
 npm run emit:typed
 npm run typecheck
 python tools/package.py
-python tools/package.py --private-sample
 python tools/package-domain.py
 cargo build --manifest-path desktop-host/Cargo.toml --locked
 python tools/package-rust.py
 ```
 
-Private packaging requires the optional local project folder. Generic HTML packaging works without it. Do not package the private `references/` directory.
+`package-rust.py` writes only `release/TurboUX.zip` and the matching `release/TurboUX` application. The former Node packager delegates to this same release packager. Generic HTML packaging works without any project folder. Old distributions are archival evidence, not alternate current applications.
 
 See [verification and limits](docs/turboux-validation.md), [input command parity](docs/parity.md), and [shared command boundary](docs/command-boundary.md). The older Node host remains a development reference; the Rust host supplies portable binary assets. Do not run two hosts against one data root.

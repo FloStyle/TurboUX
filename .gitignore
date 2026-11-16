@@ -1,6 +1,7 @@
 node_modules/
 .runtime/
 dist/
+release/
 *.log
 *.local.json
 .env*
