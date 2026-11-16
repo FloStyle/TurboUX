@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-NuwKJ1UJOOK29sOzk+s8r8KWOm0iz4/AGRr0opsP9Vk='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-JyV7vUfPTnarS5GkkN3zey4hCUc6BfkhW7M10Z6uu+U='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUX Workbench</title>
   <style>@layer base, shell, game;
 
@@ -12435,6 +12435,14 @@ function send(intent, moveFocus = true, note) {
 }
 
 for (const host of [stage, modal]) {
+  host.addEventListener('pointerdown', event => {
+    // Pointer focus would redraw this button before its click arrives. Activation
+    // below moves logical and DOM focus together after the action has run.
+    if (event.button === 0 && flowEditor.isPlaying() && !editor.isEditing() &&
+        onCurrentSurface(event.target) && event.target.closest('button[data-control]')) {
+      event.preventDefault();
+    }
+  });
   host.addEventListener('click', event => {
     if (!onCurrentSurface(event.target)) return;
     const target = event.target.closest('button[data-control], [data-hotspot], button[data-intent]');

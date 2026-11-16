@@ -462,6 +462,14 @@ function send(intent, moveFocus = true, note) {
 }
 
 for (const host of [stage, modal]) {
+  host.addEventListener('pointerdown', event => {
+    // Pointer focus would redraw this button before its click arrives. Activation
+    // below moves logical and DOM focus together after the action has run.
+    if (event.button === 0 && flowEditor.isPlaying() && !editor.isEditing() &&
+        onCurrentSurface(event.target) && event.target.closest('button[data-control]')) {
+      event.preventDefault();
+    }
+  });
   host.addEventListener('click', event => {
     if (!onCurrentSurface(event.target)) return;
     const target = event.target.closest('button[data-control], [data-hotspot], button[data-intent]');
