@@ -27,7 +27,7 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "workspace.subview",
-    "ui": "Inputs and Library local tabs",
+    "ui": "Inputs and Library local tabs / Documentation topic ID from session inspection (returns packaged text)",
     "payload": {
       "type": "object",
       "properties": {
@@ -44,13 +44,15 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "workspace.filter",
-    "ui": "Screen, Factory, Inputs, asset-page and command search",
+    "ui": "Project menu, Documentation, Screen, Factory, Inputs, asset-page and command search",
     "payload": {
       "type": "object",
       "properties": {
         "target": {
           "type": "string",
           "enum": [
+            "projects",
+            "documentation",
             "screens",
             "factory",
             "inputs",

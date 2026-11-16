@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-iR2J1+feItrfLgavzFi8aurVO5BJzAYd03KT3ktCpjA='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-7EvcH3QK1O55Jmk0m42SkijRN+MpdGRYJDUpFO9wpEs='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUX Workbench</title>
   <style>@layer base, shell, game;
 
@@ -7331,7 +7331,7 @@ const sessionCommandCatalog = [
   },
   {
     "name": "workspace.subview",
-    "ui": "Inputs and Library local tabs",
+    "ui": "Inputs and Library local tabs / Documentation topic ID from session inspection (returns packaged text)",
     "payload": {
       "type": "object",
       "properties": {
@@ -7348,13 +7348,15 @@ const sessionCommandCatalog = [
   },
   {
     "name": "workspace.filter",
-    "ui": "Screen, Factory, Inputs, asset-page and command search",
+    "ui": "Project menu, Documentation, Screen, Factory, Inputs, asset-page and command search",
     "payload": {
       "type": "object",
       "properties": {
         "target": {
           "type": "string",
           "enum": [
+            "projects",
+            "documentation",
             "screens",
             "factory",
             "inputs",
@@ -9678,8 +9680,19 @@ function createGuide(root) {
     }
   }
 
-  const search = node('input','skill-search'); search.type='search';search.placeholder='Search skills and guidance';search.setAttribute('aria-label','Search skill and guidance contents');nav.prepend(search);
-  search.addEventListener('input',()=>{const query=search.value.trim().toLowerCase();for(const button of nav.querySelectorAll('[data-document]')){const entry=documents.get(button.dataset.document);let content='';try{content=packageText(entry.path);}catch{}button.hidden=!(entry.label+' '+content).toLowerCase().includes(query);}for(const section of nav.querySelectorAll('.guide-group'))section.hidden=![...section.querySelectorAll('button')].some(button=>!button.hidden);});
+  const search = node('input','skill-search'); search.type='search';search.id='guide-search';search.placeholder='Search documentation';search.setAttribute('aria-label','Search documentation');
+  const matches=node('p','guide-status');matches.setAttribute('role','status');matches.hidden=true;
+  root.querySelector('.guide-reader').prepend(search,matches);
+  search.addEventListener('input',()=>{
+    const query=search.value.trim().toLowerCase();let count=0;
+    for(const button of nav.querySelectorAll('[data-document]')){
+      const entry=documents.get(button.dataset.document);let text='';try{text=packageText(entry.path);}catch{}
+      const shown=(entry.label+' '+text).toLowerCase().includes(query);button.hidden=!shown;if(shown)count++;
+      const option=[...topic.options].find(item=>item.value===entry.id);option.hidden=!shown;option.disabled=!shown;
+    }
+    for(const section of nav.querySelectorAll('.guide-group'))section.hidden=![...section.querySelectorAll('button')].some(button=>!button.hidden);
+    matches.hidden=!query;matches.textContent=count?count+' matching topic'+(count===1?'':'s'):'No matching topics. Clear the search to show all documentation.';
+  });
   nav.addEventListener('click', event => {
     const id = event.target.closest('[data-document]')?.dataset.document;
     if (id) open(id, true);
@@ -9702,7 +9715,11 @@ function createGuide(root) {
     status.textContent = '';
   });
 
-  return { show: () => { if (!selected) open(); } };
+  return {
+    show: () => { if (!selected) open(); },
+    snapshot: () => ({selected:selected??null,topics:[...documents.values()].map(entry=>({id:entry.id,title:entry.label,matching:![...topic.options].find(option=>option.value===entry.id)?.disabled}))}),
+    select(id){if(!documents.has(id))throw Error('Unknown packaged documentation topic. Inspect the available topic IDs.');open(id,true);if(payload===undefined)throw Error('Packaged documentation is unavailable.');return {id,title:title.textContent,text:payload};}
+  };
 }
 return {createGuide};
 })();
@@ -12027,24 +12044,24 @@ return {mountWorkspaces};
 modules["session-bridge"] = (() => {
 const { sessionCommandCatalog,validateSessionCommand } = modules["session-commands"];
 const { validateSelection } = modules["context"];
-function mountSessionBridge({api,withAgent,editor,flow,workspaces,tabs,selectTab,closeTab,offline,representation}){
+function mountSessionBridge({guide,api,withAgent,editor,flow,workspaces,tabs,selectTab,closeTab,offline,representation}){
  const id=crypto.randomUUID();let revision=0,last='',completed=[],stopped=false,lastError='',timer=null,polling=false;
  const $=id=>document.getElementById(id);
  function snapshot(){
   const state={workspace:document.body.dataset.uxWorkspace,project:document.body.hasAttribute('data-empty')?null:{id:editor.snapshot().working.id,revision:editor.snapshot().revision},mode:flow.isPlaying()?'play':flow.isEntered()?'edit':'overview',selection:flow.selectionContext(),camera:flow.sessionCamera(),tabs:tabs(),device:$('device-select').value,leftHidden:$('flow-workspace').classList.contains('left-collapsed'),subview:document.querySelector('.ux-subviews [aria-pressed=true]')?.textContent,filters:Object.fromEntries(Object.keys(filters).map(key=>[key,filterControl(key)?.value??'']))};
-  state.artboardPreferences=flow.artboardPreferences();state.offlineLibraryRevision=offline.revision;state.representation=representation();
+  state.documentation=guide.snapshot();state.artboardPreferences=flow.artboardPreferences();state.offlineLibraryRevision=offline.revision;state.representation=representation();
   state.viewPreferences=Object.fromEntries(['canvas-cables','cables-incoming','cables-outgoing','cables-bundle','cables-colors','macro-dots'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]));
   state.viewPreferences.inputSummaries=$('canvas-input-summary-toggle').textContent.startsWith('Hide');
   const fields=[...document.querySelectorAll('input,select,textarea')].filter(e=>e.getClientRects().length).map(e=>[e.id||e.name,e.value,e.checked]);
   const text=JSON.stringify([state,fields]);if(text!==last){last=text;revision++;}return state;
  }
- const filters={screens:'#canvas-search',factory:'.element-browser [data-search]',inputs:'.ux-workspace input[type=search]',assets:'.binary-library input[aria-label="Search asset page"]',commands:'.command-browser input'};
+ const filters={projects:'.project-menu input[aria-label="Search projects"]',documentation:'#guide-search',screens:'#canvas-search',factory:'.element-browser [data-search]',inputs:'.ux-workspace input[type=search]',assets:'.binary-library input[aria-label="Search asset page"]',commands:'.command-browser input'};
  const filterControl=key=>[...document.querySelectorAll(filters[key])].find(control=>control.getClientRects().length);
  const click=id=>{const control=$(id);if(!control||control.disabled)throw Error('Action unavailable in current context: '+id);control.click();};
  async function execute(command){const {type,payload:p}=validateSessionCommand(command);
   if(type==='workspace.open'){if(typeof p.name!=='string')throw Error('Workspace required');workspaces.switchTo(p.name);}
-  else if(type==='workspace.subview'){const button=[...document.querySelectorAll('.ux-subviews button')].find(b=>b.textContent===p.name);if(!button)throw Error('No such local tab in the current workspace');button.click();}
-  else if(type==='workspace.filter'){if(typeof p.text!=='string'||p.text.length>200||!filters[p.target])throw Error('Choose a filter and up to 200 characters');const control=filterControl(p.target);if(!control)throw Error('Open the relevant workspace or panel first');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(control,p.text);control.dispatchEvent(new Event('input',{bubbles:true}));control.dispatchEvent(new Event('change',{bubbles:true}));}
+  else if(type==='workspace.subview'){if(document.body.dataset.uxWorkspace==='Documentation')return {document:guide.select(p.name)};const button=[...document.querySelectorAll('.ux-subviews button')].find(b=>b.textContent===p.name);if(!button)throw Error('No such local tab in the current workspace');button.click();}
+  else if(type==='workspace.filter'){if(typeof p.text!=='string'||p.text.length>200||!filters[p.target])throw Error('Choose a filter and up to 200 characters');if(p.target==='projects')document.querySelector('.project-menu').open=true;const control=filterControl(p.target);if(!control)throw Error('Open the relevant workspace or panel first');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(control,p.text);control.dispatchEvent(new Event('input',{bubbles:true}));control.dispatchEvent(new Event('change',{bubbles:true}));}
   else if(type==='canvas.mode'){workspaces.switchTo('Canvas');if(p.mode===(flow.isPlaying()?'play':flow.isEntered()?'edit':'overview'))return {state:snapshot()};click({overview:'canvas-macro',edit:'canvas-edit',play:'canvas-play',restart:'restart'}[p.mode]);}
   else if(type==='canvas.panel'){workspaces.switchTo('Canvas');if(['hide','open'].includes(p.name))$('flow-workspace').classList.toggle('left-collapsed',p.name==='hide');else if(p.name==='properties'){if($('edit-pane').hidden)click('canvas-properties');}else if(p.name==='inputs'){if($('inspector-pane').hidden)click('canvas-inputs');}else if(['grid','showcase'].includes(p.name)){const title=p.name==='grid'?'Named artboard grids and layout guides':'3D showcase scenes';const button=[...document.querySelectorAll('.canvas-contextbar button')].find(b=>b.title===title);if(!button)throw Error('Panel unavailable');button.click();}else document.dispatchEvent(new CustomEvent('turboui-panel',{detail:p.name}));}
   else if(type==='canvas.camera'){if(p.operation==='set'){const v=p.view;if(!v||![v.x,v.y,v.scale].every(Number.isFinite)||Math.abs(v.x)>100000||Math.abs(v.y)>100000||v.scale<.08||v.scale>2.5)throw Error('Invalid bounded canvas view');flow.setSessionCamera(v);}else click({'fit-all':'flow-fit','fit-selection':'fit-selection','zoom-in':'flow-zoom-in','zoom-out':'flow-zoom-out',reset:'canvas-reset-zoom'}[p.operation]);}
@@ -12795,7 +12812,7 @@ offerRecovery();
 if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
 else openExample();
 
-serviceReady.then(service=>{if(service)mountSessionBridge({api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
+serviceReady.then(service=>{if(service)mountSessionBridge({guide:guideReader,api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
  tabs:()=>[...sessions].map(([id,entry])=>({id,projectId:entry.project.working.id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
  selectTab:async(id,options={})=>{if(editor.hasUnapplied())throw Error('Apply or reset the current property form before changing tabs.');if(options.source==='saved'){if(!Number.isInteger(options.projectRevision)||options.projectRevision<1)throw Error('Provide the inspected saved project revision.');await service.openSavedProject(id,options.projectRevision);return;}if(options.projectRevision!==undefined)throw Error('Saved revision is only valid with source saved.');const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
  closeTab:async(id,decision)=>{if(!sessions.has(id))throw Error('Unknown open project tab');if(decision==='cancel')return;await closeProject(id,decision);if(sessions.has(id))throw Error('Project tab retained; resolve the save/form error before closing.');}

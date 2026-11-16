@@ -729,7 +729,7 @@ offerRecovery();
 if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
 else openExample();
 
-serviceReady.then(service=>{if(service)mountSessionBridge({api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
+serviceReady.then(service=>{if(service)mountSessionBridge({guide:guideReader,api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
  tabs:()=>[...sessions].map(([id,entry])=>({id,projectId:entry.project.working.id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
  selectTab:async(id,options={})=>{if(editor.hasUnapplied())throw Error('Apply or reset the current property form before changing tabs.');if(options.source==='saved'){if(!Number.isInteger(options.projectRevision)||options.projectRevision<1)throw Error('Provide the inspected saved project revision.');await service.openSavedProject(id,options.projectRevision);return;}if(options.projectRevision!==undefined)throw Error('Saved revision is only valid with source saved.');const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
  closeTab:async(id,decision)=>{if(!sessions.has(id))throw Error('Unknown open project tab');if(decision==='cancel')return;await closeProject(id,decision);if(sessions.has(id))throw Error('Project tab retained; resolve the save/form error before closing.');}

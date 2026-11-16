@@ -44,3 +44,13 @@ An assigned named grid owns its visibility, snapping and units in the project:
 use `grid.edit` for those fields. A mixed request containing a forbidden assigned
 grid field is refused before other artboard preferences change. Guide and
 reference visibility remain local even when a named grid is assigned.
+
+
+`workspace.filter` also accepts `projects` (opens the Project menu and filters its
+open-project/starter options) and `documentation` (requires Documentation to be
+visible). In Documentation, `workspace.subview.name` is a packaged topic ID from
+`state.documentation.topics`, rather than an Inputs/Library tab label. Selection
+uses the same reader and returns `{document:{id,title,text}}`; it never reads an
+arbitrary path or URL. Topic selection and matching availability are inspected
+state, so human topic/search changes invalidate stale requests. This returns
+source text to the client; it does not write arbitrary text to the OS clipboard.

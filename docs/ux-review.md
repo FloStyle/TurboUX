@@ -206,3 +206,24 @@ The browser result is `.runtime/ux-review/artboard-preferences-result.json` and
 the rendered inspector capture is `artboard-preferences.png`. The session
 interface still has 14 names. This closes the legacy artboard-preference parity
 gap, without claiming coverage of all named-grid configuration fields.
+
+
+## Documentation and project search
+
+`tools/ux-documentation-review.mjs` checks six groups against the real browser
+and MCP host. The existing filter action now operates the Project menu search,
+including open-tab selection, empty results and clearing. Documentation exposes
+its allowlisted packaged topic IDs in session inspection; the existing subview
+action selects them through the same reader and returns the source text.
+Both current topics are checked against packaged source, with human document and
+snippet clipboard text compared after Windows newline normalization. Reading
+and navigation preserve the project revision. Human selection makes an earlier
+assistant revision stale; arbitrary path-like topic IDs refuse.
+
+The Documentation search moved out of the desktop-only topic sidebar, so it
+remains visible at 640px. Search also filters the compact topic selector and
+provides explicit empty-result feedback. Actual normal/narrow captures are
+`.runtime/ux-review/documentation-normal.png` and `documentation-narrow.png`;
+results are in `documentation-result.json`. All current topic choices and query
+hit/empty/clear paths are exercised. This does not add arbitrary clipboard writes
+or certify the unrelated connection monitor and browser recovery controls.

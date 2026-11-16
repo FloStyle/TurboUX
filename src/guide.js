@@ -249,8 +249,19 @@ export function createGuide(root) {
     }
   }
 
-  const search = node('input','skill-search'); search.type='search';search.placeholder='Search skills and guidance';search.setAttribute('aria-label','Search skill and guidance contents');nav.prepend(search);
-  search.addEventListener('input',()=>{const query=search.value.trim().toLowerCase();for(const button of nav.querySelectorAll('[data-document]')){const entry=documents.get(button.dataset.document);let content='';try{content=packageText(entry.path);}catch{}button.hidden=!(entry.label+' '+content).toLowerCase().includes(query);}for(const section of nav.querySelectorAll('.guide-group'))section.hidden=![...section.querySelectorAll('button')].some(button=>!button.hidden);});
+  const search = node('input','skill-search'); search.type='search';search.id='guide-search';search.placeholder='Search documentation';search.setAttribute('aria-label','Search documentation');
+  const matches=node('p','guide-status');matches.setAttribute('role','status');matches.hidden=true;
+  root.querySelector('.guide-reader').prepend(search,matches);
+  search.addEventListener('input',()=>{
+    const query=search.value.trim().toLowerCase();let count=0;
+    for(const button of nav.querySelectorAll('[data-document]')){
+      const entry=documents.get(button.dataset.document);let text='';try{text=packageText(entry.path);}catch{}
+      const shown=(entry.label+' '+text).toLowerCase().includes(query);button.hidden=!shown;if(shown)count++;
+      const option=[...topic.options].find(item=>item.value===entry.id);option.hidden=!shown;option.disabled=!shown;
+    }
+    for(const section of nav.querySelectorAll('.guide-group'))section.hidden=![...section.querySelectorAll('button')].some(button=>!button.hidden);
+    matches.hidden=!query;matches.textContent=count?count+' matching topic'+(count===1?'':'s'):'No matching topics. Clear the search to show all documentation.';
+  });
   nav.addEventListener('click', event => {
     const id = event.target.closest('[data-document]')?.dataset.document;
     if (id) open(id, true);
@@ -273,6 +284,10 @@ export function createGuide(root) {
     status.textContent = '';
   });
 
-  return { show: () => { if (!selected) open(); } };
+  return {
+    show: () => { if (!selected) open(); },
+    snapshot: () => ({selected:selected??null,topics:[...documents.values()].map(entry=>({id:entry.id,title:entry.label,matching:![...topic.options].find(option=>option.value===entry.id)?.disabled}))}),
+    select(id){if(!documents.has(id))throw Error('Unknown packaged documentation topic. Inspect the available topic IDs.');open(id,true);if(payload===undefined)throw Error('Packaged documentation is unavailable.');return {id,title:title.textContent,text:payload};}
+  };
 }
 
