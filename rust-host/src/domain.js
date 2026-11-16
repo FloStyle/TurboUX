@@ -469,7 +469,11 @@ function inputCommand(working,type,payload,origin){
   if(type==='input.resolve')return payload.screen?screenInputs(doc,payload.screen,payload.device):resolveInputs(doc,payload.state,payload.device);
   if(type==='input.conflicts')return (payload.state?[payload.state]:doc.states.map(s=>s.id)).flatMap(s=>resolveInputs(doc,s,payload.device).conflicts);
   if(type==='input.query')return queryInputs(doc,payload.query,payload.args);
-  if(type==='input.export')return structuredClone(doc);
+  if(type==='input.export'){
+    if(payload.format===undefined||payload.format==='json')return structuredClone(doc);
+    if(payload.format==='review-csv'){const quote=value=>'"'+String(value??'').replaceAll('"','""')+'"';return ['subject,topic,value,origin',...(doc.decisions??[]).map(d=>[d.subject,d.topic,d.value,d.origin].map(quote).join(','))].join('\n');}
+    throw Error('Choose json or review-csv input export.');
+  }
   if(type==='input.entity.save'||type==='input.entity.remove'){
     if(!['devices','actions','contexts','states'].includes(payload.kind))throw Error('Choose devices, actions, contexts or states.');
     if(type==='input.entity.save'){

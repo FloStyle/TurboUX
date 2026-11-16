@@ -99,3 +99,29 @@ visually reviewed under ignored `.runtime/ux-review`. The modal scrolls to keep
 its preview and Accept action accessible; the narrow capture intentionally shows
 the scrolled proposal. Scene previews remain placeholders; this check does not
 certify compound controls, all material variants or dirty-draft acceptance.
+
+
+## Inputs action and export follow-up
+
+`tools/ux-input-actions-review.mjs` passes seven browser/MCP groups. Every Actions
+query dropdown branch has explicit expected row IDs and matching MCP results.
+Keyboard/pad filtering agrees with the shared resolver; a Hold trigger remains
+unknown with no inferred winner. State search narrows choices, device search
+filters records, and screen-link search narrows cards before Show on Canvas.
+Repeated key lookup replaces its prior table, including an empty second result.
+
+The metadata form now loads the selected label/remap name before editing. The
+regression changes one remap name while preserving its existing label. Proposal
+text edits invalidate the prior preview; the test reproduces the former stale
+preview application and verifies re-preview, explicit apply as assistant, and
+stale revision refusal. Irrelevant search/device controls no longer appear in the
+Proposals form; Review has search but no meaningless device filter.
+
+Review CSV now uses the same `input.export {format:"review-csv"}` read as MCP.
+The optional format preserves the previous default JSON contract. The test
+compares exact downloaded bytes with real MCP output for comma, quote, newline
+and human/import origins, and proves no project revision changed. The command
+catalog advertises the format; the session bridge remains at 14 names.
+Normal/narrow review captures are `.runtime/ux-review/input-review.png` and
+`input-review-narrow.png`. Other unexecuted combinations remain explicit in the
+parity matrix; these seven groups do not certify every Inputs combination.

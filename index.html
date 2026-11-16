@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-oITw/EeriNsT4gboH1LsiG9LCRmE8KgWcNNnpW7OnG4='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-b1I6jMGbNMvTV0at6w5YOx9XMQ0ZztX2hBiPBWdPZVQ='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUX Workbench</title>
   <style>@layer base, shell, game;
 
@@ -6241,12 +6241,20 @@ const commandCatalog = [
   },
   {
     "name": "input.export",
-    "ui": "Inputs / Export JSON",
-    "description": "Return the working input document without mutating it.",
+    "ui": "Inputs / Export JSON or Review / Export review CSV",
+    "description": "Return the working input document or exact review CSV without mutating it. Defaults to JSON.",
     "readOnly": true,
     "payload": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "review-csv"
+          ]
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
@@ -8123,7 +8131,11 @@ function inputCommand(working,type,payload,origin){
   if(type==='input.resolve')return payload.screen?screenInputs(doc,payload.screen,payload.device):resolveInputs(doc,payload.state,payload.device);
   if(type==='input.conflicts')return (payload.state?[payload.state]:doc.states.map(s=>s.id)).flatMap(s=>resolveInputs(doc,s,payload.device).conflicts);
   if(type==='input.query')return queryInputs(doc,payload.query,payload.args);
-  if(type==='input.export')return structuredClone(doc);
+  if(type==='input.export'){
+    if(payload.format===undefined||payload.format==='json')return structuredClone(doc);
+    if(payload.format==='review-csv'){const quote=value=>'"'+String(value??'').replaceAll('"','""')+'"';return ['subject,topic,value,origin',...(doc.decisions??[]).map(d=>[d.subject,d.topic,d.value,d.origin].map(quote).join(','))].join('\n');}
+    throw Error('Choose json or review-csv input export.');
+  }
   if(type==='input.entity.save'||type==='input.entity.remove'){
     if(!['devices','actions','contexts','states'].includes(payload.kind))throw Error('Choose devices, actions, contexts or states.');
     if(type==='input.entity.save'){
@@ -11823,7 +11835,7 @@ function mountWorkspaces(editor,flow){
  const status=node('output','ux-status');status.setAttribute('role','status');
  function command(type,payload,origin='human',expectedRevision=editor.snapshot().revision){const c={type,payload,origin,expectedRevision,summary:type};document.dispatchEvent(new CustomEvent('turboux-command',{detail:c}));const result=editor.dispatch(c);statusText='Changes applied. Save to keep them in the local project library.';return result;}
  function read(type,payload){const s=editor.snapshot();return executeProjectCommand(s,{type,payload,origin:'human',expectedRevision:s.revision,summary:type}).result;}
- function download(value,name){const a=node('a'),url=URL.createObjectURL(new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ function download(value,name,type='application/json'){const a=node('a'),url=URL.createObjectURL(new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function field(label,control){const l=node('label','',label);control.setAttribute('aria-label',label);l.append(control);return l;}
  function input(value='',type='text'){const i=node('input');i.type=type;i.value=value;return i;}
  function select(items,value){const s=node('select');for(const item of items){const [v,label]=Array.isArray(item)?item:[item,item];const o=node('option','',label);o.value=v;s.append(o);}s.value=value;return s;}
@@ -11872,7 +11884,7 @@ function mountWorkspaces(editor,flow){
   host.append(node('p','ux-summary',doc.actions.length+' actions · '+doc.contexts.length+' contexts · '+doc.states.length+' states · '+(doc.decisions?.length??0)+' decisions'));
   const adapter=raw.authoring?.inputAdapter;if(adapter)host.append(node('p','ux-limits',Object.values(adapter.labels??{}).join(' · ')+' · '+(adapter.activation??'')));
   const tabs=node('nav','ux-subviews');for(const name of ['Contexts','States','Actions','Devices','Conflicts','Screen links','Review','Proposals']){const b=button(name,()=>{sub=name;query='';render();});b.setAttribute('aria-pressed',String(name===sub));tabs.append(b);}host.append(tabs);
-  const filters=node('div','ux-tools'),search=input(query,'search'),devices=select([['all','All devices'],...doc.devices.map(d=>[d.id,d.label??d.id])],device);search.placeholder='Filter '+sub.toLowerCase();search.onchange=()=>{query=search.value;render();};devices.onchange=()=>{device=devices.value;render();};filters.append(field('Search',search),field('Device',devices));host.append(filters);
+  const filters=node('div','ux-tools'),search=input(query,'search'),devices=select([['all','All devices'],...doc.devices.map(d=>[d.id,d.label??d.id])],device);search.placeholder='Filter '+sub.toLowerCase();search.onchange=()=>{query=search.value;render();};devices.onchange=()=>{device=devices.value;render();};if(sub!=='Proposals')filters.append(field('Search',search));if(!['Review','Proposals'].includes(sub))filters.append(field('Device',devices));if(filters.childElementCount)host.append(filters);
   const match=x=>JSON.stringify(x).toLowerCase().includes(query.toLowerCase());
   const kind={Contexts:'contexts',States:'states',Actions:'actions',Devices:'devices'}[sub];
   if(kind){const manage=node('details','ux-card');manage.append(node('summary','','Create, edit or delete '+kind));const picker=select([['','New record'],...doc[kind].map(v=>[v.id,v.label??v.id])],''),id=input(''),label=input(''),deviceKind=select(['keyboard','mouse','gamepad','touch','other'],'keyboard');let original=null;
@@ -11885,30 +11897,30 @@ function mountWorkspaces(editor,flow){
   }
   if(sub==='Contexts')host.append(table(['Context','Mappings','Used by states','Evidence'],doc.contexts.filter(match).map(c=>[c.label??c.id,c.mappings.filter(m=>device==='all'||m.device===device).map(m=>m.key+' → '+m.action).join('\n'),doc.states.filter(s=>s.contexts.some(v=>v.context===c.id)).map(s=>s.id).join('\n'),details(c)])));
   if(sub==='States'){
-   chosenState=doc.states.some(s=>s.id===chosenState)?chosenState:doc.states[0]?.id;const picker=select(doc.states.map(s=>[s.id,s.label??s.id]),chosenState);picker.onchange=()=>{chosenState=picker.value;render();};host.append(field('State',picker));
+   const states=doc.states.filter(match);chosenState=states.some(s=>s.id===chosenState)?chosenState:states[0]?.id;const picker=select(states.map(s=>[s.id,s.label??s.id]),chosenState);picker.onchange=()=>{chosenState=picker.value;render();};host.append(field('State',picker));
    if(chosenState){const edit=node('details','ux-card');edit.append(node('summary','','Propose context activation'));const c=select(doc.contexts.map(c=>c.id),doc.contexts[0]?.id),priority=input('0','number');edit.append(field('Mapping context',c),field('Context priority',priority),button('Set active context',()=>command('input.state.context.set',{state:chosenState,context:c.value,priority:Number(priority.value)})),button('Remove active context',()=>command('input.state.context.set',{state:chosenState,context:c.value,priority:Number(priority.value),remove:true})));host.append(edit);}
    if(chosenState){const s=doc.states.find(s=>s.id===chosenState),resolved=read('input.resolve',{state:chosenState,device});host.append(details(s),table(['Context','Priority'],resolved.contexts.map(c=>[c.context,c.priority])),table(['Key','Device','Effective action','Status'],resolved.keys.map(k=>[k.key,k.device,k.winner,k.status])));}
   }
   if(sub==='Actions'){
-   const edit=node('details','ux-card');edit.append(node('summary','','Propose action metadata'));const a=select(doc.actions.map(a=>a.id),doc.actions[0]?.id),label=input(''),remap=input('');edit.append(field('Action',a),field('Display label',label),field('Remap name',remap),button('Apply metadata proposal',()=>command('input.action.patch',{action:a.value,fields:{label:label.value,display:{...(doc.actions.find(v=>v.id===a.value).display??{}),remapName:remap.value||null,metadataStatus:'unknown'}}})));host.append(edit);
+   const edit=node('details','ux-card');edit.append(node('summary','','Propose action metadata'));const a=select(doc.actions.map(a=>a.id),doc.actions[0]?.id),label=input(''),remap=input('');const loadAction=()=>{const current=doc.actions.find(v=>v.id===a.value);label.value=current?.label??'';remap.value=current?.display?.remapName??'';};a.onchange=loadAction;loadAction();edit.append(field('Action',a),field('Display label',label),field('Remap name',remap),button('Apply metadata proposal',()=>command('input.action.patch',{action:a.value,fields:{label:label.value,display:{...(doc.actions.find(v=>v.id===a.value).display??{}),remapName:remap.value||null,metadataStatus:'unknown'}}})));host.append(edit);
 
-   const filter=select([['','All actions'],['actionsWithoutRemapName','Missing remap name'],['actionsMetadataNotOk','Metadata needs review'],['actionsInNoState','In no state'],['actionsDeviceOnly','Only selected device'],['decisionsPending','Pending human review']],selection);filter.onchange=()=>{selection=filter.value;render();};host.append(field('Query',filter));const actions=selection?read('input.query',{query:selection,args:{device,topic:'remappable'}}):doc.actions;host.append(table(['Action','Group','Metadata','Consume','Triggers / evidence'],actions.filter(match).map(a=>[a.id,a.group,a.display?.metadataStatus,a.consumesInput,details(a)])));
+   const filter=select([['','All actions'],['actionsWithoutRemapName','Missing remap name'],['actionsMetadataNotOk','Metadata needs review'],['actionsInNoState','In no state'],['actionsDeviceOnly','Only selected device'],['decisionsPending','Pending human review']],selection);filter.onchange=()=>{selection=filter.value;render();};host.append(field('Query',filter));const actions=selection?read('input.query',{query:selection,args:{device,topic:'remappable'}}):doc.actions;host.append(table(['Action','Group','Metadata','Consume','Triggers / evidence'],actions.filter(a=>match(a)&&(device==='all'||doc.contexts.some(c=>c.mappings.some(m=>m.action===a.id&&m.device===device)))).map(a=>[a.id,a.group,a.display?.metadataStatus,a.consumesInput,details(a)])));
   }
-  if(sub==='Devices'){const key=input(query);host.append(table(['Device','Kind','Profile'],doc.devices.map(d=>[d.label??d.id,d.kind,details(d)])),field('Exact key usage',key),button('Find key',()=>{query=key.value;const rows=read('input.query',{query:'keyUsage',args:{key:query}});host.append(table(['State','Key','Status'],rows.map(r=>[r.state,r.key,r.status])));}));}
+  if(sub==='Devices'){const key=input(''),results=node('div','ux-key-results');host.append(table(['Device','Kind','Profile'],doc.devices.filter(d=>match(d)&&(device==='all'||d.id===device)).map(d=>[d.label??d.id,d.kind,details(d)])),field('Exact key usage',key),button('Find key',()=>{const rows=read('input.query',{query:'keyUsage',args:{key:key.value}});results.replaceChildren(table(['State','Key','Status'],rows.map(r=>[r.state,r.key,r.status])));}),results);}
   if(sub==='Conflicts'){const conflicts=read('input.conflicts',{device});host.append(node('p','',conflicts.length+' findings. Multiple kinds can describe one key. Trigger overlap does not establish runtime firing.'),table(['State','Key','Kind','Trace'],conflicts.filter(match).map(c=>[c.state,c.key,c.kind,details(c)])));}
   if(sub==='Screen links'){
-   for(const screen of raw.screens){const draftKey=raw.id+':'+screen.id,draft=screenLinkDrafts.get(draftKey)??{},card=node('section','ux-card'),s=select(doc.states.map(s=>[s.id,s.label??s.id]),draft.state??doc.screens?.find(v=>v.id===screen.id)?.states[0]?.state??doc.states[0]?.id),role=select(['base','overlay'],draft.role??'base'),intent=select(['back','activate','pause','secondary','tertiary','view','up','down','left','right','previous-tab','next-tab'],draft.intent??'back'),action=select(doc.actions.map(a=>[a.id,a.label??a.id]),draft.action??doc.actions[0]?.id);
+   for(const screen of raw.screens.filter(match)){const draftKey=raw.id+':'+screen.id,draft=screenLinkDrafts.get(draftKey)??{},card=node('section','ux-card'),s=select(doc.states.map(s=>[s.id,s.label??s.id]),draft.state??doc.screens?.find(v=>v.id===screen.id)?.states[0]?.state??doc.states[0]?.id),role=select(['base','overlay'],draft.role??'base'),intent=select(['back','activate','pause','secondary','tertiary','view','up','down','left','right','previous-tab','next-tab'],draft.intent??'back'),action=select(doc.actions.map(a=>[a.id,a.label??a.id]),draft.action??doc.actions[0]?.id);
     for(const control of [s,role,intent,action])control.onchange=()=>screenLinkDrafts.set(draftKey,{state:s.value,role:role.value,intent:intent.value,action:action.value});
     const resolved=screenInputs(doc,screen.id,device);card.append(node('h2','',screen.title),field('Input state',s),field('Role',role),button('Link state',()=>command('input.screen.link',{screen:screen.id,state:s.value,role:role.value})),button('Unlink state',()=>command('input.screen.link',{screen:screen.id,state:s.value,remove:true})),field('Intent',intent),field('Input action',action),button('Bind intent',()=>command('input.intent.set',{screen:screen.id,intent:intent.value,action:action.value})),button('Unbind intent',()=>command('input.intent.remove',{screen:screen.id,intent:intent.value})),node('p','',resolved.warnings.join(' · ')),details(resolved),button('Show on Canvas',()=>{switchTo('Canvas');flow.select(screen.id);}));host.append(card);
    }
    const unlinked=doc.states.filter(s=>!doc.screens?.some(v=>v.states.some(x=>x.state===s.id)));host.append(node('h2','','States without screen links'),node('p','',unlinked.map(s=>s.id).join(' · ')));
   }
   if(sub==='Review'){
-   const subject=select([...doc.actions.map(a=>['action:'+a.id,a.id]),...read('input.conflicts',{}).map(c=>['conflict:'+c.id,c.kind+' · '+c.state+' · '+c.key])],'action:'+doc.actions[0]?.id),topic=select(['remappable','linkedGroup','note','conflictVerdict','other'],'remappable'),value=input('');host.append(field('Action',subject),field('Topic',topic),field('Decision value',value),button('Record human decision',()=>command('input.decision.set',{subject:subject.value,topic:topic.value,value:value.value})),table(['Subject','Topic','Value','Origin','Review'],(doc.decisions??[]).filter(match).map(d=>[d.subject,d.topic,d.value,d.origin??'import',button('Remove decision',()=>command('input.decision.remove',{subject:d.subject,topic:d.topic,origin:d.origin??'import'}))])),details(raw.authoring?.inputImportReport??{}),button('Export review CSV',()=>{const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"';download(['subject,topic,value,origin',...(doc.decisions??[]).map(d=>[d.subject,d.topic,d.value,d.origin].map(quote).join(','))].join('\n'),'input-review.csv');}));
+   const subject=select([...doc.actions.map(a=>['action:'+a.id,a.id]),...read('input.conflicts',{}).map(c=>['conflict:'+c.id,c.kind+' · '+c.state+' · '+c.key])],'action:'+doc.actions[0]?.id),topic=select(['remappable','linkedGroup','note','conflictVerdict','other'],'remappable'),value=input('');host.append(field('Action',subject),field('Topic',topic),field('Decision value',value),button('Record human decision',()=>command('input.decision.set',{subject:subject.value,topic:topic.value,value:value.value})),table(['Subject','Topic','Value','Origin','Review'],(doc.decisions??[]).filter(match).map(d=>[d.subject,d.topic,d.value,d.origin??'import',button('Remove decision',()=>command('input.decision.remove',{subject:d.subject,topic:d.topic,origin:d.origin??'import'}))])),details(raw.authoring?.inputImportReport??{}),button('Export review CSV',()=>download(read('input.export',{format:'review-csv'}),'input-review.csv','text/csv')));
   }
   if(sub==='Proposals'){
-   const box=node('textarea');box.rows=16;box.value=JSON.stringify({type:'input.decision.set',expectedRevision:editor.snapshot().revision,origin:'assistant',summary:'Propose a remap review note',payload:{subject:'action:'+doc.actions[0]?.id,topic:'note',value:'Review this mapping with the UX owner.'}},null,2);const preview=node('pre');let proposed;
-   host.append(node('p','','Paste an assistant command from your connected agent or author a local proposal. Preview does not apply it or imply a live AI connection.'),box,button('Preview proposal',()=>{proposed=JSON.parse(box.value);proposed.origin='assistant';const next=executeProjectCommand(editor.snapshot(),proposed);preview.textContent=JSON.stringify({revision:next.revision,result:next.result,changes:next.working.inputs.decisions},null,2);}),preview,button('Apply reviewed proposal',()=>{if(!proposed)throw Error('Preview the proposal first.');command(proposed.type,proposed.payload,'assistant',proposed.expectedRevision);}));
+   const box=node('textarea');box.rows=16;box.value=JSON.stringify({type:'input.decision.set',expectedRevision:editor.snapshot().revision,origin:'assistant',summary:'Propose a remap review note',payload:{subject:'action:'+doc.actions[0]?.id,topic:'note',value:'Review this mapping with the UX owner.'}},null,2);const preview=node('pre');let proposed;box.oninput=()=>{proposed=null;preview.textContent='Proposal changed. Preview again before applying.';};
+   host.append(node('p','','Paste an assistant command from your connected agent or author a local proposal. Preview does not apply it or imply a live AI connection.'),box,button('Preview proposal',()=>{proposed=null;const candidate=JSON.parse(box.value);candidate.origin='assistant';const next=executeProjectCommand(editor.snapshot(),candidate);proposed=candidate;preview.textContent=JSON.stringify({revision:next.revision,result:next.result,changes:next.working.inputs.decisions},null,2);}),preview,button('Apply reviewed proposal',()=>{if(!proposed)throw Error('Preview the proposal first.');command(proposed.type,proposed.payload,'assistant',proposed.expectedRevision);}));
   }
   host.append(node('p','ux-limits','Static simulation. Native paths and metadata are read-only evidence. Complex triggers, modifiers and analog behavior are unknown; no engine writes.'));
  }

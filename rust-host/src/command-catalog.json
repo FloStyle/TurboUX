@@ -406,12 +406,20 @@
   },
   {
     "name": "input.export",
-    "ui": "Inputs / Export JSON",
-    "description": "Return the working input document without mutating it.",
+    "ui": "Inputs / Export JSON or Review / Export review CSV",
+    "description": "Return the working input document or exact review CSV without mutating it. Defaults to JSON.",
     "readOnly": true,
     "payload": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "review-csv"
+          ]
+        }
+      },
       "required": [],
       "additionalProperties": false
     }
