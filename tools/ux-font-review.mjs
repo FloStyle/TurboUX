@@ -1,0 +1,34 @@
+import {spawn} from 'node:child_process';
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {Client,StreamableHTTPClientTransport} from '@modelcontextprotocol/client';
+import {chromium} from '../.runtime/browser-check/node_modules/playwright/index.mjs';
+
+const root=process.cwd()+'/.runtime/font-review-'+Date.now(),children=[],checks=[],errors=[];
+await fs.mkdir(root,{recursive:true});let browser,page,client;
+async function host(name){
+ const child=spawn('desktop-host/target/debug/turboui-desktop.exe',['--web'],{windowsHide:true,env:{...process.env,TURBOUI_PORT:'0',TURBOUI_APP_ROOT:process.cwd(),TURBOUI_DATA_ROOT:root+'/'+name}});children.push(child);
+ return new Promise((resolve,reject)=>{child.once('error',reject);child.stdout.on('data',chunk=>{const match=String(chunk).match(/http:\/\/127\.0\.0\.1:\d+/);if(match)resolve(match[0]);});});
+}
+try{
+ const origin=await host('source');browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+ const context=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'||/^(data|blob):/.test(route.request().url())?route.continue():route.abort());
+ page=await context.newPage();page.setDefaultTimeout(10000);page.on('dialog',dialog=>dialog.accept());page.on('pageerror',error=>errors.push(error.message));await page.goto(origin);await page.locator('#save-local-project').waitFor();
+ await page.locator('.tab-new').click();await page.locator('#new-project-name').fill('Portable font review');await page.locator('#create-project').click();
+ const workspace=name=>page.locator('.ux-workspaces').getByRole('button',{name,exact:true}).click();
+ await workspace('Element Factory');await page.locator('.browser-preset').filter({has:page.locator('strong',{hasText:/^Toggle$/})}).click();await page.locator('[data-insert]').click();await page.locator('.author-layer').first().click();
+ await workspace('Library');await page.locator('.ux-subviews').getByRole('button',{name:'Fonts',exact:true}).click();
+ const font={id:'g-font-review',kind:'font',name:'Noto Sans review',source:'Bundled assets/fonts/NotoSans.ttf',license:'SIL Open Font License 1.1',licenseText:await fs.readFile('assets/fonts/OFL.txt','utf8'),binaries:[(await fs.readFile('assets/fonts/NotoSans.ttf')).toString('base64')],ranges:['U+0-10FFFF']};
+ const library=page.locator('.asset-library');await library.locator('[data-file]').setInputFiles({name:'font-library.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'turboui-assets',version:1,records:[font]}))});await library.getByText(font.name,{exact:true}).waitFor();
+ await page.waitForFunction(()=>[...document.fonts].some(face=>face.family==='g-font-review'&&face.status==='loaded'));
+ await library.getByRole('button',{name:'Keep in shared app library',exact:true}).click();await library.locator('output').filter({hasText:'Saved in shared app storage'}).waitFor();await library.getByRole('button',{name:'Apply to selection',exact:true}).click();
+ await workspace('Canvas');assert.equal(await page.locator('.author-layer .control').evaluate(control=>getComputedStyle(control).fontFamily),'g-font-review');await page.locator('#save-local-project').click();await page.waitForFunction(()=>document.getElementById('project-save-state').textContent==='Saved locally');
+ checks.push('offline font import loads real TTF, migration retains license and Apply changes selected control');
+ await page.locator('.export-menu>summary').click();const projectDownload=page.waitForEvent('download');await page.locator('#export-project').click();await(await projectDownload).saveAs(root+'/project.json');const project=JSON.parse(await fs.readFile(root+'/project.json','utf8'));assert.equal(project.working.screens[0].controls[0].appearance.fontFamily,font.id);assert.equal(project.editor.assets['font:'+font.id].length,1);assert.equal(project.baseline.screens[0].controls.length,0);
+ await page.locator('.export-menu>summary').click();const bundleDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Portable project (.turboui)',exact:true}).click();await(await bundleDownload).saveAs(root+'/font.turboui');checks.push('Save and portable export retain font binding without changing the imported baseline');
+ const fresh=await context.newPage();fresh.on('pageerror',error=>errors.push(error.message));fresh.on('dialog',dialog=>dialog.accept());const freshOrigin=await host('fresh');await fresh.goto(freshOrigin);await fresh.locator('#save-local-project').waitFor();await fresh.locator('.export-menu>summary').click();await fresh.locator('.export-menu input[accept=".turboui"]').setInputFiles(root+'/font.turboui');await fresh.getByRole('tab',{name:/Portable font review/}).waitFor();await fresh.waitForFunction(()=>[...document.fonts].some(face=>face.family==='g-font-review'&&face.status==='loaded'));
+ await fresh.locator('#screen-tree button').first().click();await fresh.locator('#canvas-play').click();await fresh.locator('#stage .control.toggle').waitFor();assert.equal(await fresh.locator('#stage .control.toggle').evaluate(control=>getComputedStyle(control).fontFamily),'g-font-review');
+ await fresh.locator('.ux-workspaces').getByRole('button',{name:'Library',exact:true}).click();await fresh.locator('.ux-subviews').getByRole('button',{name:'Fonts',exact:true}).click();await fresh.locator('.asset-library').getByText(font.name,{exact:true}).waitFor();assert.match(await fresh.locator('.asset-library').innerText(),/License retained in shared asset metadata/);client=new Client({name:'font-metadata-review',version:'1'});const token=(await fs.readFile(root+'/fresh/access.key','utf8')).trim();await client.connect(new StreamableHTTPClientTransport(new URL(freshOrigin+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+token}}}));const result=await client.callTool({name:'turboui_asset_read',arguments:{id:project.editor.assets['font:'+font.id][0]}});assert(!result.isError,JSON.stringify(result));assert.equal(result.structuredContent.data.metadata.license,font.licenseText);
+ checks.push('fresh service imports font bytes, loads FontFace in Play and retains shared library license');assert.deepEqual(errors,[]);await fs.writeFile('.runtime/ux-review/font-result.json',JSON.stringify({checks,errors},null,2));console.log('PASS',checks.length,'portable font groups');
+}catch(error){await page?.screenshot({path:'.runtime/ux-review/font-failure.png'});await fs.writeFile('.runtime/ux-review/font-result.json',JSON.stringify({checks,errors,failure:String(error)},null,2));console.error(error);process.exitCode=1;}
+finally{await client?.close();await browser?.close();for(const child of children)child.kill();}
