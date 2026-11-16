@@ -315,3 +315,24 @@ and narrow captures are `skill-draft-recovery.png` and `skill-draft-narrow.png`
 in `.runtime/ux-review`; results are `skill-draft-result.json`. The source-build
 workspace regression and existing MCP panel groups also pass. This repair is
 after the frozen feedback candidate `30c7de4`; that versioned package is unchanged.
+
+
+## Factory asynchronous Save and Refresh
+
+`tools/ux-factory-race-review.mjs` first reproduced an actual cross-project
+race: a delayed shared Save response attached its preset to the newly selected
+project. Save now captures the original project revision and form values. If
+either changes while awaiting shared persistence, it retains the current form
+and refuses project attachment. The shared copy remains saved and the status
+says so explicitly. Concurrent submission is disabled.
+
+Four browser/MCP groups pass: project switching during Save, form edits during
+Save, ordinary Save/Insert/removal with exact persisted dimensions and retained
+placed/shared copies, and a real MCP-created shared preset appearing after human
+Refresh with stale updates refused. Refresh previously updated the registry
+without redrawing the visible list; the list now redraws without resetting the
+configuration form. Results: `.runtime/ux-review/factory-race-result.json`.
+
+These edge cases exist in the frozen `30c7de4` feedback package. Keep its
+Factory project/fields unchanged until Save finishes; a shared refresh may need
+a workspace reopen. This later source patch does not replace that frozen build.
