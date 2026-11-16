@@ -456,7 +456,7 @@ export function createFlow({ editor, preview, editScreen }) {
   $('canvas-components').addEventListener('click', () => { if (!selected) { message('Select a frame before adding components.'); return; } if (!entered) enterContents(false); if (entered && !playing) { $('canvas-palette').hidden = false; inputs.hidden = true; fitFocused(); } });
   $('canvas-play').addEventListener('click', () => enterContents(true));
   $('canvas-exit').addEventListener('click', exitContents);
-  $('canvas-properties').addEventListener('click', () => { if (!selected) return; if (!entered) enterContents(); else properties.hidden = !properties.hidden; fitFocused(); });
+  $('canvas-properties').addEventListener('click', () => { if (!selected) return; if (!entered) { enterContents(); if (entered) properties.hidden = false; } else properties.hidden = !properties.hidden; fitFocused(); });
   $('canvas-connections').addEventListener('click', () => { if (!selected) { message('Select a frame to inspect its connections.'); return; } showForm(); $('route-panel').hidden = !$('route-panel').hidden; });
   $('close-connections').addEventListener('click', () => $('route-panel').hidden = true);
   $('canvas-inputs').addEventListener('click',()=>{if(!selected)return;if(!entered)preview(selected);inputs.hidden=!inputs.hidden;if(!inputs.hidden)showInputMappings();fitFocused();});

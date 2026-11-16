@@ -50,3 +50,22 @@ interaction repair, not an expansion of the parity acceptance claim below.
 The [action inventory](ux-action-parity.md) records implemented paths, exercised subsets and residual gaps. The bridge deliberately remains limited to 14 names. Guide search/section selection, clipboard/monitor convenience actions, browser recovery, legacy local artboard preferences and live animation/3D gestures still lack named parity. All component variants, builder revision/acceptance UI, every property/grid/3D field and physical gamepad behavior remain incompletely tested. These are not covered by catalog counts or the passing working-loop scenarios.
 
 Generic source staging without the private folder produces byte-identical HTML. Generic ZIP manifest/hash and private-marker checks and extracted generic/private launches are recorded by the package checks. Portable projects reopen with 31 verified assets in a fresh library. Existing tracked private project history is still not public-ready; see [migration handoff](public-migration-handoff.md). No relocation or publication was performed. This is a reviewable bounded candidate, not demo, complete parity, or V1 acceptance.
+
+
+## Extended existing-action review
+
+The follow-up `ux-session-actions-review.mjs` passes 11 actual browser/MCP groups.
+It covers every existing workspace destination, all Inputs/Library tabs, camera
+operations, representation and cable controls, Play/Restart, contextual panels,
+command search/schema display, and shared image import/read/search/preview/Apply.
+This does not expand the frozen 14-action session interface.
+
+The review reproduced two functional defects: Inputs search resolved a hidden
+Factory search field, and Properties from Overview entered Edit but left the
+requested panel closed. Search now resolves the visible matching field in both
+inspection and execution; Properties opens on the first click through the shared
+handler. Input-summary visibility is also included in the view revision so a
+human toggle makes an older MCP request stale. The 12-group lifecycle/isolation
+suite, five contextual editing groups and typecheck pass after the bridge repair.
+The matrix now identifies previously omitted query, metadata, pagination and CSV
+export actions, preserving their remaining gaps and untested combinations.
