@@ -272,3 +272,24 @@ Reviewed captures are `.runtime/ux-review/service-monitor-normal.png` and
 local verification captures, not publication evidence. Shared-skill recovery,
 other contextual disclosures and live animation/3D controls remain separate
 matrix entries.
+
+
+## Persistent contextual sections and animation preview
+
+`tools/ux-disclosure-motion-review.mjs` passes seven browser/MCP groups. Screen
+lane collapse survives workspace redraw and search clearing. Inspector section,
+group and motion-track disclosures retain the current project/screen/selection
+context. The existing `canvas.view` action changes named visible entries only;
+unknown mixed sets and combined operations refuse before any change.
+
+All five motion presets, representative numeric/easing edits and Clear change
+the actual model. Invalid duration restores the displayed valid value. Human
+and MCP Preview run identical real Web Animation keyframes, then cancel the
+preview so the authored bounds are restored. Reduced motion starts nothing;
+invalid tracks and Overview requests refuse. Preview does not modify the model.
+
+Reviewed capture: `.runtime/ux-review/animation-inspector.png`. Seven results
+are in `disclosure-motion-result.json`; the 17 workspace regressions also pass.
+The inspector is intentionally scrolled to its animation fields in this capture.
+Live 3D gestures, all numeric combinations and other matrix Pending rows remain
+unverified. This is a feedback candidate, not full parity or product V1 acceptance.

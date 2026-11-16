@@ -19,6 +19,26 @@ export function createArtboard(editor, inspect, message) {
   let grid = true, snap = true, guides=true, step = 8, reference = true, viewMode = 'styled';
   const panel = document.getElementById('layer-panel');
   const defaults = index => ({ x: 96, y: 120 + index * 88, width: 360, height: 64, order: index });
+  const disclosureState=new Map();let previewAnimations=[];
+  function disclosure(element,id,initial=false,scope=selected??''){
+    const key=JSON.stringify([editor.snapshot().working.id,screenId,scope,id]);element.dataset.disclosure=id;element.open=disclosureState.get(key)??initial;
+    element.addEventListener('toggle',()=>{if(element.isConnected)disclosureState.set(key,element.open);});return element;
+  }
+  function disclosures(){return [...panel.querySelectorAll('[data-disclosure]')].map(element=>({id:element.dataset.disclosure,label:element.querySelector(':scope>summary')?.textContent??'',expanded:element.open}));}
+  function setDisclosures(changes){
+    if(!currentBody?.isConnected||panel.hidden)throw Error('Open the Edit inspector before changing disclosures.');
+    const targets=changes.map(change=>{const element=[...panel.querySelectorAll('[data-disclosure]')].find(item=>item.dataset.disclosure===change.id);if(!element||typeof change.expanded!=='boolean')throw Error('Unknown disclosure in the current inspector; inspect available IDs.');return {element,expanded:change.expanded};});
+    for(const {element,expanded}of targets)element.open=expanded;
+  }
+  function stopPreview(){for(const animation of previewAnimations)animation.cancel();previewAnimations=[];}
+  function previewMotion(index){
+    const raw=editor.snapshot().working,control=allLayerControls(raw.screens.find(screen=>screen.id===screenId)??{controls:[]}).find(item=>item.id===selected),track=control?.motion?.[index];
+    if(selection.size!==1||!control?.box||!Number.isInteger(index)||index<0||!track)throw Error('Select one placed layer and an existing animation track.');
+    const layer=[...(currentBody?.querySelectorAll('[data-layer]')??[])].find(item=>item.dataset.layer===selected);if(!layer)throw Error('Selected authored layer is not visible.');
+    stopPreview();const animations=playMotion(layer,[track],track.trigger);previewAnimations=animations;
+    Promise.allSettled(animations.map(animation=>animation.finished)).then(()=>{for(const animation of animations)animation.cancel();if(previewAnimations===animations)previewAnimations=[];});
+    return {trigger:track.trigger,duration:track.duration,started:animations.length,reducedMotion:globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches};
+  }
   function viewPreferences() {
     const screen=editor.snapshot()?.working.screens.find(item=>item.id===screenId);
     return {grid:screen?.grid?.visible??grid,snap:screen?.grid?.snap??snap,guides,reference,gridUnits:step,assignedGrid:screen?.grid?.preset??null};
@@ -43,6 +63,7 @@ export function createArtboard(editor, inspect, message) {
   function nudge(event){if(!currentBody||!selection.size||!event.key.startsWith('Arrow'))return false;const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId),items=movable(screen,selection),amount=event.shiftKey?10:1;const dx=event.key==='ArrowLeft'?-amount:event.key==='ArrowRight'?amount:0,dy=event.key==='ArrowUp'?-amount:event.key==='ArrowDown'?amount:0;changeBoxes(items,event.altKey?items.map(c=>({...c.box,width:Math.max(8,Math.min(raw.viewport.width-c.box.x,c.box.width+dx)),height:Math.max(8,Math.min(raw.viewport.height-c.box.y,c.box.height+dy))})):moveBoxes(items.map(c=>c.box),dx,dy,raw.viewport));return true;}
   function position(style, box, viewport) { Object.assign(style, { left: box.x / viewport.width * 100 + '%', top: box.y / viewport.height * 100 + '%', width: box.width / viewport.width * 100 + '%', height: box.height / viewport.height * 100 + '%', zIndex: String((box.order ?? 0) + 10001) }); }
   function render(body, screen, raw) {
+    stopPreview();
     if (screenId !== screen.id) {const requested=editor.snapshot().editor.selection;selection=new Set(requested?.screen===screen.id?requested.controls:[]);selected=[...selection][0]??null;selectedGroup=null;insertTab=null;for(const tabs of screen.controls.filter(c=>c.type==='tabs')){const page=tabs.tabs.find(t=>t.controls.some(c=>c.id===selected));if(page){activeTabs.set(tabs.id,page.id);insertTab=page.id;}}}
     selection=new Set([...selection].filter(id=>allLayerControls(screen).some(c=>c.id===id)));
     screenId = screen.id; currentBody = body; body.replaceChildren(); body.classList.add('author-artboard');body.dataset.representation=viewMode;
@@ -118,10 +139,9 @@ export function createArtboard(editor, inspect, message) {
     try{selected=editor.addBrick(screenId,type,box,preset?.type==='tabs'||type==='tabs'||type==='icon-tabs'?undefined:insertTab);selection=new Set([selected]);const next=editor.snapshot().working;render(currentBody,next.screens.find(item=>item.id===screenId),next);}catch(error){message(error.message);}
   }
   function drawInspector(screen,raw) {
-    const treeOpen=panel.querySelector('.layer-tree')?.open??true;
     panel.replaceChildren(); panel.hidden=false;
     const heading=node('header');heading.append(node('strong','','Layers'));
-    const props=node('button','','Properties');props.type='button';props.onclick=()=>inspect(selected);heading.append(props);panel.append(heading);const shortcuts=node('details','layer-shortcuts');shortcuts.append(node('summary','','Edit shortcuts'),node('small','','Delete / Backspace · delete selection. Ctrl+D · duplicate. Alt+Arrows · resize. Arrows · move 1 unit; Shift+Arrows · 10. Ctrl+Z / Ctrl+Shift+Z · undo / redo. Esc · cancel gesture, deselect, then leave Edit. Text fields keep normal typing.'));panel.append(shortcuts);
+    const props=node('button','','Properties');props.type='button';props.onclick=()=>inspect(selected);heading.append(props);panel.append(heading);const shortcuts=disclosure(node('details','layer-shortcuts'),'shortcuts',false,'');shortcuts.append(node('summary','','Edit shortcuts'),node('small','','Delete / Backspace · delete selection. Ctrl+D · duplicate. Alt+Arrows · resize. Arrows · move 1 unit; Shift+Arrows · 10. Ctrl+Z / Ctrl+Shift+Z · undo / redo. Esc · cancel gesture, deselect, then leave Edit. Text fields keep normal typing.'));panel.append(shortcuts);
     const vp=raw.viewport??{width:1920,height:1080,safeArea:.06};
     function field(label,value,onchange,type='number'){const wrap=node('label','layer-field');wrap.append(node('span','',label));const input=node('input');input.type=type;input.value=value;input.onchange=()=>{try{onchange(type==='number'?Number(input.value):input.value);}catch(error){message(error.message);input.value=value;}};wrap.append(input);panel.append(wrap);}
     field('Width',vp.width,value=>editor.change(candidate=>candidate.viewport={...vp,width:value},screenId));field('Height',vp.height,value=>editor.change(candidate=>candidate.viewport={...vp,height:value},screenId));
@@ -129,12 +149,12 @@ export function createArtboard(editor, inspect, message) {
     for(const [label,on,update] of [['Grid',screen.grid?.visible??grid,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid visibility',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{visible:value}}});else setViewPreferences({grid:value});}],['Snap',screen.grid?.snap??snap,value=>{if(screen.grid)editor.dispatch({type:'grid.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Toggle assigned grid snapping',payload:{operation:'assign',screen:screen.id,preset:screen.grid.preset,fields:{snap:value}}});else setViewPreferences({snap:value});}],['Guides',guides,value=>setViewPreferences({guides:value})],['Reference',reference,value=>setViewPreferences({reference:value})]]){const wrap=node('label');const input=node('input');input.type='checkbox';input.checked=on;input.onchange=()=>{update(input.checked);const next=editor.snapshot().working;render(currentBody,next.screens.find(s=>s.id===screen.id),next);};wrap.append(input,node('span','',label));options.append(wrap);}panel.append(options);
     if(!screen.grid)field('Grid units',step,value=>setViewPreferences({gridUnits:value}));
     panel.append(node('small','','Reference image · immutable background'));
-    const tree=node('details','layer-tree');tree.open=treeOpen;tree.append(node('summary','',screen.title));let list=node('div','layer-list');tree.append(list);
+    const tree=disclosure(node('details','layer-tree'),'layers',true,'');tree.append(node('summary','',screen.title));let list=node('div','layer-list');tree.append(list);
     function groupEdit(payload){try{editor.dispatch({type:'group.edit',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Edit layer hierarchy',payload:{screen:screenId,...payload}});}catch(error){message(error.message);}}
     function parentField(item,onchange){const wrap=node('label','layer-field'),select=node('select');wrap.append(node('span','','Parent group'));for(const group of [{id:'',label:'Artboard'},...(screen.groups??[]).filter(g=>g.id!==item.id)]){const option=node('option','',group.label);option.value=group.id;select.append(option);}select.value=item.parent??'';select.onchange=()=>{try{onchange(select.value);}catch(error){message(error.message);select.value=item.parent??'';}};wrap.append(select);panel.append(wrap);}
     function rows(parent,depth){
       for(const group of (screen.groups??[]).filter(g=>g.parent===parent)){
-        const branch=node('details','layer-branch');branch.open=true;const summary=node('summary');const choose=node('button',selectedGroup===group.id?'selected':'',group.label);choose.type='button';choose.onclick=event=>{event.preventDefault();selectedGroup=group.id;selection=new Set(groupMembers(screen,group.id).controls);selected=null;render(currentBody,screen,raw);};summary.append(choose);branch.append(summary);list.append(branch);const previous=list;const nested=node('div');branch.append(nested);const old=list;list=nested;rows(group.id,depth+1);list=old;
+        const branch=disclosure(node('details','layer-branch'),'group:'+group.id,true,'');const summary=node('summary');const choose=node('button',selectedGroup===group.id?'selected':'',group.label);choose.type='button';choose.onclick=event=>{event.preventDefault();selectedGroup=group.id;selection=new Set(groupMembers(screen,group.id).controls);selected=null;render(currentBody,screen,raw);};summary.append(choose);branch.append(summary);list.append(branch);const previous=list;const nested=node('div');branch.append(nested);const old=list;list=nested;rows(group.id,depth+1);list=old;
       }
       for(const control of screen.controls.filter(c=>c.parent===parent).sort((a,b)=>(b.box?.order??0)-(a.box?.order??0))){
         const row=node('div','layer-row');const state=layerState(screen,control);const choose=node('button',selection.has(control.id)?'selected':'',control.label+(!control.box?' · Unplaced':''));choose.type='button';choose.onclick=event=>{selectedGroup=null;if(event.shiftKey){selection.has(control.id)?selection.delete(control.id):selection.add(control.id);}else selection=new Set([control.id]);selected=selection.has(control.id)?control.id:[...selection].at(-1)??null;render(currentBody,screen,raw);};row.append(choose);
@@ -160,7 +180,7 @@ export function createArtboard(editor, inspect, message) {
     field('Label',control.label,value=>change(control.id,c=>c.label=value),'text');if(screen.controls.includes(control))parentField(control,value=>change(control.id,c=>{if(value)c.parent=value;else delete c.parent;}));
     for(const key of ['x','y','width','height','order'])field(key,box[key]??0,value=>{if(layerState(screen,control).locked)throw new Error('Unlock this layer or its parent group first.');if(control.type==='tabs'&&['x','y'].includes(key)){const items=movable(screen,[control.id]);changeBoxes(items,moveBoxes(items.map(c=>c.box),key==='x'?value-box.x:0,key==='y'?value-box.y:0,vp));}else change(control.id,c=>c.box={...box,[key]:value});});
     if(control.type==='tabs'){for(const tab of control.tabs){field('Page name',tab.label,value=>change(control.id,c=>c.tabs.find(t=>t.id===tab.id).label=value),'text');const wrap=node('label','layer-field'),icon=node('select');wrap.append(node('span','','Page icon'));for(const kind of ['', 'grid','circle','diamond','list']){const option=node('option','',kind||'Text only');option.value=kind;icon.append(option);}icon.value=tab.icon??'';icon.onchange=()=>change(control.id,c=>{const page=c.tabs.find(t=>t.id===tab.id);if(icon.value)page.icon=icon.value;else delete page.icon;});wrap.append(icon);panel.append(wrap);}panel.append(node('small','','Choose a page, then insert/edit its layers. Geometry is shared between Edit and Play.'));return;}
-    const appearance=node('details','appearance-properties');appearance.append(node('summary','','Appearance'));
+    const appearance=disclosure(node('details','appearance-properties'),'appearance');appearance.append(node('summary','','Appearance'));
     function appearanceField(label,key,type='text'){const wrap=node('label','layer-field'),input=node('input');input.type=type;input.value=control.appearance?.[key]??(type==='color'?'#333333':'');wrap.append(node('span','',label),input);input.onchange=()=>change(control.id,c=>c.appearance={...c.appearance,[key]:type==='number'?Number(input.value):input.value});appearance.append(wrap);}
     for(const [label,key,type]of [['Fill','fill','color'],['Text','ink','color'],['Border','border','color'],['Font size','fontSize','number'],['Radius','radius','number'],['Image path','image','text']])appearanceField(label,key,type);
     if(control.type==='dropdown'){const options=node('textarea');options.rows=4;options.value=control.options.join('\n');options.setAttribute('aria-label','Dropdown options, one per line');options.onchange=()=>{try{change(control.id,(c,screen,raw)=>{c.options=options.value.split('\n').map(v=>v.trim()).filter(Boolean);const setting=raw.settings.find(s=>s.id===c.setting);setting.max=c.options.length-1;setting.initial=Math.min(setting.initial,setting.max);});}catch(error){message(error.message);}};appearance.append(options);}
@@ -176,19 +196,19 @@ export function createArtboard(editor, inspect, message) {
       for(const [label,key] of [['Illustration path','image'],['Background path','backgroundImage']])field(label,m[key]??'',value=>change(control.id,c=>{c.material={...m};if(value.trim())c.material[key]=value.trim();else delete c.material[key];}),'text');
       panel.append(node('small','','Colors are stored as linear RGB; color pickers display sRGB. Browser rounded-tile approximation, not backdrop blur.'));
     }
-    const motions=node('details','umg-mapping');motions.append(node('summary','','Animation'));
+    const motions=disclosure(node('details','umg-mapping'),'animation');motions.append(node('summary','','Animation'));
     for(const [label,trigger,from,to]of [['Fade in','enter',{opacity:0},{opacity:1}],['Lift on hover','hover',{y:0},{y:-8}],['Focus brightness','focus',{brightness:1},{brightness:1.4}],['Pressed scale','press',{scale:1},{scale:.97}],['Fade out','exit',{opacity:1},{opacity:0}]]){const button=node('button','',label);button.type='button';button.onclick=()=>change(control.id,c=>c.motion=[...(c.motion??[]).filter(t=>t.trigger!==trigger),{trigger,duration:160,easing:'ease-out',from,to}]);motions.append(button);}
     for(const [index,track]of(control.motion??[]).entries()){
-      const section=node('details');section.append(node('summary','',track.trigger+' · '+track.duration+' ms'));const values=node('div','motion-values');section.append(values);
+      const section=disclosure(node('details'),'motion:'+index);section.append(node('summary','',track.trigger+' · '+track.duration+' ms'));const values=node('div','motion-values');section.append(values);
       const update=patch=>change(control.id,c=>c.motion=c.motion.map((t,i)=>i===index?patch(t):t));
-      function numeric(label,value,write){const wrap=node('label'),input=node('input');input.type='number';input.step='any';input.value=value??'';wrap.append(node('span','',label),input);input.onchange=()=>{try{write(input.value===''?undefined:Number(input.value));}catch(error){message(error.message);}};values.append(wrap);}
+      function numeric(label,value,write){const wrap=node('label'),input=node('input');input.type='number';input.step='any';input.value=value??'';wrap.append(node('span','',label),input);input.onchange=()=>{try{write(input.value===''?undefined:Number(input.value));}catch(error){message(error.message);input.value=value??'';}};values.append(wrap);}
       numeric('Duration ms',track.duration,value=>update(t=>({...t,duration:value})));
-      const wrap=node('label'),easing=node('select');wrap.append(node('span','','Easing'));for(const name of ['linear','ease-in','ease-out','ease-in-out']){const option=node('option','',name);option.value=name;easing.append(option);}easing.value=track.easing;easing.onchange=()=>update(t=>({...t,easing:easing.value}));wrap.append(easing);values.append(wrap);
+      const wrap=node('label'),easing=node('select');easing.setAttribute('aria-label','Easing');wrap.append(node('span','','Easing'));for(const name of ['linear','ease-in','ease-out','ease-in-out']){const option=node('option','',name);option.value=name;easing.append(option);}easing.value=track.easing;easing.onchange=()=>update(t=>({...t,easing:easing.value}));wrap.append(easing);values.append(wrap);
       for(const side of ['from','to'])for(const key of ['opacity','x','y','scale','brightness'])numeric(side+' '+key,track[side][key],value=>update(t=>{const frame={...t[side]};if(value===undefined)delete frame[key];else frame[key]=value;return {...t,[side]:frame};}));
-      const preview=node('button','','Preview');preview.type='button';preview.onclick=()=>{const layer=[...currentBody.querySelectorAll('[data-layer]')].find(item=>item.dataset.layer===control.id);if(layer)playMotion(layer,[track],track.trigger);};section.append(preview);motions.append(section);
+      const preview=node('button','','Preview');preview.type='button';preview.onclick=()=>{try{previewMotion(index);}catch(error){message(error.message);}};section.append(preview);motions.append(section);
     }
     const clear=node('button','','Clear animation');clear.type='button';clear.onclick=()=>change(control.id,c=>delete c.motion);motions.append(clear,node('small','','Authored timing, not measured UMG timing. Reduced-motion preference disables animation.'));panel.append(motions);
-    const mapping=node('details','umg-mapping');mapping.append(node('summary','','UMG mapping'));
+    const mapping=disclosure(node('details','umg-mapping'),'mapping');mapping.append(node('summary','','UMG mapping'));
     const evidence=paletteEvidence?.glass;
     if(control.material&&evidence){mapping.append(node('p','',evidence.class));mapping.append(node('pre','',evidence.hierarchy.join('\n')));mapping.append(node('small','','CONFIRMED in supplied evidence: '+evidence.confirmed.join('; ')));mapping.append(node('small','','LEAD: '+evidence.lead.join('; ')));const image=node('img','mapping-preview');image.src=referenceAsset(evidence.preview);image.alt='Supplied normal glass-card crop, reference only';mapping.append(image);}
     else {const preset=componentRegistry.find(item=>item.id===control.preset);if(preset?.native)mapping.append(node('p','','Supplied native evidence: '+preset.native),node('small','','Editable browser approximation; native binding and state fidelity unverified.'));mapping.append(node('small','',control.material?'Generic recipe: SizeBox > Overlay > material Image + named overlay slot + optional label/badges. Native mapping unresolved.':'Generic '+control.type+' browser brick. Exact native widget, slots and properties unresolved.'));}
@@ -197,7 +217,7 @@ export function createArtboard(editor, inspect, message) {
   }
   document.addEventListener('turboui-view',event=>{viewMode=event.detail;if(currentBody&&screenId){const raw=editor.snapshot().working;render(currentBody,raw.screens.find(screen=>screen.id===screenId),raw);}});
   window.addEventListener('blur',()=>cancelGesture?.());
-  return {viewPreferences,setViewPreferences,render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){
+  return {disclosures,setDisclosures,previewMotion,viewPreferences,setViewPreferences,render,add,refreshGrid,nudge,selectionAction,deselect,select(ids){
     if(!currentBody||!screenId)throw Error('Open Edit before selecting layers');
     selection=new Set(ids);selected=ids.at(-1)??null;selectedGroup=null;
     const raw=editor.snapshot().working,screen=raw.screens.find(s=>s.id===screenId);
@@ -207,5 +227,5 @@ export function createArtboard(editor, inspect, message) {
       if(page){activeTabs.set(tabs.id,page.id);insertTab=page.id;}
     }
     render(currentBody,screen,raw);
-  },selection(){return [...selection];},close(){screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
+  },selection(){return [...selection];},close(){stopPreview();screenId=null;cancelGesture?.();panel.hidden=true;currentBody=null;},cancel(){if(!cancelGesture)return false;cancelGesture();return true;}};
 }

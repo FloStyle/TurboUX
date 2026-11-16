@@ -89,3 +89,15 @@ refuses until the filter is cleared. Unknown names, arbitrary paths/selectors
 and disclosure fields on another panel refuse. Disclosure state joins the
 inspected view revision. Changing operation timestamps or background monitor
 refreshes do not change that revision. These reads do not mutate the project.
+
+
+The existing `canvas.view` action also accepts exactly one of `lanes`,
+`disclosures` or `motionPreview`, without other fields. Lane entries contain
+a current lane `name` and `expanded`; inspector entries use current snapshot
+disclosure `id` and `expanded`. All entries validate before changes. These are
+view state, not project mutations. Inspector access requires Edit.
+`motionPreview:{track}` requires one selected placed control and an existing
+integer track index (0–7). It uses the same human Preview handler, honors
+reduced motion, cancels on completion/render/close, and restores authored
+bounds. It returns trigger, duration, started count and reduced-motion state.
+It does not simulate engine timing or mutate the project.

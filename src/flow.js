@@ -55,6 +55,8 @@ export function createFlow({ editor, preview, editScreen }) {
   const properties = $('edit-pane');
   const inputs = $('inspector-pane');
   let selection = new Set(), wireTick = null;
+  const laneExpansion=new Map();
+  const laneKey=(project,lane)=>JSON.stringify([project,lane]);
   let inputDetails=true;const inputToggle=node('button','','Hide input summaries');inputToggle.id='canvas-input-summary-toggle';inputToggle.onclick=()=>{inputDetails=!inputDetails;inputToggle.textContent=inputDetails?'Hide input summaries':'Show input summaries';draw();};document.getElementById('canvas-connections').parentElement.append(inputToggle);
   let selected = null, selectedRoute = '', snapshot, positions = {}, world, wires;
   let view = { x: 36, y: 36, scale: .72 }, entered = false, playing = false, focused = false, previousView;
@@ -366,9 +368,17 @@ export function createFlow({ editor, preview, editScreen }) {
     $('canvas-macro').setAttribute('aria-pressed',String(!entered));$('canvas-edit').setAttribute('aria-pressed',String(entered&&!playing));$('canvas-play').setAttribute('aria-pressed',String(playing));host.dataset.mode=playing?'play':entered?'edit':'canvas'; if($('unplaced-actions')&&!playing)$('unplaced-actions').hidden=true;
   }
 
+  function screenLanes(){return document.body.hasAttribute('data-empty')?[]:[...new Set(snapshot?.working.screens.map(screen=>screen.lane??'Screens')??[])].map(name=>({name,expanded:laneExpansion.get(laneKey(snapshot.working.id,name))??true}));}
+  function setScreenLanes(changes){
+    const names=new Set(screenLanes().map(lane=>lane.name));
+    if(!names.size)throw Error('Open a project before changing screen groups.');
+    for(const change of changes)if(!names.has(change.name)||typeof change.expanded!=='boolean')throw Error('Unknown screen group; inspect the current lane names.');
+    for(const change of changes)laneExpansion.set(laneKey(snapshot.working.id,change.name),change.expanded);
+    drawScreenTree();
+  }
   function drawScreenTree(){
     const raw=snapshot.working,query=$('canvas-search').value.toLowerCase(),tree=$('screen-tree');tree.replaceChildren();
-    for(const lane of [...new Set(raw.screens.map(screen=>screen.lane??'Screens'))]){const group=node('details');group.open=true;group.append(node('summary','',lane));for(const screen of raw.screens.filter(s=>(s.lane??'Screens')===lane&&(s.title+' '+s.id).toLowerCase().includes(query))){const button=node('button','',screen.title);button.type='button';button.append(node('small','',screen.id));button.setAttribute('aria-current',String(screen.id===selected));button.onclick=()=>{if(entered){if(playing)exitContents();if(!exitContents())return;}if(chooseFrame(screen.id)){focusFrame(screen.id);if(!$('screen-picker').closest('.shell-left'))$('screen-picker').open=false;}};group.append(button);}if(group.children.length>1)tree.append(group);}
+    for(const lane of [...new Set(raw.screens.map(screen=>screen.lane??'Screens'))]){const group=node('details');group.dataset.lane=lane;group.open=laneExpansion.get(laneKey(raw.id,lane))??true;group.addEventListener('toggle',()=>{if(group.isConnected)laneExpansion.set(laneKey(raw.id,lane),group.open);});group.append(node('summary','',lane));for(const screen of raw.screens.filter(s=>(s.lane??'Screens')===lane&&(s.title+' '+s.id).toLowerCase().includes(query))){const button=node('button','',screen.title);button.type='button';button.append(node('small','',screen.id));button.setAttribute('aria-current',String(screen.id===selected));button.onclick=()=>{if(entered){if(playing)exitContents();if(!exitContents())return;}if(chooseFrame(screen.id)){focusFrame(screen.id);if(!$('screen-picker').closest('.shell-left'))$('screen-picker').open=false;}};group.append(button);}if(group.children.length>1)tree.append(group);}
   }
   function key(route) { return JSON.stringify([route.source, route.caller.token, route.ri, route.ei]); }
   function showForm() {
@@ -554,6 +564,10 @@ export function createFlow({ editor, preview, editScreen }) {
     selectionContext(){return selected?{screen:selected,controls:entered&&!playing?artboard.selection():[]}:null;},
     selectControls(ids){artboard.select(ids);},
     captureCamera(){return {view:{...(entered?(previousView??view):view)},selected,selection:[...selection]};},
+    screenLanes,setScreenLanes,
+    inspectorDisclosures(){return entered&&!playing?artboard.disclosures():[];},
+    setInspectorDisclosures(values){if(!entered||playing)throw Error('Enter a screen in Edit before changing inspector disclosures.');artboard.setDisclosures(values);},
+    previewMotion(track){if(!entered||playing)throw Error('Enter a screen in Edit before previewing animation.');return artboard.previewMotion(track);},
     artboardPreferences(){return artboard.viewPreferences();},
     setArtboardPreferences(values){if(!entered||playing)throw Error('Enter a screen in Edit before changing artboard preferences.');artboard.setViewPreferences(values);},
     sessionCamera(){return {view:{...view},selected,selection:[...selection]};},

@@ -199,10 +199,13 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "canvas.view",
-    "ui": "Representation / links / cable preferences / input summaries / Edit Grid, Snap, Guides, Reference and grid units",
+    "ui": "Representation / links / cable preferences / input summaries / Edit Grid, Snap, Guides, Reference and grid units / screen groups and inspector disclosures / animation track preview",
     "payload": {
       "type": "object",
       "properties": {
+        "lanes":{"type":"array","maxItems":100,"items":{"type":"object","properties":{"name":{"type":"string","maxLength":200},"expanded":{"type":"boolean"}},"required":["name","expanded"],"additionalProperties":false}},
+        "disclosures":{"type":"array","maxItems":100,"items":{"type":"object","properties":{"id":{"type":"string","maxLength":200},"expanded":{"type":"boolean"}},"required":["id","expanded"],"additionalProperties":false}},
+        "motionPreview":{"type":"object","properties":{"track":{"type":"number","minimum":0,"maximum":7}},"required":["track"],"additionalProperties":false},
         "representation": {
           "type": "string",
           "enum": [
