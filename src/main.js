@@ -1,3 +1,6 @@
+import { mountWorkspaces } from './workspaces.js';
+import { screenInputs } from './input-domain.js';
+import { registerProjectPresets } from './registry.js';
 import { hydrateSharedAssets } from './shared-assets.js';
 import { decorateShell } from './shell-icons.js';
 import { mountAssetLibrary } from './asset-library.js';
@@ -10,7 +13,7 @@ import { renderDevice } from './devices.js';
 import { createFlow } from './flow.js';
 import { active, createState, enabled, nextScreens, previewBack, previewPath, reduce, visibleControls } from './model.js';
 import { buildSurface, syncSurface, focusSurface, node, promptButton } from './view.js';
-import { connectInput, intentGlyphs, sampleKeyboardGlyphs } from './input.js';
+import { connectInput, intentGlyphs } from './input.js';
 import { createGuide } from './guide.js';
 import { packageText, setLocalAssets, startupFlow } from './package-data.js';
 
@@ -25,8 +28,8 @@ const importFile = $('spec-file');
 const workbench = $('workbench');
 const guide = $('guide');
 const guideReader = createGuide(guide);
-$('sample-entry').hidden = Boolean(startupFlow);
-$('open-current-game').hidden = !startupFlow;
+
+$('open-project-example').hidden = !startupFlow;
 const workspaceScroll = new Map();
 let activeWorkspace = 'flow';
 let drawer;
@@ -89,7 +92,7 @@ $('workspaces').addEventListener('click', event => {
 let spec;
 let state;
 let privateActive = false;
-let sampleInput = false;
+let projectInputProfile = null;
 let request = 0;
 let lastDevice = 'keyboard';
 let longText = false;
@@ -156,10 +159,10 @@ function renderProjects() {
   const entries = [...sessions].map(([id, item]) => {
     const option = node('option', '', item.project.working.title); option.value = id; return option;
   });
-  const actions = [['sample', 'SAMPLE current UI'], ['demo', 'Signal Range example'], ['new', 'New project…'], ['import', 'Import project…'], ['folder', 'Open capture folder…'], ['remove', 'Remove current project']].map(([id, label]) => { const option = node('option', '', label); option.value = id; return option; });
+  const actions = [...(startupFlow?[["project-example",startupFlow.title]]:[]), ['demo', 'Signal Range example'], ['new', 'New project…'], ['import', 'Import project…'], ['folder', 'Open capture folder…'], ['remove', 'Remove current project']].map(([id, label]) => { const option = node('option', '', label); option.value = id; return option; });
   const group = node('optgroup'); group.label = 'Open projects (this session)'; group.append(...entries);
   const library = node('optgroup'); library.label = 'Examples and project actions'; library.append(...actions);
-  picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'sample' : 'demo');
+  picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'project-example' : 'demo');
   shell.renderTabs([...sessions].map(([id,item])=>({id,title:item.project.working.title,dirty:Boolean(item.project.sessionDirty)})),currentSession,{select:id=>{if(id!==currentSession){picker.value=id;picker.dispatchEvent(new Event('change'));}},close:closeProject,create:()=>{picker.value='new';picker.dispatchEvent(new Event('change'));}});
 
 }
@@ -182,15 +185,15 @@ $('project-selector').addEventListener('change', async event => {
   if(choice==='remove'){await closeProject(currentSession);return;}
 
   let entry = sessions.get(choice);
-  if (!entry && ['sample', 'demo'].includes(choice)) {
-    const id = choice === 'sample' ? 'local.current-game' : JSON.parse(packageText('examples/pause-settings.json')).id;
+  if (!entry && ['project-example', 'demo'].includes(choice)) {
+    const id = choice === 'project-example' ? startupFlow?.id : JSON.parse(packageText('examples/pause-settings.json')).id;
     entry = [...sessions.values()].find(item => item.project.working.id === id);
   }
   if (entry) { await load(() => JSON.stringify({ format: 'turboui-project', version: 1, ...entry.project }), entry.files, false, entry.private, entry); return; }
   if (choice === 'demo') await openExample();
-  else if (choice === 'sample') {
+  else if (choice === 'project-example') {
     if (startupFlow) await load(() => JSON.stringify(startupFlow), undefined, false, true);
-    else if (editor.canReplace() && (![...sessions.values()].some(item => item.project.sessionDirty) || window.confirm('Opening the private SAMPLE page leaves this session. Export changed projects first. Continue?'))) window.location.href = $('sample-entry').href;
+
   }
   renderProjects();
 });
@@ -240,7 +243,7 @@ function activePrompts(screen, frame) {
       const binding = screen.bindings?.[type];
       return {
         type,
-        glyph: glyphIndex === 0 && sampleInput ? (sampleKeyboardGlyphs[type] ?? glyphs[0]) : glyphs[glyphIndex],
+        glyph: glyphIndex === 0 && projectInputProfile ? (projectInputProfile.glyphs?.[type] ?? glyphs[0]) : glyphs[glyphIndex],
         label: spec.actions.get(binding)?.label ?? names[type],
         detail: binding ?? (type === 'activate' ? focus?.action : screen[type])
       };
@@ -536,7 +539,8 @@ $('guides').addEventListener('change', event => { canvas.dataset.guides = event.
 
 connectInput({
   send,
-  sampleProfile: () => sampleInput,
+  profile: () => projectInputProfile,
+  resolveKey: (key,device) => {const doc=editor.snapshot()?.working.inputs;if(!doc||!state)return null;const screen=active(state).screen,table=screenInputs(doc,screen,device),row=table.keys.find(r=>r.key===key);if(!row)return table.contexts.length&&(['Enter','Backspace',' '].includes(key)||projectInputProfile?.keyboard?.[key])?{handled:true}:null;const intent=Object.entries(table.intents).find(([,action])=>action===row.winner)?.[0];if(!intent)$('authoring-status').textContent='Input '+key+': '+(row.status==='resolved'?'no authored intent':row.status)+'; not simulated.';return {handled:true,intent};},
   setDevice: input => {
     const type = input === 'Gamepad' ? 'gamepad' : 'keyboard';
     if (lastDevice === type) return;
@@ -547,7 +551,7 @@ connectInput({
     const label = connected ? 'Standard gamepad detected' : 'No standard gamepad detected';
     if ($('pad-status').textContent !== label) $('pad-status').textContent = label;
   },
-  inPlay: target => !document.querySelector('dialog[open]') && !$('flow-workspace').hidden && flowEditor.isPlaying() && Boolean(state) && onCurrentSurface(target),
+  inPlay: target => !document.querySelector('dialog[open]:not([hidden])') && !$('flow-workspace').hidden && flowEditor.isPlaying() && Boolean(state) && onCurrentSurface(target),
   canPause: () => Boolean(state && spec.screens.get(active(state).screen).pause)
 });
 
@@ -600,10 +604,11 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   privateActive = Boolean(selectedLocalFiles) || bundledPrivate;
   setLocalAssets(selectedLocalFiles);
   $('private-remove').hidden = !privateActive;
-  noProject=false;delete document.body.dataset.empty;empty.hidden=true;if(activeWorkspace==='flow')$('flow-workspace').hidden=false;
+  noProject=false;delete document.body.dataset.empty;empty.hidden=true;if(activeWorkspace==='flow'&&(!document.body.dataset.uxWorkspace||document.body.dataset.uxWorkspace==='Canvas'))$('flow-workspace').hidden=false;
   spec = candidate;
-  sampleInput = project.working.id === 'local.current-game';
+  projectInputProfile = project.working.authoring?.deviceProfile ?? null;
   await hydrateSharedAssets(project).catch(error=>{$('authoring-status').textContent='Shared assets unavailable: '+error.message;});
+  registerProjectPresets(project.working.authoring?.presets??[]);
   editor.accept(project);
   rememberProject(); renderProjects();
   const { width, height, safeArea } = spec.viewport;
@@ -616,7 +621,7 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   status.textContent = privateActive ? 'Private capture loaded for this session.' : 'Settings stay in this browser session.';
   try {
     restart();
-    if(restored?.representation)setMode(restored.representation);else if (privateActive || leavingPrivate) setMode(privateActive ? 'reference' : 'styled');
+    if(restored?.representation)setMode(restored.representation);else if (privateActive || leavingPrivate) setMode(privateActive && project.working.screens.some(s=>s.reference) ? 'reference' : 'styled');
     if(restored?.camera)flowEditor.restoreCamera(restored.camera);
   } catch (error) {
     status.dataset.state = 'error';
@@ -649,26 +654,27 @@ function chooseCurrentGame() {
   if (startupFlow) { load(() => JSON.stringify(startupFlow), undefined, false, true); return; }
   if (!('webkitdirectory' in privateFolder)) {
     $('status').dataset.state = 'error';
-    $('status').textContent = 'Open index.html in Chrome or Edge to select the current-game folder.';
+    $('status').textContent = 'Open index.html in Chrome or Edge to select the project folder.';
     return;
   }
   privateFolder.click();
 }
 $('private-load').addEventListener('click', chooseCurrentGame);
-$('open-current-game').addEventListener('click', chooseCurrentGame);
+$('open-project-example').addEventListener('click', chooseCurrentGame);
 $('open-project').addEventListener('click', () => importFile.click());
 privateFolder.addEventListener('change', () => {
   const files = new Map();
   let source;
   for (const file of privateFolder.files) {
     const relative = file.webkitRelativePath.split('/').slice(1).join('/');
-    if (relative === 'flow.json') source = file;
+    if(relative==='working-project.json')source=file;
+    else if(relative==='flow.json'&&!source)source=file;
     else if (relative.startsWith('assets/')) files.set(relative, file);
   }
   privateFolder.value = '';
   if (attachingImages) {
     attachingImages = false;
-    if (!files.size) { $('status').textContent = 'No assets found. Select the original current-game folder.'; return; }
+    if (!files.size) { $('status').textContent = 'No assets found. Select the original project folder.'; return; }
     selectedLocalFiles = files; privateActive = true; setLocalAssets(files);
     $('private-remove').hidden = false;
     stage.replaceChildren(); modal.replaceChildren(); render(false);
@@ -676,8 +682,8 @@ privateFolder.addEventListener('change', () => {
     return;
   }
   load(() => {
-    if (!source || !files.size) throw new Error('Select the current-game folder that contains flow.json and assets.');
-    if (source.size > MAX_PROJECT_BYTES) throw new Error('The capture spec exceeds the 1 MiB limit.');
+    if (!source || !files.size) throw new Error('Select the project folder that contains working-project.json (or flow.json) and assets.');
+    if (source.size > MAX_PROJECT_BYTES) throw new Error('The capture spec exceeds the 4 MiB limit.');
     return source.text();
   }, files);
 });
@@ -686,7 +692,7 @@ importFile.addEventListener('change', () => {
   importFile.value = '';
   if (!file) return;
   load(() => {
-    if (file.size > MAX_PROJECT_BYTES) throw new Error('Spec exceeds the 1 MiB limit.');
+    if (file.size > MAX_PROJECT_BYTES) throw new Error('Spec exceeds the 4 MiB limit.');
     return file.text();
   }, undefined, true, Boolean(startupFlow));
 });
@@ -700,7 +706,7 @@ function offerRecovery(){
   try{localStorage.setItem(recoveryKey+':previous',JSON.stringify(saved));}catch(error){$('authoring-status').textContent='Tabs restored in memory, but original recovery retained: '+error.message;renderProjects();return;}pendingRecovery=null;wrap.remove();renderProjects();if(activeEntry)await load(()=>JSON.stringify({format:'turboui-project',version:1,...activeEntry.project}),undefined,false,activeEntry.private,activeEntry);rememberProject();persistRecovery();$('authoring-status').textContent='Recovered '+restoredCount+' tabs.'+(missingAssets?' Reattach browser-selected image folders.':'')+(failures.length?' Some invalid tabs were skipped: '+failures.join(' '):'');
  };
 }
+const workspaces=mountWorkspaces(editor,flowEditor);
 offerRecovery();
 if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
 else openExample();
-

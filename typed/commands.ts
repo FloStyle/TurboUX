@@ -1,3 +1,4 @@
+import { inputCommand } from '../src/input-domain.js';
 import type { ProjectState, ProjectCommand, EditorMetadata, WorkingProject } from './contracts.js';
 import { validateAssetBindings } from '../src/assets.js';
 import { editShowcase } from '../src/showcase.js';
@@ -18,8 +19,10 @@ export function executeProjectCommand(current:ProjectState, command:ProjectComma
   const copy = <T>(value:T):T => JSON.parse(JSON.stringify(value));
   let working = copy(current.working), editor = copy(current.editor);
   const payload = (command.payload ?? {}) as Record<string,any>; // Runtime validators retain authority while legacy payload adapters migrate.
-  let result: string|null = null;
-  if(command.type==='assets.bind'){editor.assets=validateAssetBindings(payload.bindings);
+  let result: any = null;
+  if(command.type.startsWith('input.')){result=inputCommand(working,command.type,payload,command.origin);if(['input.resolve','input.conflicts','input.query','input.export'].includes(command.type))return {...current,result,readOnly:true};}
+  else
+if(command.type==='assets.bind'){editor.assets=validateAssetBindings(payload.bindings);
   } else if(command.type==='scene.edit'){editShowcase(working,payload);
   } else if(command.type==='grid.edit'){editGrid(working,payload);
   } else if(command.type==='selection.set'){editor.selection=validateSelection(working,payload);
@@ -55,6 +58,11 @@ export function executeProjectCommand(current:ProjectState, command:ProjectComma
     if (![payload.x, payload.y].every(value => Number.isFinite(value) && Math.abs(value) <= 100000)) throw new Error('Frame coordinates must be finite and within ±100000.');
     editor.positions[payload.screen] = { x: payload.x, y: payload.y };
   } else throw new Error('Unsupported command: ' + command.type);
+  if(command.origin!=='human'){
+    const previous=(current.working.inputs?.decisions??[]).filter((d:any)=>d.origin==='human');
+    const next=(working.inputs?.decisions??[]).filter((d:any)=>d.origin==='human');
+    if(command.type!=='input.import'&&JSON.stringify(previous)!==JSON.stringify(next))throw Error('Only human commands may create or change human decisions.');
+  }
   parseSpec(JSON.stringify(working));
   if(editor.selection){const screen=working.screens.find(s=>s.id===editor.selection!.screen);if(!screen)delete editor.selection;else editor.selection=validateSelection(working,{screen:screen.id,controls:editor.selection.controls.filter((id:string)=>allLayerControls(screen).some(c=>c.id===id))});}
   const defaults = working.screens.some(screen => !Object.hasOwn(editor.positions, screen.id)) ? arrangeFrames(working) : {};

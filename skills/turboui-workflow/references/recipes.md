@@ -1,4 +1,4 @@
-# Worked TurboUI recipes
+# Worked TurboUX recipes
 
 Use the bundled example if the workbench folder is available. These snippets fit the [v1 format](spec-v1.md) independently of the example. Replace IDs with your project's stable IDs.
 

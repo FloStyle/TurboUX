@@ -12,7 +12,7 @@ function assetDependencies(project) {
   function walk(v) {
     if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) {
-      if (["image", "backgroundImage"].includes(k) && typeof x === "string" && x.startsWith("assets/")) found.add(x);
+      if (["image", "backgroundImage", "thumbnail"].includes(k) && typeof x === "string" && x.startsWith("assets/")) found.add(x);
       if (k === "fontFamily" && typeof x === "string" && x.startsWith("g-font-")) found.add("font:" + x);
       walk(x);
     }
@@ -82,7 +82,7 @@ modules["grid"]=(()=>{// Editable artboard guides; never game widgets or macro-c
 const idPattern=/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 function object(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!keys.includes(k)))throw new Error('Unsupported grid fields.');}
 function number(value,min,max){if(!Number.isFinite(value)||value<min||value>max)throw new Error('Grid value must be between '+min+' and '+max+'.');}
-function gridTemplate(id,name,sample=false){return {id,name,regular:true,stepX:sample?15:8,stepY:sample?5:8,padding:{left:80,right:80,top:60,bottom:60},columns:{count:sample?12:0,gutter:24},zones:{top:sample?64:0,bottom:sample?48:0},card:{width:sample?266:0,height:sample?352:0},guides:{x:[],y:[]},regions:[],note:sample?'Authored starter inspired by supplied reference. Only 15 × 5 units come from the annotation; other dimensions are editable proposals.':'Authored regular grid.'};}
+function gridTemplate(id,name,reference=false){return {id,name,regular:true,stepX:reference?15:8,stepY:reference?5:8,padding:{left:80,right:80,top:60,bottom:60},columns:{count:reference?12:0,gutter:24},zones:{top:reference?64:0,bottom:reference?48:0},card:{width:reference?266:0,height:reference?352:0},guides:{x:[],y:[]},regions:[],note:reference?'Authored starter inspired by supplied reference. Only 15 × 5 units come from the annotation; other dimensions are editable proposals.':'Authored regular grid.'};}
 function validateGrid(preset){object(preset,['id','name','regular','stepX','stepY','padding','columns','zones','card','guides','regions','note']);if(typeof preset.id!=='string'||preset.id.length>80||!idPattern.test(preset.id)||typeof preset.name!=='string'||!preset.name.trim()||preset.name.length>100)throw new Error('Grid requires a stable ID and name.');if(typeof preset.regular!=='boolean')throw new Error('Regular grid must be boolean.');number(preset.stepX,1,1024);number(preset.stepY,1,1024);object(preset.padding,['left','right','top','bottom']);for(const key of ['left','right','top','bottom'])number(preset.padding[key],0,3840);object(preset.columns,['count','gutter']);number(preset.columns.count,0,48);if(!Number.isInteger(preset.columns.count))throw new Error('Column count must be an integer.');number(preset.columns.gutter,0,1024);for(const [key,fields]of [['zones',['top','bottom']],['card',['width','height']]]){object(preset[key],fields);for(const field of fields)number(preset[key][field],0,3840);}object(preset.guides,['x','y']);for(const axis of ['x','y']){if(!Array.isArray(preset.guides[axis])||preset.guides[axis].length>100)throw new Error('Maximum 100 guides per axis.');for(const value of preset.guides[axis])number(value,0,10000);}if(!Array.isArray(preset.regions)||preset.regions.length>40)throw new Error('Maximum 40 guide regions.');const ids=new Set();for(const region of preset.regions){object(region,['id','name','x','y','width','height','snap']);if(typeof region.id!=='string'||!idPattern.test(region.id)||ids.has(region.id))throw new Error('Invalid/duplicate region ID.');ids.add(region.id);if(typeof region.name!=='string'||!region.name.trim()||region.name.length>80||typeof region.snap!=='boolean')throw new Error('Region requires name and snap flag.');for(const axis of ['x','y'])number(region[axis],0,10000);for(const size of ['width','height'])number(region[size],1,10000);}if(preset.note!==undefined&&(typeof preset.note!=='string'||preset.note.length>500))throw new Error('Grid note exceeds 500 characters.');return preset;}
 function validateGrids(raw){const presets=raw.grids??[];if(!Array.isArray(presets)||presets.length>40)throw new Error('Maximum 40 grid presets.');const ids=new Set();for(const p of presets){validateGrid(p);if(ids.has(p.id))throw new Error('Duplicate grid preset ID.');ids.add(p.id);}for(const screen of raw.screens){if(screen.grid===undefined)continue;object(screen.grid,['preset','visible','snap','opacity']);if(!ids.has(screen.grid.preset))throw new Error('Unknown screen grid preset.');if(typeof screen.grid.visible!=='boolean'||typeof screen.grid.snap!=='boolean')throw new Error('Grid visibility and snapping must be boolean.');number(screen.grid.opacity,0,1);}}
 function editGrid(raw,payload){raw.grids??=[];const screen=raw.screens.find(s=>s.id===payload.screen);if(payload.operation==='upsert'){const preset=JSON.parse(JSON.stringify(validateGrid(payload.preset))),index=raw.grids.findIndex(p=>p.id===preset.id);if(index<0)raw.grids.push(preset);else raw.grids[index]=preset;if(payload.screen){if(!screen)throw new Error('Unknown grid screen.');screen.grid={preset:preset.id,visible:true,snap:true,opacity:.25,...screen.grid,preset:preset.id};}}
@@ -123,11 +123,356 @@ function stepRig(state,scene,dt,input={},reduced=false){dt=Math.max(0,Math.min(d
  if(scene.rig.mode!=='HeroShot'){state.pending[0]+=input.mouseX??0;state.pending[1]+=input.mouseY??0;state.pending[2]+=input.wheel??0;const mouse=state.pending.map((n,i)=>n*(1-Math.exp(-(i===2?8:12)*dt)));state.pending=state.pending.map((n,i)=>Math.abs(n-mouse[i])<.01?0:n-mouse[i]);state.yaw+=((input.x??0)*120*dt+mouse[0]*.36)*scene.rig.invertX;if(scene.rig.mode!=='1DAxisRotate')state.pitch+=((input.y??0)*80*dt+mouse[1]*.24)*scene.rig.invertY;if(scene.rig.mode==='2DAxisClampedOrbit')state.pitch=Math.max(-80,Math.min(80,state.pitch));const factor=Math.max(.1,Math.min(10,1-((input.zoom??0)*dt+mouse[2]*.15)*.2));state.distance=Math.max(200,Math.min(2000,state.distance*factor));}
  state.delay=Math.max(0,state.delay-dt);if(scene.rig.autoRotate&&!reduced&&!state.hasUserDirected&&!state.delay&&scene.rig.mode!=='HeroShot')state.yaw+=state.direction*30*dt;return state;}
 ;return {rigModes,spherical,offsetOf,unrealVector,cropValues,showcaseTemplate,validateShowcase,validateShowcases,editShowcase,rigState,transitionRig,stepRig};})();
-modules["spec"]=(()=>{const { validateShowcases }=modules["showcase"];
+modules["input-schema"]=(()=>{const inputSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "turboux-input/1",
+  "title": "TurboUX input document v1",
+  "description": "Engine-neutral description of input actions, mapping contexts, input states, screens and review decisions. Engine-specific data goes in `native` objects, keyed by the adapter id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "source", "devices", "actions", "contexts", "states"],
+  "properties": {
+    "format": { "const": "turboux-input" },
+    "version": { "const": 1 },
+    "id": { "type": "string" },
+    "title": { "type": "string" },
+    "source": {
+      "type": "object", "additionalProperties": false, "required": ["adapter", "readAt"],
+      "properties": {
+        "adapter": { "type": "string", "description": "adapter identifier" },
+        "adapterVersion": { "type": "string" },
+        "engine": { "type": "string", "description": "e.g. 5.8.4" },
+        "revision": { "type": "string", "description": "VCS revision the data was read at" },
+        "readAt": { "type": "string", "format": "date-time" },
+        "method": { "$ref": "#/$defs/method" },
+        "note": { "type": "string" }
+      }
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "kind"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "kind": { "enum": ["keyboard", "mouse", "gamepad", "touch", "other"] },
+          "label": { "type": "string" },
+          "keyPattern": { "type": "string", "description": "Regex that assigns a key to this device, e.g. ^Gamepad_" }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "description": { "type": "string" },
+          "group": { "type": "string", "description": "Folder or feature group" },
+          "valueType": { "enum": ["digital", "axis1d", "axis2d", "axis3d"] },
+          "consumesInput": { "type": "boolean" },
+          "triggersWhenPaused": { "type": "boolean" },
+          "triggers": { "$ref": "#/$defs/stack" },
+          "modifiers": { "$ref": "#/$defs/stack" },
+          "display": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "remapName": { "type": ["string", "null"], "description": "Player-mappable name; null = not exposed for remap" },
+              "displayName": { "type": "string" },
+              "category": { "type": "string" },
+              "metadataStatus": { "enum": ["ok", "missing", "mismatch", "unknown"] },
+              "metadataNote": { "type": "string" }
+            }
+          },
+          "evidence": { "$ref": "#/$defs/evidence" },
+          "native": { "$ref": "#/$defs/native" }
+        }
+      }
+    },
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "mappings"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["action", "key"],
+              "properties": {
+                "action": { "$ref": "#/$defs/id" },
+                "key": { "type": "string", "description": "Opaque engine key name" },
+                "device": { "$ref": "#/$defs/id" },
+                "triggers": { "$ref": "#/$defs/stack" },
+                "modifiers": { "$ref": "#/$defs/stack" },
+                "remapName": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "evidence": { "$ref": "#/$defs/evidence" },
+          "native": { "$ref": "#/$defs/native" }
+        }
+      }
+    },
+    "states": {
+      "type": "array",
+      "description": "A named set of active contexts (adapter-defined input state asset).",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "contexts"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "priority": { "type": "number" },
+          "mode": { "enum": ["game", "ui", "game-and-ui", "other"] },
+          "flags": {
+            "type": "object", "description": "Engine-neutral booleans, e.g. showCursor, flushInput, ignoreLook, ignoreMove, lockGear",
+            "additionalProperties": { "type": "boolean" }
+          },
+          "contexts": {
+            "type": "array",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["context", "priority"],
+              "properties": { "context": { "$ref": "#/$defs/id" }, "priority": { "type": "number" } }
+            }
+          },
+          "evidence": { "$ref": "#/$defs/evidence" },
+          "native": { "$ref": "#/$defs/native" }
+        }
+      }
+    },
+    "screens": {
+      "type": "array",
+      "description": "Optional. Links to UX screens (TurboUX flow screen ids) and their states.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "states"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["state", "evidence"],
+              "properties": { "state": { "$ref": "#/$defs/id" }, "role": { "enum": ["base", "overlay"] }, "evidence": { "$ref": "#/$defs/evidence" } }
+            }
+          },
+          "intents": {
+            "type": "object", "description": "Semantic intent -> input action id, e.g. back -> menu.back",
+            "additionalProperties": { "$ref": "#/$defs/id" }
+          },
+          "image": { "type": "string", "description": "Relative asset path; optional" }
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "description": "Human review records (remap review, conflict verdicts). Never derived.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["subject", "topic", "value"],
+        "properties": {
+          "subject": { "type": "string", "description": "Ref like action:IA_Jump, state:GIS_Driving, conflict:<id>" },
+          "topic": { "enum": ["remappable", "linkedGroup", "note", "conflictVerdict", "other"] },
+          "value": { "type": ["string", "boolean"] },
+          "author": { "type": "string" },
+          "origin": { "enum": ["human", "assistant", "import"] },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "derived": {
+      "type": "object",
+      "description": "Optional cache of computed results (conflicts, resolved tables). Readers must be able to recompute it; it is never the source of truth.",
+      "properties": {
+        "computedAt": { "type": "string", "format": "date-time" },
+        "resolverVersion": { "type": "string" },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "state", "key", "entries", "kind"],
+            "properties": {
+              "id": { "type": "string" },
+              "state": { "$ref": "#/$defs/id" },
+              "key": { "type": "string" },
+              "kind": { "enum": ["same-priority", "priority-shadowed", "both-fire", "trigger-overlap"] },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object", "required": ["context", "action", "priority"],
+                  "properties": { "context": { "type": "string" }, "action": { "type": "string" }, "priority": { "type": "number" }, "triggers": { "$ref": "#/$defs/stack" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "method": { "enum": ["source-review", "native-capture", "browser-replay", "synthetic", "manual"] },
+    "evidence": {
+      "type": "object", "additionalProperties": false, "required": ["status", "method"],
+      "properties": {
+        "status": { "enum": ["observed", "proposed"] },
+        "method": { "$ref": "#/$defs/method" },
+        "note": { "type": "string" }
+      }
+    },
+    "stack": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["type"],
+        "properties": {
+          "type": { "type": "string", "description": "e.g. pressed, released, hold, tap, chorded, negate, swizzle, deadzone" },
+          "params": { "type": "object" },
+          "native": { "type": "string", "description": "Raw engine text, kept for traceability" }
+        }
+      }
+    },
+    "native": {
+      "type": "object",
+      "description": "Adapter-owned data, keyed by adapter id. Core never interprets it.",
+      "additionalProperties": { "type": "object" }
+    }
+  }
+}
+;
+;return {inputSchema};})();
+modules["input-domain"]=(()=>{const { inputSchema }=modules["input-schema"];
+
+// The connector schema is data. This bounded validator implements its vocabulary,
+// including closed objects; it never evaluates device regexes or native metadata.
+function validateInput(doc) {
+  if (JSON.stringify(doc).length > 750000) throw Error('Input document exceeds 750 KB.');
+  function visit(value, schema, path) {
+    if(schema.$ref) return visit(value,inputSchema.$defs[schema.$ref.split('/').pop()],path);
+    const types=Array.isArray(schema.type)?schema.type:[schema.type];
+    const kind=value===null?'null':Array.isArray(value)?'array':typeof value;
+    if(schema.type&&!types.includes(kind))throw Error(path+': expected '+types.join('/'));
+    if(schema.const!==undefined&&value!==schema.const)throw Error(path+': invalid version or format');
+    if(schema.enum&&!schema.enum.includes(value))throw Error(path+': unsupported value');
+    if(kind==='string'&&((schema.minLength&&value.length<schema.minLength)||(schema.maxLength&&value.length>schema.maxLength)||value.length>20000))throw Error(path+': invalid length');
+    if(kind==='number'&&!Number.isFinite(value))throw Error(path+': non-finite number');
+    if(kind==='array'){if(value.length>5000)throw Error(path+': too many items');value.forEach((v,i)=>visit(v,schema.items??{},path+'['+i+']'));}
+    if(kind==='object'){
+      for(const key of schema.required??[])if(!Object.hasOwn(value,key))throw Error(path+': missing '+key);
+      for(const [key,v]of Object.entries(value)){
+        if(['__proto__','constructor','prototype'].includes(key))throw Error(path+': unsafe property');
+        const child=schema.properties?.[key];
+        if(child)visit(v,child,path+'.'+key);
+        else if(schema.additionalProperties===false)throw Error(path+': unknown field '+key);
+        else if(typeof schema.additionalProperties==='object')visit(v,schema.additionalProperties,path+'.'+key);
+      }
+    }
+  }
+  visit(doc,inputSchema,'inputs');
+  const ids={};for(const kind of ['devices','actions','contexts','states','screens']){ids[kind]=new Set();for(const item of doc[kind]??[]){if(ids[kind].has(item.id))throw Error('Duplicate '+kind+' ID: '+item.id);ids[kind].add(item.id);}}
+  const ref=(kind,id)=>{if(!ids[kind].has(id))throw Error('Dangling '+kind+' reference: '+id);};
+  for(const context of doc.contexts)for(const m of context.mappings){ref('actions',m.action);if(m.device)ref('devices',m.device);}
+  for(const state of doc.states)for(const c of state.contexts)ref('contexts',c.context);
+  for(const screen of doc.screens??[]){for(const s of screen.states)ref('states',s.state);for(const action of Object.values(screen.intents??{}))ref('actions',action);}
+  return doc;
+}
+
+function resolveInputs(doc, stateIds, device='all') {
+  const states=(Array.isArray(stateIds)?stateIds:[stateIds]).map(id=>doc.states.find(s=>s.id===id));
+  if(states.some(s=>!s))throw Error('Unknown input state.');
+  const contextMap=new Map();for(const state of states)for(const ref of state.contexts){const old=contextMap.get(ref.context);if(!old||ref.priority>old.priority)contextMap.set(ref.context,{...ref});}
+  const contexts=[...contextMap.values()].sort((a,b)=>b.priority-a.priority||a.context.localeCompare(b.context));
+  const byKey=new Map();
+  for(const ref of contexts)for(const mapping of doc.contexts.find(c=>c.id===ref.context).mappings){
+    if(device!=='all'&&mapping.device!==device)continue;
+    const action=doc.actions.find(a=>a.id===mapping.action),triggers=[...(action.triggers??[]),...(mapping.triggers??[])],modifiers=[...(action.modifiers??[]),...(mapping.modifiers??[])];
+    const unknown=modifiers.length>0||triggers.some(t=>!['pressed','released','down'].includes(t.type))||action.valueType&&action.valueType!=='digital';
+    const entry={context:ref.context,priority:ref.priority,action:action.id,key:mapping.key,device:mapping.device??'unknown',consumes:action.consumesInput??null,triggers,unknown};
+    const token=entry.device+'\u0000'+entry.key;if(!byKey.has(token))byKey.set(token,[]);byKey.get(token).push(entry);
+  }
+  const keys=[],conflicts=[];
+  for(const entries of byKey.values()){
+    const top=entries.filter(e=>e.priority===entries[0].priority),unique=[...new Set(top.map(e=>e.action))];
+    const ambiguous=unique.length>1,unknown=entries.some(e=>e.unknown),winner=ambiguous||unknown?null:top[0].action;
+    const row={key:entries[0].key,device:entries[0].device,winner,status:unknown?'unknown':ambiguous?'ambiguous':'resolved',entries};keys.push(row);
+    if(new Set(entries.map(e=>e.action)).size<2)continue;
+    const kinds=[];
+    if(ambiguous)kinds.push('same-priority');
+    if(entries.some(e=>e.priority<entries[0].priority))kinds.push(top.every(e=>e.consumes===true)?'priority-shadowed':top.every(e=>e.consumes===false)?'both-fire':'consume-unknown');
+    if(new Set(entries.map(e=>JSON.stringify(e.triggers))).size>1)kinds.push('trigger-overlap');
+    if(unknown)kinds.push('semantics-unknown');
+    for(const kind of kinds)conflicts.push({id:[...states.map(s=>s.id),row.device,row.key,kind].join('|'),state:states.map(s=>s.id).join('+'),key:row.key,device:row.device,kind,entries});
+  }
+  return {contexts,keys,conflicts,limits:'Static mapping simulation; complex triggers, modifiers and axes are unknown. No engine runtime equivalence.'};
+}
+
+function screenInputs(doc,screenId,device='all'){
+  const screen=doc.screens?.find(s=>s.id===screenId),table=resolveInputs(doc,(screen?.states??[]).map(s=>s.state),device),warnings=[];
+  if(!screen?.intents?.back)warnings.push('No Back intent binding');
+  for(const [intent,action]of Object.entries(screen?.intents??{})){const rows=table.keys.filter(k=>k.entries.some(e=>e.action===action));if(!rows.length)warnings.push(intent+': no key on active device');else if(!rows.some(k=>k.winner===action))warnings.push(intent+': shadowed, ambiguous or unknown');}
+  return {...table,screen:screenId,intents:screen?.intents??{},warnings};
+}
+
+function queryInputs(doc,query,args={}){
+  const used=new Set(doc.states.flatMap(s=>s.contexts.flatMap(c=>doc.contexts.find(v=>v.id===c.context).mappings.map(m=>m.action))));
+  if(query==='actionsWithoutRemapName')return doc.actions.filter(a=>!a.display?.remapName);
+  if(query==='actionsMetadataNotOk')return doc.actions.filter(a=>a.display?.metadataStatus!=='ok');
+  if(query==='actionsInNoState')return doc.actions.filter(a=>!used.has(a.id));
+  if(query==='actionsDeviceOnly')return doc.actions.filter(a=>{const m=doc.contexts.flatMap(c=>c.mappings).filter(m=>m.action===a.id);return m.length&&m.every(m=>m.device===args.device);});
+  if(query==='statesWithEmptyContext')return doc.states.filter(s=>s.contexts.some(c=>!doc.contexts.find(v=>v.id===c.context).mappings.length));
+  if(query==='keyUsage')return doc.states.flatMap(s=>resolveInputs(doc,s.id).keys.filter(k=>k.key===args.key).map(k=>({state:s.id,...k})));
+  if(query==='decisionsPending')return doc.actions.filter(a=>!doc.decisions?.some(d=>d.subject==='action:'+a.id&&d.topic===args.topic&&d.origin==='human'));
+  throw Error('Unknown input query.');
+}
+
+function inputCommand(working,type,payload,origin){
+  let doc=working.inputs;
+  if(type==='input.import'){
+    const next=structuredClone(validateInput(payload.doc)),report={retained:[],dropped:[],importedConflicts:next.derived?.conflicts?.length??0};
+    next.screens??=[];next.decisions=(next.decisions??[]).map(d=>({...d,origin:'import'}));
+    const subjectExists=subject=>{const [kind,...rest]=subject.split(':');const id=rest.join(':');return kind==='conflict'?next.states.some(s=>resolveInputs(next,s.id).conflicts.some(c=>c.id===id)):({action:next.actions,state:next.states,context:next.contexts}[kind]??[]).some(x=>x.id===id);};
+    for(const old of doc?.screens??[]){const linked=structuredClone(old);linked.states=linked.states.filter(s=>{const ok=next.states.some(n=>n.id===s.state);if(!ok)report.dropped.push('screen '+old.id+' / state '+s.state);return ok;});for(const [intent,a]of Object.entries(linked.intents??{}))if(!next.actions.some(n=>n.id===a)){delete linked.intents[intent];report.dropped.push('intent '+old.id+'/'+intent);}if(working.screens.some(s=>s.id===old.id)){next.screens=next.screens.filter(s=>s.id!==old.id);next.screens.push(linked);report.retained.push('screen '+old.id);}else report.dropped.push('screen '+old.id);}
+    for(const d of doc?.decisions??[]){if(subjectExists(d.subject)){next.decisions=next.decisions.filter(n=>n.subject!==d.subject||n.topic!==d.topic);next.decisions.push(d);report.retained.push(d.subject+'/'+d.topic);}else report.dropped.push(d.subject+'/'+d.topic);}
+    delete next.derived;working.inputs=validateInput(next);working.authoring??={};working.authoring.inputImportReport=report;
+    const evidence=structuredClone(payload.doc);delete evidence.derived;working.authoring.inputEvidence=evidence;return report;
+  }
+  if(!doc)throw Error('Import an input document first.');
+  if(type==='input.resolve')return payload.screen?screenInputs(doc,payload.screen,payload.device):resolveInputs(doc,payload.state,payload.device);
+  if(type==='input.conflicts')return (payload.state?[payload.state]:doc.states.map(s=>s.id)).flatMap(s=>resolveInputs(doc,s,payload.device).conflicts);
+  if(type==='input.query')return queryInputs(doc,payload.query,payload.args);
+  if(type==='input.export')return structuredClone(doc);
+  if(type==='input.mapping.set'){
+    const context=doc.contexts.find(c=>c.id===payload.context);if(!context)throw Error('Unknown context');
+    if(!doc.actions.some(a=>a.id===payload.action)||!doc.devices.some(d=>d.id===payload.device)||typeof payload.key!=='string'||!payload.key.trim()||payload.key.length>200)throw Error('Choose a valid action, device and key');
+    const mapping={action:payload.action,key:payload.key,device:payload.device};
+    if(payload.index===undefined)context.mappings.push(mapping);else {if(!Number.isInteger(payload.index)||payload.index<0||payload.index>=context.mappings.length)throw Error('Unknown mapping index');context.mappings[payload.index]=mapping;}
+    context.evidence={status:'proposed',method:'manual',note:'Authored mapping proposal; imported snapshot retained separately. No engine write.'};
+  }else if(type==='input.state.context.set'){
+    const state=doc.states.find(s=>s.id===payload.state);if(!state||!doc.contexts.some(c=>c.id===payload.context)||!Number.isFinite(payload.priority))throw Error('Choose a valid state, context and finite priority');
+    state.contexts=state.contexts.filter(c=>c.context!==payload.context);if(!payload.remove)state.contexts.push({context:payload.context,priority:payload.priority});
+    state.evidence={status:'proposed',method:'manual',note:'Authored context activation proposal; runtime unverified.'};
+  }else if(type==='input.action.patch'){
+    const action=doc.actions.find(a=>a.id===payload.action);if(!action)throw Error('Unknown action');
+    for(const [key,value]of Object.entries(payload.fields??{})){if(!['label','description','display','consumesInput','triggers','modifiers'].includes(key))throw Error('Unsupported action field');action[key]=structuredClone(value);}
+    action.evidence={status:'proposed',method:'manual',note:'Authored action metadata proposal; runtime unverified.'};
+  }else if(type==='input.screen.link'||type==='input.intent.set'){
+    if(!working.screens.some(s=>s.id===payload.screen))throw Error('Unknown canvas screen');
+    doc.screens??=[];let screen=doc.screens.find(s=>s.id===payload.screen);if(!screen){screen={id:payload.screen,states:[]};doc.screens.push(screen);}
+    if(type==='input.screen.link'){if(!doc.states.some(s=>s.id===payload.state))throw Error('Unknown state');if(payload.remove)screen.states=screen.states.filter(s=>s.state!==payload.state);else {if(payload.role==='base')screen.states=screen.states.filter(s=>s.role!=='base');screen.states=screen.states.filter(s=>s.state!==payload.state);screen.states.push({state:payload.state,role:payload.role??'base',evidence:{status:'proposed',method:'manual',note:'Authored screen link; activation unverified.'}});}}
+    else {if(!doc.actions.some(a=>a.id===payload.action))throw Error('Unknown action');if(!['back','activate','pause','secondary','tertiary','view','up','down','left','right','previous-tab','next-tab'].includes(payload.intent))throw Error('Unsupported intent');screen.intents??={};screen.intents[payload.intent]=payload.action;}
+  }else if(type==='input.decision.set'){
+    const [kind,...rest]=String(payload.subject).split(':'),id=rest.join(':');const valid=kind==='conflict'?doc.states.some(s=>resolveInputs(doc,s.id).conflicts.some(c=>c.id===id)):({action:doc.actions,state:doc.states,context:doc.contexts}[kind]??[]).some(x=>x.id===id);if(!valid)throw Error('Decision subject does not resolve');
+    doc.decisions??=[];const existing=doc.decisions.find(d=>d.subject===payload.subject&&d.topic===payload.topic&&d.origin==='human');
+    if(existing&&origin!=='human')throw Error('Assistant proposals cannot overwrite human decisions');
+    doc.decisions=doc.decisions.filter(d=>d.subject!==payload.subject||d.topic!==payload.topic||d.origin!==origin);
+    doc.decisions.push({subject:payload.subject,topic:payload.topic,value:payload.value,origin,author:origin,at:payload.at??new Date().toISOString()});
+  }else throw Error('Unsupported input command');
+  validateInput(doc);return null;
+}
+;return {validateInput,resolveInputs,screenInputs,queryInputs,inputCommand};})();
+modules["spec"]=(()=>{const { validateInput }=modules["input-domain"];
+const { validateShowcases }=modules["showcase"];
 const { validVector }=modules["google-assets"];
 const { validateGrids }=modules["grid"];
 const { validateHierarchy }=modules["hierarchy"];
-const MAX_SPEC_BYTES = 256 * 1024;
+const MAX_SPEC_BYTES = 1024 * 1024;
 
 const idPattern = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 const assetPattern = /^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp|svg)$/i;
@@ -301,7 +646,7 @@ function controls(entries, path, context, nested = false) {
     record(entry, at, fields);
     if(nested&&entry.parent!==undefined)throw new Error('Tab children inherit their tab container; external group parent is unsupported.');
     if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
-    if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','fontFamily','icon','align','image','items']);for(const key of ['fill','ink','border'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.fontFamily!==undefined)check(/^[a-zA-Z][a-zA-Z0-9 -]{0,99}$/.test(a.fontFamily),at+'.appearance.fontFamily','invalid font family');if(a.icon!==undefined){record(a.icon,at+'.appearance.icon',['paths','viewBox','name']);check(validVector(a.icon.paths)&&/^(0 0 24 24|0 0 960 960|0 -960 960 960)$/.test(a.icon.viewBox),at+'.appearance.icon','invalid icon geometry');label(a.icon.name,at+'.appearance.icon.name',80);}if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
+    if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','fontFamily','icon','align','image','items','padding','hoverFill']);for(const key of ['fill','ink','border','hoverFill'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240],['padding',0,200]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.fontFamily!==undefined)check(/^[a-zA-Z][a-zA-Z0-9 -]{0,99}$/.test(a.fontFamily),at+'.appearance.fontFamily','invalid font family');if(a.icon!==undefined){record(a.icon,at+'.appearance.icon',['paths','viewBox','name']);check(validVector(a.icon.paths)&&/^(0 0 24 24|0 0 960 960|0 -960 960 960)$/.test(a.icon.viewBox),at+'.appearance.icon','invalid icon geometry');label(a.icon.name,at+'.appearance.icon.name',80);}if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
     if(entry.motion!==undefined){
       list(entry.motion,at+'.motion',0,8).forEach((track,index)=>{const where=at+'.motion['+index+']';record(track,where,['trigger','duration','easing','from','to']);choice(track.trigger,where+'.trigger',['enter','exit','hover','focus','press']);choice(track.easing,where+'.easing',['linear','ease-in','ease-out','ease-in-out']);check(Number.isFinite(track.duration)&&track.duration>=0&&track.duration<=2000,where+'.duration','duration must be 0..2000 ms');for(const side of ['from','to']){record(track[side],where+'.'+side,['opacity','x','y','scale','brightness']);for(const [key,value]of Object.entries(track[side])){const limits={opacity:[0,1],x:[-500,500],y:[-500,500],scale:[.1,3],brightness:[0,4]}[key];check(Number.isFinite(value)&&value>=limits[0]&&value<=limits[1],where+'.'+side+'.'+key,'value outside motion bounds');}}});
     }
@@ -386,7 +731,9 @@ function reference(value, path, screenControls) {
 }
 
 function readSpec(raw) {
-  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids', 'scenes3d']);
+  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids', 'scenes3d', 'inputs', 'authoring']);
+  if(raw.inputs)validateInput(raw.inputs);
+  if(raw.authoring && (typeof raw.authoring!=='object'||Array.isArray(raw.authoring)||JSON.stringify(raw.authoring).length>300000))throw Error('Invalid authoring metadata');
   check(raw.version === 1, 'spec.version', 'expected version 1');
   identifier(raw.id, 'spec.id');
   label(raw.title, 'spec.title');
@@ -475,7 +822,7 @@ function readSpec(raw) {
 
 function parseSpec(text) {
   if (new TextEncoder().encode(text).byteLength > MAX_SPEC_BYTES) {
-    throw new Error('Spec exceeds the 256 KiB limit.');
+    throw new Error('Spec exceeds the 1 MiB limit.');
   }
   return readSpec(JSON.parse(text));
 }
@@ -547,10 +894,10 @@ function validatePreset(input){
  if(typeof value.name!=='string'||!value.name.trim()||value.name.length>80)throw new Error('Preset name requires 1–80 characters.');
  value.id??='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
  if(!/^[a-z][a-z0-9._-]{0,79}$/.test(value.id)||value.id.includes('..'))throw new Error('Invalid stable preset ID.');
- if(['glass-card','button','card','toggle','tabs','icon-tabs','dropdown','dialog','slider','text','image','container','list','prompt','scene'].includes(value.id)||value.id.startsWith('sample-'))throw new Error('Preset ID is reserved for a bundled component.');
+ if(['glass-card','button','card','toggle','tabs','icon-tabs','dropdown','dialog','slider','text','image','container','list','prompt','scene'].includes(value.id))throw new Error('Preset ID is reserved for a bundled component.');
  if(!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Reusable presets currently support leaf elements.');
  value.size??=[360,64];if(!Array.isArray(value.size)||value.size.length!==2||value.size.some(n=>!Number.isFinite(n)||n<8||n>3840))throw new Error('Invalid preset size.');
- for(const key of ['license','provenance']){value[key]??=key==='license'?'Private authored content; no redistribution license granted.':'Authored in TurboUI.';if(typeof value[key]!=='string'||value[key].length>2000)throw new Error('Invalid preset '+key);}
+ for(const key of ['license','provenance']){value[key]??=key==='license'?'Private authored content; no redistribution license granted.':'Authored in TurboUX.';if(typeof value[key]!=='string'||value[key].length>2000)throw new Error('Invalid preset '+key);}
  const control={id:'preset.control',type:value.type,label:value.name,box:{x:0,y:0,width:value.size[0],height:value.size[1]}},settings=[];
  for(const key of ['appearance','material','motion','options'])if(value[key]!==undefined)control[key]=value[key];
  if(['button','card'].includes(value.type))control.disabled=true;
@@ -582,9 +929,10 @@ const componentRegistry = [
   {id:'scene',name:'3D scene · assign in 3D',category:'Media',type:'scene',size:[480,320]},
 ];
 
-const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
-for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,icons:family.id==='icon_tabs',size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
-
+function registerProjectPresets(presets=[]){
+ for(let i=componentRegistry.length-1;i>=0;i--)if(componentRegistry[i].projectLocal)componentRegistry.splice(i,1);
+ for(const preset of presets)componentRegistry.push({...preset,projectLocal:true});
+}
 let sharedPresetStore=null;
 function configurePresetStore(save){sharedPresetStore=save;}
 function registerUserPreset(input){
@@ -604,7 +952,7 @@ async function saveUserPreset(control,name){
 
 function appendBrick(raw, screenId, type, label, tabId, presetData) {
   const supplied=presetData?validatePreset(presetData):null;
-  const preset=supplied?{id:supplied.id,name:supplied.name,type:supplied.type,size:supplied.size,template:Object.fromEntries(['appearance','material','motion','options'].filter(k=>supplied[k]).map(k=>[k,supplied[k]]))}:componentRegistry.find(item=>item.id===type);
+  const preset=supplied?{id:supplied.id,name:supplied.name,type:supplied.type,size:supplied.size,template:Object.fromEntries(['appearance','material','motion','options'].filter(k=>supplied[k]).map(k=>[k,supplied[k]]))}:(raw.authoring?.presets??[]).find(item=>item.id===type)??componentRegistry.find(item=>item.id===type);
   if (!preset) throw new Error('Unsupported provisional brick.');
   const screen = raw.screens.find(item => item.id === screenId);
   if (!screen) throw new Error('Choose a screen first.');
@@ -623,11 +971,8 @@ function appendBrick(raw, screenId, type, label, tabId, presetData) {
     control.action=open;control.detail='Opens the new authored dialog.';
   }
 
-  if(kind==='tabs'){const viewport=raw.viewport??{width:1920,height:1080};control.initial=id+'.page-1';control.tabs=(type==='sample-tabs_top'?['GAME','VIDEO','GRAPHICS','AUDIO','ONLINE','CONTROLS']:['Page 1','Page 2']).map((pageLabel,index)=>{const n=index+1;return {id:id+'.page-'+n,label:pageLabel,...(preset.icons?{icon:n===1?'grid':'circle'}:{}),controls:[{id:id+'.text-'+n,type:'text',label:'Page '+n+' content',box:{x:96,y:Math.min(240,viewport.height-100),width:Math.min(500,viewport.width-96),height:80},appearance:{fontSize:32,ink:'#ededed'}}]};});}
+  if(kind==='tabs'){const viewport=raw.viewport??{width:1920,height:1080};control.initial=id+'.page-1';control.tabs=(preset.pages??['Page 1','Page 2']).map((pageLabel,index)=>{const n=index+1;return {id:id+'.page-'+n,label:pageLabel,...(preset.icons?{icon:n===1?'grid':'circle'}:{}),controls:[{id:id+'.text-'+n,type:'text',label:'Page '+n+' content',box:{x:96,y:Math.min(240,viewport.height-100),width:Math.min(500,viewport.width-96),height:80},appearance:{fontSize:32,ink:'#ededed'}}]};});}
   control.appearance={fill:kind==='text'||kind==='prompt'?'#202020':'#303030',ink:'#ededed',radius:4,fontSize:kind==='text'?32:20};
-  if(type==='sample-button_base_light')Object.assign(control.appearance,{fill:'#e5e5e5',ink:'#151515'});
-  if(type==='sample-dropdown')Object.assign(control.appearance,{fill:'#007639',ink:'#f0f0f0'});
-  if(type==='sample-button_cta')Object.assign(control.appearance,{fill:'#d8ba4b',ink:'#151515'});
   if(kind==='list')control.appearance.items=['Sample item 1','Sample item 2','Sample item 3'];
   if (['toggle','slider','dropdown'].includes(kind)) {
     let number = 1; while (raw.settings.some(item => item.id === 'authored.setting-' + number)) number++;
@@ -643,7 +988,7 @@ function appendBrick(raw, screenId, type, label, tabId, presetData) {
   screen.evidence = { status: 'proposed', method: 'source-review', note: 'User-authored controls; original screenshot pixels remain unchanged.' };
   return id;
 }
-;return {componentRegistry,configurePresetStore,registerUserPreset,userPresetDocument,saveUserPreset,appendBrick};})();
+;return {componentRegistry,registerProjectPresets,configurePresetStore,registerUserPreset,userPresetDocument,saveUserPreset,appendBrick};})();
 modules["layout"]=(()=>{// Stable best-effort navigation progression, not a recorded temporal history.
 function arrangeFrames(raw) {
   const byId = new Map(raw.screens.map(screen => [screen.id, screen]));
@@ -700,6 +1045,7 @@ function validateBuilderRequest(working,input){
 }
 ;return {validateSelection,validateBuilderRequest};})();
 modules["commands"]=(()=>{// Generated from typed/commands.ts by tools/package-typed.mjs. Edit the typed source.
+const { inputCommand }=modules["input-domain"];
 const { validateAssetBindings }=modules["assets"];
 const { editShowcase }=modules["showcase"];
 const { editGrid }=modules["grid"];
@@ -718,7 +1064,10 @@ function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if (command.type === "assets.bind") {
+  if (command.type.startsWith("input.")) {
+    result = inputCommand(working, command.type, payload, command.origin);
+    if (["input.resolve", "input.conflicts", "input.query", "input.export"].includes(command.type)) return { ...current, result, readOnly: true };
+  } else if (command.type === "assets.bind") {
     editor.assets = validateAssetBindings(payload.bindings);
   } else if (command.type === "scene.edit") {
     editShowcase(working, payload);
@@ -762,6 +1111,11 @@ function executeProjectCommand(current, command) {
     if (![payload.x, payload.y].every((value) => Number.isFinite(value) && Math.abs(value) <= 1e5)) throw new Error("Frame coordinates must be finite and within \xB1100000.");
     editor.positions[payload.screen] = { x: payload.x, y: payload.y };
   } else throw new Error("Unsupported command: " + command.type);
+  if (command.origin !== "human") {
+    const previous = (current.working.inputs?.decisions ?? []).filter((d) => d.origin === "human");
+    const next = (working.inputs?.decisions ?? []).filter((d) => d.origin === "human");
+    if (command.type !== "input.import" && JSON.stringify(previous) !== JSON.stringify(next)) throw Error("Only human commands may create or change human decisions.");
+  }
   parseSpec(JSON.stringify(working));
   if (editor.selection) {
     const screen = working.screens.find((s) => s.id === editor.selection.screen);

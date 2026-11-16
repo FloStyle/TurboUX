@@ -1,4 +1,5 @@
 // Generated from typed/commands.ts by tools/package-typed.mjs. Edit the typed source.
+import { inputCommand } from './input-domain.js';
 import { validateAssetBindings } from './assets.js';
 import { editShowcase } from './showcase.js';
 import { editGrid } from './grid.js';
@@ -17,7 +18,10 @@ export function executeProjectCommand(current, command) {
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
   let result = null;
-  if (command.type === "assets.bind") {
+  if (command.type.startsWith("input.")) {
+    result = inputCommand(working, command.type, payload, command.origin);
+    if (["input.resolve", "input.conflicts", "input.query", "input.export"].includes(command.type)) return { ...current, result, readOnly: true };
+  } else if (command.type === "assets.bind") {
     editor.assets = validateAssetBindings(payload.bindings);
   } else if (command.type === "scene.edit") {
     editShowcase(working, payload);
@@ -61,6 +65,11 @@ export function executeProjectCommand(current, command) {
     if (![payload.x, payload.y].every((value) => Number.isFinite(value) && Math.abs(value) <= 1e5)) throw new Error("Frame coordinates must be finite and within \xB1100000.");
     editor.positions[payload.screen] = { x: payload.x, y: payload.y };
   } else throw new Error("Unsupported command: " + command.type);
+  if (command.origin !== "human") {
+    const previous = (current.working.inputs?.decisions ?? []).filter((d) => d.origin === "human");
+    const next = (working.inputs?.decisions ?? []).filter((d) => d.origin === "human");
+    if (command.type !== "input.import" && JSON.stringify(previous) !== JSON.stringify(next)) throw Error("Only human commands may create or change human decisions.");
+  }
   parseSpec(JSON.stringify(working));
   if (editor.selection) {
     const screen = working.screens.find((s) => s.id === editor.selection.screen);

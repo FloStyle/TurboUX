@@ -1,8 +1,9 @@
+import { validateInput } from './input-domain.js';
 import { validateShowcases } from './showcase.js';
 import { validVector } from './google-assets.js';
 import { validateGrids } from './grid.js';
 import { validateHierarchy } from './hierarchy.js';
-export const MAX_SPEC_BYTES = 256 * 1024;
+export const MAX_SPEC_BYTES = 1024 * 1024;
 
 const idPattern = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 const assetPattern = /^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp|svg)$/i;
@@ -176,7 +177,7 @@ function controls(entries, path, context, nested = false) {
     record(entry, at, fields);
     if(nested&&entry.parent!==undefined)throw new Error('Tab children inherit their tab container; external group parent is unsupported.');
     if(entry.preset!==undefined)label(entry.preset,at+'.preset',80);
-    if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','fontFamily','icon','align','image','items']);for(const key of ['fill','ink','border'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.fontFamily!==undefined)check(/^[a-zA-Z][a-zA-Z0-9 -]{0,99}$/.test(a.fontFamily),at+'.appearance.fontFamily','invalid font family');if(a.icon!==undefined){record(a.icon,at+'.appearance.icon',['paths','viewBox','name']);check(validVector(a.icon.paths)&&/^(0 0 24 24|0 0 960 960|0 -960 960 960)$/.test(a.icon.viewBox),at+'.appearance.icon','invalid icon geometry');label(a.icon.name,at+'.appearance.icon.name',80);}if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
+    if(entry.appearance!==undefined){const a=entry.appearance;record(a,at+'.appearance',['fill','ink','border','radius','fontSize','fontFamily','icon','align','image','items','padding','hoverFill']);for(const key of ['fill','ink','border','hoverFill'])if(a[key]!==undefined)check(/^#[0-9a-fA-F]{6}$/.test(a[key]),at+'.appearance.'+key,'expected six-digit sRGB hex');for(const [key,min,max]of [['radius',0,200],['fontSize',8,240],['padding',0,200]])if(a[key]!==undefined)check(Number.isFinite(a[key])&&a[key]>=min&&a[key]<=max,at+'.appearance.'+key,'outside presentation bounds');if(a.fontFamily!==undefined)check(/^[a-zA-Z][a-zA-Z0-9 -]{0,99}$/.test(a.fontFamily),at+'.appearance.fontFamily','invalid font family');if(a.icon!==undefined){record(a.icon,at+'.appearance.icon',['paths','viewBox','name']);check(validVector(a.icon.paths)&&/^(0 0 24 24|0 0 960 960|0 -960 960 960)$/.test(a.icon.viewBox),at+'.appearance.icon','invalid icon geometry');label(a.icon.name,at+'.appearance.icon.name',80);}if(a.align!==undefined)choice(a.align,at+'.appearance.align',['left','center','right']);if(a.image!==undefined)check(assetPattern.test(a.image),at+'.appearance.image','expected local asset path');if(a.items!==undefined)list(a.items,at+'.appearance.items',0,40).forEach((v,i)=>label(v,at+'.appearance.items['+i+']',200));}
     if(entry.motion!==undefined){
       list(entry.motion,at+'.motion',0,8).forEach((track,index)=>{const where=at+'.motion['+index+']';record(track,where,['trigger','duration','easing','from','to']);choice(track.trigger,where+'.trigger',['enter','exit','hover','focus','press']);choice(track.easing,where+'.easing',['linear','ease-in','ease-out','ease-in-out']);check(Number.isFinite(track.duration)&&track.duration>=0&&track.duration<=2000,where+'.duration','duration must be 0..2000 ms');for(const side of ['from','to']){record(track[side],where+'.'+side,['opacity','x','y','scale','brightness']);for(const [key,value]of Object.entries(track[side])){const limits={opacity:[0,1],x:[-500,500],y:[-500,500],scale:[.1,3],brightness:[0,4]}[key];check(Number.isFinite(value)&&value>=limits[0]&&value<=limits[1],where+'.'+side+'.'+key,'value outside motion bounds');}}});
     }
@@ -261,7 +262,9 @@ function reference(value, path, screenControls) {
 }
 
 function readSpec(raw) {
-  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids', 'scenes3d']);
+  record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids', 'scenes3d', 'inputs', 'authoring']);
+  if(raw.inputs)validateInput(raw.inputs);
+  if(raw.authoring && (typeof raw.authoring!=='object'||Array.isArray(raw.authoring)||JSON.stringify(raw.authoring).length>300000))throw Error('Invalid authoring metadata');
   check(raw.version === 1, 'spec.version', 'expected version 1');
   identifier(raw.id, 'spec.id');
   label(raw.title, 'spec.title');
@@ -350,7 +353,7 @@ function readSpec(raw) {
 
 export function parseSpec(text) {
   if (new TextEncoder().encode(text).byteLength > MAX_SPEC_BYTES) {
-    throw new Error('Spec exceeds the 256 KiB limit.');
+    throw new Error('Spec exceeds the 1 MiB limit.');
   }
   return readSpec(JSON.parse(text));
 }

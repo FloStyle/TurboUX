@@ -11,7 +11,7 @@ export function assetDependencies(project) {
   function walk(v) {
     if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) {
-      if (["image", "backgroundImage"].includes(k) && typeof x === "string" && x.startsWith("assets/")) found.add(x);
+      if (["image", "backgroundImage", "thumbnail"].includes(k) && typeof x === "string" && x.startsWith("assets/")) found.add(x);
       if (k === "fontFamily" && typeof x === "string" && x.startsWith("g-font-")) found.add("font:" + x);
       walk(x);
     }

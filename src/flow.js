@@ -1,3 +1,4 @@
+import { screenInputs } from './input-domain.js';
 import { showcasePoster } from './showcase-render.js';
 import { mountShowcaseFactory } from './showcase-ui.js';
 import { mountGridFactory } from './grid-view.js';
@@ -6,7 +7,7 @@ import { exportHandoff } from './handoff.js';
 import { routeCable, cablePath } from './routing.js';
 import { exportScene } from './interchange.js';
 import { reviewSceneImport } from './scene-review.js';
-import { node } from './view.js';
+import { node, buildControlPreview } from './view.js';
 import { referenceAsset, paletteEvidence } from './package-data.js';
 import { componentRegistry } from './registry.js';
 import { createArtboard } from './artboard.js';
@@ -53,6 +54,7 @@ export function createFlow({ editor, preview, editScreen }) {
   const properties = $('edit-pane');
   const inputs = $('inspector-pane');
   let selection = new Set(), wireTick = null;
+  let inputDetails=true;const inputToggle=node('button','','Hide input summaries');inputToggle.id='canvas-input-summary-toggle';inputToggle.onclick=()=>{inputDetails=!inputDetails;inputToggle.textContent=inputDetails?'Hide input summaries':'Show input summaries';draw();};document.getElementById('canvas-connections').parentElement.append(inputToggle);
   let selected = null, selectedRoute = '', snapshot, positions = {}, world, wires;
   let view = { x: 36, y: 36, scale: .72 }, entered = false, playing = false, focused = false, previousView;
   let cancelFrame = null, cancelPan = null, lastChoice = null;
@@ -142,7 +144,7 @@ export function createFlow({ editor, preview, editScreen }) {
       if (!pairs.has(id)) pairs.set(id, []); pairs.get(id).push(route);
     }
     const ratio=(snapshot.working.viewport?.width??1920)/(snapshot.working.viewport?.height??1080);
-    const obstacles=Object.values(positions).map(point=>({...point,width:480,height:36+480/ratio}));
+    const obstacles=Object.values(positions).map(point=>({...point,width:480,height:36+480/ratio+(snapshot.working.inputs&&inputDetails?46:0)}));
     for (const items of pairs.values()) {
       const route = items[0], target = positions[route.effect.screen], at = positions[route.source]; if (!target || !at) continue;
       const kind = cableKind(route), width = route.source === selected ? frameWidth() : 480;
@@ -224,6 +226,9 @@ export function createFlow({ editor, preview, editScreen }) {
       image.loading = 'lazy'; image.draggable = false;
       image.addEventListener('error', () => { image.hidden = true; body.append(node('p', 'frame-missing', 'Reference unavailable. Reconnect the original images.')); }, { once: true });
       body.append(image);
+    } else if(controls(screen).some(c=>c.box)){
+      const raw=snapshot.working,vp=raw.viewport??{width:1920,height:1080},paper=node('div','frame-composition');paper.style.width=vp.width+'px';paper.style.height=vp.height+'px';paper.style.transform='scale('+480/vp.width+')';
+      for(const c of controls(screen).filter(c=>c.box&&!c.box.hidden)){const item=buildControlPreview(c,raw,'styled');Object.assign(item.style,{position:'absolute',left:c.box.x+'px',top:c.box.y+'px',width:c.box.width+'px',height:c.box.height+'px',margin:'0',zIndex:String(c.box.order??0)});paper.append(item);}body.append(paper);
     } else {
       const paper = node('div', 'frame-wireframe'); paper.append(node('h3', '', screen.title));
       paper.append(node('p', '', screen.description));
@@ -277,7 +282,7 @@ export function createFlow({ editor, preview, editScreen }) {
     wireDrag.cancel = cancel; document.addEventListener('pointermove', move); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', cancel);
   }
   function addBrick(type) {
-    if (!selected || !entered || playing) { message('Enter a frame with Edit contents before adding a component.'); return; }
+    if(playing&&!exitContents())return;if(!selected&&!chooseFrame(snapshot.working.start))return;if(!entered)enterContents();
     artboard.add(type);
   }
 
@@ -300,6 +305,8 @@ export function createFlow({ editor, preview, editScreen }) {
       const header = node('header', 'frame-handle'); const title = node('button', 'frame-title', screen.title); title.type = 'button';
       header.addEventListener('click', event => { if (!entered) clickFrame(screen.id, event); }); header.addEventListener('dblclick', () => { if (performance.now() >= suppressClickUntil && !entered && chooseFrame(screen.id)) enterContents(); });
       header.append(title, node('span', 'frame-kind', screen.reference ? (screen.evidence.status === 'proposed' ? 'Proposal · reference retained' : 'Capture') : 'Proposal')); frame.append(header, thumbnail(screen));
+      if(raw.inputs&&inputDetails&&(!entered||playing)){const resolved=screenInputs(raw.inputs,screen.id),panel=node('div','frame-input-summary');panel.textContent=(playing?resolved.contexts.map(c=>c.context).join(', '):resolved.contexts.length+' contexts')+' · '+resolved.keys.map(k=>k.key).join('/')+' · '+resolved.conflicts.length+' findings'+(resolved.warnings.length?' · '+resolved.warnings.join(', '):'');const inspect=node('button','','Inputs');inspect.onclick=e=>{e.stopPropagation();document.dispatchEvent(new CustomEvent('turboux-workspace',{detail:'Inputs'}));};panel.append(inspect);frame.append(panel);}
+
       if (screen.id === selected && !entered) {
         const notice = node('div', 'frame-provenance', entered ? (playing ? 'PLAY · Escape releases input' : 'PROPOSED UI · original capture unchanged') : 'Shift-click to select more · Drag to move · Double-click to edit'); frame.append(notice);
         const ports = node('div', 'frame-ports');
@@ -340,6 +347,8 @@ export function createFlow({ editor, preview, editScreen }) {
       frame.addEventListener('pointerdown', event => { if (!entered && selection.has(screen.id) && event.target.closest('.frame-body')) beginDrag(event); });
       // Only the authored artboard accepts palette drops; its handler preserves document coordinates.
       // Frame headers and macro thumbnails are not insertion targets.
+      frame.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes('application/x-turboux-state'))event.preventDefault();});
+      frame.addEventListener('drop',event=>{const state=event.dataTransfer.getData('application/x-turboux-state');if(!state)return;event.preventDefault();event.stopPropagation();editor.dispatch({type:'input.screen.link',expectedRevision:editor.snapshot().revision,origin:'human',summary:'Link input state from canvas card',payload:{screen:screen.id,state,role:'base'}});});
       world.append(frame);
     }
     host.replaceChildren(world); drawWires(); setView(); mountRuntime();
@@ -350,6 +359,9 @@ export function createFlow({ editor, preview, editScreen }) {
     for(const id of ['canvas-edit','canvas-play','canvas-properties','canvas-inputs']){$(id).disabled=!selected;$(id).title=selected?'Open '+$(id).textContent.trim()+' for selected screen':'Select a screen first';}
     $('canvas-macro').disabled=!entered;$('canvas-macro').title=entered?'Return to screen canvas':'Already in Canvas mode';
     drawScreenTree();
+    let stateLane=$('input-state-lane');if(stateLane)stateLane.remove();
+    if(raw.inputs){stateLane=node('details');stateLane.id='input-state-lane';stateLane.append(node('summary','','Unlinked input states'));for(const state of raw.inputs.states.filter(s=>!raw.inputs.screens?.some(screen=>screen.states.some(ref=>ref.state===s.id)))){const card=node('div','ux-state-card',state.label??state.id);card.draggable=true;card.title='Drag onto a screen to propose a base-state link';card.ondragstart=e=>e.dataTransfer.setData('application/x-turboux-state',state.id);card.append(node('small','',state.contexts.length+' contexts · '+(state.evidence?.status??'imported')));stateLane.append(card);}$('shell-left').append(stateLane);}
+
     $('canvas-macro').setAttribute('aria-pressed',String(!entered));$('canvas-edit').setAttribute('aria-pressed',String(entered&&!playing));$('canvas-play').setAttribute('aria-pressed',String(playing));host.dataset.mode=playing?'play':entered?'edit':'canvas'; if($('unplaced-actions')&&!playing)$('unplaced-actions').hidden=true;
   }
 
@@ -478,7 +490,7 @@ export function createFlow({ editor, preview, editScreen }) {
  mountShowcaseFactory(editor,()=>({screen:selected,controls:artboard.selection()}),()=>{if(selected&&(!entered||playing))enterContents(false);});
   mountElementBrowser(editor,addBrick,message);
   drawPalette();document.addEventListener('turboui-presets',drawPalette);
-  if(paletteEvidence){const evidence=node('details','palette-evidence');evidence.append(node('summary','',paletteEvidence.families.length+' SAMPLE reference families'));
+  if(paletteEvidence){const evidence=node('details','palette-evidence');evidence.append(node('summary','',paletteEvidence.families.length+' project reference families'));
     for(const category of [...new Set(paletteEvidence.families.map(item=>item.category))]){const group=node('details');group.append(node('summary','',category));for(const family of paletteEvidence.families.filter(item=>item.category===category)){const item=node('details');item.dataset.search=(family.name+' '+family.asset+' '+family.style).toLowerCase();item.append(node('summary','',family.name),node('small','',family.asset),node('p','',family.style),node('small','','Observed/source states: '+family.states),node('small','',componentRegistry.some(preset=>preset.source===family.id)?'Editable approximation available above; supplied native behavior is not verified.':'Reference-only: interactive structure/native mapping remains to implement.'));group.append(item);}evidence.append(group);}palette.parentElement.append(evidence);}
   function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value==='favorites'?!favorites.includes(button.dataset.preset):$('palette-category').value==='recent'?!recent.includes(button.dataset.preset):$('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
   $('palette-search').addEventListener('input', filterPalette); $('palette-category').addEventListener('change', filterPalette);
@@ -503,7 +515,7 @@ export function createFlow({ editor, preview, editScreen }) {
     host.addEventListener('pointermove', move); host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
   });
   document.addEventListener('keydown', event => {
-    if ($('flow-workspace').hidden || document.querySelector('dialog[open]')) return;
+    if ($('flow-workspace').hidden || document.querySelector('dialog[open]:not([hidden])')) return;
     const typing = event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.app-menu,.project-menu,.export-menu,.showcase-surface');
     if (typing) return;
     if (event.key === 'Escape') {

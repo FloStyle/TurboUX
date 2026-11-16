@@ -20,9 +20,10 @@ export const componentRegistry = [
   {id:'scene',name:'3D scene · assign in 3D',category:'Media',type:'scene',size:[480,320]},
 ];
 
-const familyTypes={tabs_top:'tabs',icon_tabs:'tabs',dropdown:'dropdown',popup:'dialog',text_button_menu:'button',button_base_light:'button',button_base_dark:'button',button_cta:'button',button_modal:'button',bound_action:'prompt',breadcrumb:'text',side_nav:'button',team_toggle:'toggle',option_rotator:'slider',option_slider:'slider',section_header:'text',details_panel:'container',scenario_card:'card',card_family:'card',hero_card:'glass-card',store_card:'card',news_tile:'card',player_box:'container',stat_panel:'list',team_bars:'list',ability_bar:'list',social_panel:'list',titles:'text'};
-for(const family of paletteEvidence?.families??[]){const type=familyTypes[family.id];if(!type)continue;componentRegistry.push({id:'sample-'+family.id,name:family.name,category:family.category,type:type==='glass-card'?'card':type,glass:type==='glass-card',native:family.asset,confidence:'supplied-evidence',thumbnail:family.thumbnail,source:family.id,icons:family.id==='icon_tabs',size:family.id==='scenario_card'?[328,664]:family.id==='side_nav'?[208,52]:family.id.startsWith('option_')?[728,50]:type==='glass-card'?[266,352]:['container','list'].includes(type)?[480,320]:[360,64]});}
-
+export function registerProjectPresets(presets=[]){
+ for(let i=componentRegistry.length-1;i>=0;i--)if(componentRegistry[i].projectLocal)componentRegistry.splice(i,1);
+ for(const preset of presets)componentRegistry.push({...preset,projectLocal:true});
+}
 let sharedPresetStore=null;
 export function configurePresetStore(save){sharedPresetStore=save;}
 export function registerUserPreset(input){
@@ -42,7 +43,7 @@ export async function saveUserPreset(control,name){
 
 export function appendBrick(raw, screenId, type, label, tabId, presetData) {
   const supplied=presetData?validatePreset(presetData):null;
-  const preset=supplied?{id:supplied.id,name:supplied.name,type:supplied.type,size:supplied.size,template:Object.fromEntries(['appearance','material','motion','options'].filter(k=>supplied[k]).map(k=>[k,supplied[k]]))}:componentRegistry.find(item=>item.id===type);
+  const preset=supplied?{id:supplied.id,name:supplied.name,type:supplied.type,size:supplied.size,template:Object.fromEntries(['appearance','material','motion','options'].filter(k=>supplied[k]).map(k=>[k,supplied[k]]))}:(raw.authoring?.presets??[]).find(item=>item.id===type)??componentRegistry.find(item=>item.id===type);
   if (!preset) throw new Error('Unsupported provisional brick.');
   const screen = raw.screens.find(item => item.id === screenId);
   if (!screen) throw new Error('Choose a screen first.');
@@ -61,11 +62,8 @@ export function appendBrick(raw, screenId, type, label, tabId, presetData) {
     control.action=open;control.detail='Opens the new authored dialog.';
   }
 
-  if(kind==='tabs'){const viewport=raw.viewport??{width:1920,height:1080};control.initial=id+'.page-1';control.tabs=(type==='sample-tabs_top'?['GAME','VIDEO','GRAPHICS','AUDIO','ONLINE','CONTROLS']:['Page 1','Page 2']).map((pageLabel,index)=>{const n=index+1;return {id:id+'.page-'+n,label:pageLabel,...(preset.icons?{icon:n===1?'grid':'circle'}:{}),controls:[{id:id+'.text-'+n,type:'text',label:'Page '+n+' content',box:{x:96,y:Math.min(240,viewport.height-100),width:Math.min(500,viewport.width-96),height:80},appearance:{fontSize:32,ink:'#ededed'}}]};});}
+  if(kind==='tabs'){const viewport=raw.viewport??{width:1920,height:1080};control.initial=id+'.page-1';control.tabs=(preset.pages??['Page 1','Page 2']).map((pageLabel,index)=>{const n=index+1;return {id:id+'.page-'+n,label:pageLabel,...(preset.icons?{icon:n===1?'grid':'circle'}:{}),controls:[{id:id+'.text-'+n,type:'text',label:'Page '+n+' content',box:{x:96,y:Math.min(240,viewport.height-100),width:Math.min(500,viewport.width-96),height:80},appearance:{fontSize:32,ink:'#ededed'}}]};});}
   control.appearance={fill:kind==='text'||kind==='prompt'?'#202020':'#303030',ink:'#ededed',radius:4,fontSize:kind==='text'?32:20};
-  if(type==='sample-button_base_light')Object.assign(control.appearance,{fill:'#e5e5e5',ink:'#151515'});
-  if(type==='sample-dropdown')Object.assign(control.appearance,{fill:'#007639',ink:'#f0f0f0'});
-  if(type==='sample-button_cta')Object.assign(control.appearance,{fill:'#d8ba4b',ink:'#151515'});
   if(kind==='list')control.appearance.items=['Sample item 1','Sample item 2','Sample item 3'];
   if (['toggle','slider','dropdown'].includes(kind)) {
     let number = 1; while (raw.settings.some(item => item.id === 'authored.setting-' + number)) number++;

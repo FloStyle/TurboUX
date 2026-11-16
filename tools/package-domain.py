@@ -2,7 +2,7 @@
 import re,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-names=['assets','hierarchy','grid','google-assets','showcase','spec','package-data','material','preset','registry','layout','context','commands','skill']
+names=['assets','hierarchy','grid','google-assets','showcase','input-schema','input-domain','spec','package-data','material','preset','registry','layout','context','commands','skill']
 parts=["'use strict'; const modules=Object.create(null); globalThis.structuredClone=value=>JSON.parse(JSON.stringify(value));"]
 for name in names:
  source=(ROOT/'src'/f'{name}.js').read_text(encoding='utf-8')

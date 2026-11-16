@@ -1,9 +1,9 @@
 ---
 name: turboui-workflow
-description: Author or review game menu flows in TurboUI and prepare evidence-backed CommonUI and Enhanced Input handoffs. Use for screen specs, screenshot hotspots, directional focus, shared wireframe and styled previews, and native mapping plans.
+description: Author or review game menu flows in TurboUX and prepare evidence-backed CommonUI and Enhanced Input handoffs. Use for screen specs, screenshot hotspots, directional focus, shared wireframe and styled previews, and native mapping plans.
 ---
 
-# TurboUI workflow
+# TurboUX workflow
 
 1. Separate existing-flow replay, proposed design, and native implementation. Read the project's UI profile or use the [profile template](references/project-profile.template.md) and record open mappings.
 2. For authoring, use the [v1 specification](references/spec-v1.md) and [worked recipes](references/recipes.md). They cover adding screens, linking directional focus, attaching captures, styling bricks, and mapping native owners.

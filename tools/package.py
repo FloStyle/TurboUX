@@ -1,4 +1,4 @@
-"""Write the standalone generic TurboUI entry point from local source files."""
+"""Write the standalone generic TurboUX entry point from local source files."""
 
 import argparse
 import base64
@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
-MODULES = ("assets", "hierarchy", "grid", "google-assets", "showcase", "spec", "model", "input", "package-data", "material", "motion", "showcase-render", "presentation", "view", "guide", "preset", "registry", "layout", "context", "commands", "editor", "devices", "geometry", "grid-view", "layer-edit", "artboard", "interchange", "scene-review", "handoff", "routing", "element-browser", "showcase-ui", "flow", "builder", "shared-assets", "service-ui", "asset-library", "shell-icons", "shell", "main")
+MODULES = ("assets", "hierarchy", "grid", "google-assets", "showcase", "input-schema", "input-domain", "spec", "model", "input", "package-data", "material", "motion", "showcase-render", "presentation", "view", "guide", "preset", "registry", "layout", "context", "commands", "editor", "devices", "geometry", "grid-view", "layer-edit", "artboard", "interchange", "scene-review", "handoff", "routing", "element-browser", "showcase-ui", "flow", "builder", "shared-assets", "service-ui", "asset-library", "shell-icons", "shell", "workspaces", "main")
 IMPORT = re.compile(r"^import \{([^}]+)\} from '\./([a-z-]+)\.js';[ \t]*$", re.M)
 EXPORT = re.compile(r"^export (?:async )?(?:function|const) ([A-Za-z_]\w*)", re.M)
 
@@ -40,9 +40,9 @@ def bundle_script():
         available.add(module)
     sections += [
         "} catch (error) {",
-        "  document.getElementById('status').textContent = 'TurboUI could not start. ' + error.message;",
+        "  document.getElementById('status').textContent = 'TurboUX could not start. ' + error.message;",
         "  document.getElementById('status').dataset.state = 'error';",
-        "  console.error(error); const failure=document.createElement('pre'); failure.className='startup-failure'; failure.textContent='TurboUI could not start. '+error.message; document.body.append(failure);",
+        "  console.error(error); const failure=document.createElement('pre'); failure.className='startup-failure'; failure.textContent='TurboUX could not start. '+error.message; document.body.append(failure);",
         "}",
         "})();",
     ]
@@ -65,8 +65,8 @@ def package_data(private_sample=False):
     encoded = base64.b64encode((ROOT / image).read_bytes()).decode("ascii")
     payload = {"guide": guide, "text": texts, "images": {image: "data:image/svg+xml;base64," + encoded}}
     if private_sample:
-        flow = json.loads(read(ROOT / "local-examples/current-game/flow.json"))
-        flow["title"] = "SAMPLE · Current UI"
+        flow = json.loads(read(ROOT / "local-examples/current-game/working-project.json")) if (ROOT / "local-examples/current-game/working-project.json").exists() else json.loads(read(ROOT / "local-examples/current-game/flow.json"))
+
         for screen in flow["screens"]:
             if screen["id"] == "pause":
                 screen["evidence"]["note"] += " Archive caveat: Start to Home was marked assumed, not verified."
@@ -94,7 +94,7 @@ def package(private_sample=False):
     output = re.sub(r"@@([A-Z_]+)@@", lambda match: values[match[1]], template)
     destination_path = ROOT / ("local-examples/current-game/index.html" if private_sample else "index.html")
     if private_sample:
-        output = output.replace("<title>TurboUI Workbench</title>", "<title>SAMPLE · TurboUI private workspace</title>")
+        output = output.replace("<title>TurboUX Workbench</title>", "<title>SAMPLE · TurboUX private workspace</title>")
     with destination_path.open("w", encoding="utf-8", newline="\n") as destination:
         destination.write(output)
 

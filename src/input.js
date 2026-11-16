@@ -9,14 +9,6 @@ export const intentGlyphs = {
 };
 
 
-export const sampleKeyboardGlyphs = { secondary: '3', tertiary: '4', view: 'Space', 'previous-tab': 'A', 'next-tab': 'E' };
-const sampleKeys = new Map([
-  ['1', 'activate'], ['&', 'activate'], ['2', 'back'], ['é', 'back'],
-  ['3', 'secondary'], ['"', 'secondary'], ['4', 'tertiary'], ["'", 'tertiary'],
-  ['a', 'previous-tab'], ['e', 'next-tab'], [' ', 'view'],
-  ['z', 'up'], ['s', 'down'], ['q', 'left'], ['d', 'right']
-]);
-
 const keys = new Map([
   ['ArrowUp', 'up'], ['ArrowDown', 'down'], ['ArrowLeft', 'left'], ['ArrowRight', 'right'],
   ['Backspace', 'back'], ['PageUp', 'previous-tab'], ['PageDown', 'next-tab'],
@@ -42,16 +34,18 @@ function padIntents(pad) {
   return result;
 }
 
-export function connectInput({ send, setDevice, setPad, inPlay, canPause, sampleProfile }) {
+export function connectInput({ send, setDevice, setPad, inPlay, canPause, profile, resolveKey }) {
   document.addEventListener('click', event => {
     if (event.detail && inPlay(event.target)) setTimeout(() => setDevice('Pointer'), 0);
   }, { capture: true, passive: true });
   document.addEventListener('keydown', event => {
-    if (document.querySelector('dialog[open]') || event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (document.querySelector('dialog[open]:not([hidden])') || event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
     if (!inPlay(event.target)||event.target.closest('.showcase-surface')) return;
     setDevice('Keyboard');
     if(event.target.closest('select[data-control]'))return;
-    const capturedIntent = sampleProfile?.() ? sampleKeys.get(event.key) ?? sampleKeys.get(event.key.toLowerCase()) : undefined;
+    const resolved=resolveKey?.(event.key,'keyboard');
+    if(resolved?.handled){event.preventDefault();if(resolved.intent&&(!event.repeat||continuous.has(resolved.intent)))send({type:resolved.intent});return;}
+    const capturedIntent = profile?.()?.keyboard?.[event.key] ?? profile?.()?.keyboard?.[event.key.toLowerCase()];
     if (capturedIntent) {
       event.preventDefault();
       if (!event.repeat || continuous.has(capturedIntent)) send({ type: capturedIntent });

@@ -210,13 +210,15 @@ impl Store {
         data["revision"] = json!(expected + 1);
         self.write("projects", id, expected, data, actor, "project.save")
     }
-    pub fn command_project(&self, id: &str, command: Value, actor: &str) -> Result<Value, String> {
+    pub fn command_project(&self, id: &str, mut command: Value, actor: &str) -> Result<Value, String> {
         let record = self
             .read("projects", id, None)?
             .ok_or("Project not found")?;
         let mut current = record["data"].clone();
         current["revision"] = record["revision"].clone();
+        command["origin"] = json!(if actor == "human" { "human" } else { "assistant" });
         let next = domain("command", &json!({"current":current,"command":command}))?;
+        if next["readOnly"] == true { return Ok(next); }
         current["working"] = next["working"].clone();
         current["editor"] = next["editor"].clone();
         self.save_project(

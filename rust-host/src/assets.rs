@@ -263,7 +263,7 @@ pub fn dependencies(project: &Value) -> Vec<String> {
         match v {
             Value::Object(map) => {
                 for (k, v) in map {
-                    if ["image", "backgroundImage"].contains(&k.as_str()) {
+                    if ["image", "backgroundImage", "thumbnail"].contains(&k.as_str()) {
                         if let Some(s) = v.as_str() {
                             if s.starts_with("assets/") && !out.iter().any(|x| x == s) {
                                 out.push(s.into());

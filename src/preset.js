@@ -5,10 +5,10 @@ export function validatePreset(input){
  if(typeof value.name!=='string'||!value.name.trim()||value.name.length>80)throw new Error('Preset name requires 1–80 characters.');
  value.id??='user-'+value.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
  if(!/^[a-z][a-z0-9._-]{0,79}$/.test(value.id)||value.id.includes('..'))throw new Error('Invalid stable preset ID.');
- if(['glass-card','button','card','toggle','tabs','icon-tabs','dropdown','dialog','slider','text','image','container','list','prompt','scene'].includes(value.id)||value.id.startsWith('sample-'))throw new Error('Preset ID is reserved for a bundled component.');
+ if(['glass-card','button','card','toggle','tabs','icon-tabs','dropdown','dialog','slider','text','image','container','list','prompt','scene'].includes(value.id))throw new Error('Preset ID is reserved for a bundled component.');
  if(!['button','card','toggle','slider','dropdown','text','image','container','list','prompt','scene'].includes(value.type))throw new Error('Reusable presets currently support leaf elements.');
  value.size??=[360,64];if(!Array.isArray(value.size)||value.size.length!==2||value.size.some(n=>!Number.isFinite(n)||n<8||n>3840))throw new Error('Invalid preset size.');
- for(const key of ['license','provenance']){value[key]??=key==='license'?'Private authored content; no redistribution license granted.':'Authored in TurboUI.';if(typeof value[key]!=='string'||value[key].length>2000)throw new Error('Invalid preset '+key);}
+ for(const key of ['license','provenance']){value[key]??=key==='license'?'Private authored content; no redistribution license granted.':'Authored in TurboUX.';if(typeof value[key]!=='string'||value[key].length>2000)throw new Error('Invalid preset '+key);}
  const control={id:'preset.control',type:value.type,label:value.name,box:{x:0,y:0,width:value.size[0],height:value.size[1]}},settings=[];
  for(const key of ['appearance','material','motion','options'])if(value[key]!==undefined)control[key]=value[key];
  if(['button','card'].includes(value.type))control.disabled=true;

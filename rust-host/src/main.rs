@@ -21,7 +21,7 @@ async fn main() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(4318);
     if let Err(error) = turboui_host::http::serve(root, data, port).await {
-        eprintln!("TurboUI could not start: {error}");
+        eprintln!("TurboUX could not start: {error}");
         std::process::exit(1);
     }
 }

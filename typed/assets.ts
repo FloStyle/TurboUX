@@ -6,4 +6,4 @@ export function validateAssetBindings(value:unknown={}):AssetBindings {
  }
  return JSON.parse(JSON.stringify(value));
 }
-export function assetDependencies(project:{baseline:unknown;working:unknown}):string[]{const found=new Set<string>();function walk(v:unknown){if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const[k,x]of Object.entries(v)){if(['image','backgroundImage'].includes(k)&&typeof x==='string'&&x.startsWith('assets/'))found.add(x);if(k==='fontFamily'&&typeof x==='string'&&x.startsWith('g-font-'))found.add('font:'+x);walk(x);}}walk(project.baseline);walk(project.working);return [...found].sort();}
+export function assetDependencies(project:{baseline:unknown;working:unknown}):string[]{const found=new Set<string>();function walk(v:unknown){if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const[k,x]of Object.entries(v)){if(['image','backgroundImage','thumbnail'].includes(k)&&typeof x==='string'&&x.startsWith('assets/'))found.add(x);if(k==='fontFamily'&&typeof x==='string'&&x.startsWith('g-font-'))found.add('font:'+x);walk(x);}}walk(project.baseline);walk(project.working);return [...found].sort();}

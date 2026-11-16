@@ -370,9 +370,9 @@ async fn asset(State(host): State<Host>, request: Request) -> Response {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"_./-".contains(&b))
         || !(relative == "index.html"
-            || relative == "local-examples/current-game/index.html"
+            || (relative.starts_with("local-examples/") && relative.split('/').count() == 3 && relative.ends_with("/index.html"))
             || relative.starts_with("assets/")
-            || relative.starts_with("local-examples/current-game/assets/"))
+            || (relative.starts_with("local-examples/") && relative.split('/').nth(2) == Some("assets")))
     {
         return StatusCode::NOT_FOUND.into_response();
     }
@@ -602,7 +602,7 @@ pub async fn serve_ready(
         ))
         .layer(middleware::from_fn_with_state(host.clone(), guard))
         .with_state(host);
-    println!("TurboUI Rust {origin} (MCP /mcp; key remains in data root)");
+    println!("TurboUX Rust {origin} (MCP /mcp; key remains in data root)");
     if let Some(ready) = ready {
         let _ = ready.send(origin);
     }

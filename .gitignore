@@ -13,3 +13,8 @@ rust-host/target/
 
 desktop-host/target/
 desktop-host/gen/
+
+local-examples/*/references/
+local-examples/*/device-profile.json
+local-examples/*/working-project.json
+local-examples/*/project-presets.json

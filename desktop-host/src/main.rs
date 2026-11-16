@@ -44,7 +44,7 @@ fn main() {
             .build()
             .unwrap();
         if let Err(error) = runtime.block_on(turboui_host::http::serve(root, data, port)) {
-            eprintln!("TurboUI startup failed: {error}");
+            eprintln!("TurboUX startup failed: {error}");
             std::process::exit(1);
         }
         return;
@@ -54,17 +54,17 @@ fn main() {
             let root = root();
             if !root.join("index.html").exists() {
                 return Err(
-                    "Application assets are missing. Keep the app directory beside TurboUI.".into(),
+                    "Application assets are missing. Keep the app directory beside TurboUX.".into(),
                 );
             }
-            let private = root.join("local-examples/current-game/index.html").exists();
+
             let data = std::env::var_os("TURBOUI_DATA_ROOT")
                 .map(PathBuf::from)
                 .unwrap_or(app.path().app_data_dir()?.join("library"));
             let port = std::env::var("TURBOUI_PORT")
                 .ok()
                 .and_then(|p| p.parse().ok())
-                .unwrap_or(4318);
+                .unwrap_or(0);
             let (tx, rx) = std::sync::mpsc::channel();
             std::thread::spawn(move || {
                 let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -75,18 +75,14 @@ fn main() {
                 if let Err(error) =
                     runtime.block_on(turboui_host::http::serve_ready(root, data, port, Some(tx)))
                 {
-                    eprintln!("TurboUI backend failed: {error}");
+                    eprintln!("TurboUX backend failed: {error}");
                 }
             });
             let origin = rx.recv_timeout(Duration::from_secs(15))?;
-            let target = if private {
-                format!("{origin}/local-examples/current-game/index.html")
-            } else {
-                origin.clone()
-            };
+            let target = origin.clone();
             let allowed = origin.clone();
             WebviewWindowBuilder::new(app, "workspace", WebviewUrl::External(target.parse()?))
-                .title("TurboUI")
+                .title("TurboUX")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(900.0, 650.0)
                 .theme(Some(tauri::Theme::Dark))
@@ -95,5 +91,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("TurboUI desktop could not start");
+        .expect("TurboUX desktop could not start");
 }

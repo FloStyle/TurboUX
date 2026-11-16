@@ -226,7 +226,7 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   const renderControls=screen.controls.flatMap(c=>c.type==='tabs'?[c,...(c.tabs.find(t=>t.id===frame.tab)?.controls??[]).filter(child=>child.box)]:[c]);
   const positioned = renderControls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
   if (positioned.length && !scenario) {
-    surface.classList.add('has-positioned');
+    surface.classList.add('has-positioned');surface.style.setProperty('--design-unit','calc(100cqw / '+spec.viewport.width+')');
     for (const control of positioned) {
       const item = control.type==='tabs'?tabs(control,frame,spec,format):brick(control, spec, format), box = control.box;
       item.classList.add('positioned-control');

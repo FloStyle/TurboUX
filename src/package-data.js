@@ -31,3 +31,15 @@ export function referenceAsset(path) {
   return new URL(path, document.baseURI).href;
 }
 
+export async function projectAssetBlob(path) {
+  if (sharedFiles.has(path)) return sharedFiles.get(path);
+  if (localFiles) {
+    const file = localFiles.get(path);
+    if (!file) throw new Error('not attached');
+    return file;
+  }
+  const response = await fetch(referenceAsset(path), { credentials: 'omit' });
+  if (!response.ok) throw new Error('not found');
+  return response.blob();
+}
+

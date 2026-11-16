@@ -8,16 +8,16 @@ import { executeProjectCommand } from './commands.js';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const proposed = { status: 'proposed', method: 'source-review', note: 'User-authored working copy; not observed game behavior.' };
-export const MAX_PROJECT_BYTES = 1024 * 1024;
+export const MAX_PROJECT_BYTES = 4 * 1024 * 1024;
 
 export function readProject(text) {
-  if (new TextEncoder().encode(text).byteLength > MAX_PROJECT_BYTES) throw new Error('Project exceeds the 1 MiB limit.');
+  if (new TextEncoder().encode(text).byteLength > MAX_PROJECT_BYTES) throw new Error('Project exceeds the 4 MiB limit.');
   const value = JSON.parse(text);
-  if (value.format !== 'turboui-project') {
+  if (!['turboui-project','turboux-project'].includes(value.format)) {
     parseSpec(text);
     return { baseline: clone(value), working: value };
   }
-  if (value.version !== 1) throw new Error('Unsupported TurboUI project version.');
+  if (value.version !== 1) throw new Error('Unsupported TurboUX project version.');
   parseSpec(JSON.stringify(value.baseline));
   parseSpec(JSON.stringify(value.working));
   for (const key of Object.keys(value)) if (!['format', 'version', 'baseline', 'working', 'editor', 'sessionDirty', 'revision'].includes(key)) throw new Error('Unsupported project field: ' + key + '. Import refused to avoid losing data.');
@@ -380,7 +380,7 @@ export function createEditor({ apply, attach, inspect }) {
       validate(working);
       const payload = { format: 'turboui-project', version: 1, baseline, working, editor: metadata, revision };
       const text = JSON.stringify(payload, null, 2);
-      if (new TextEncoder().encode(text).byteLength > MAX_PROJECT_BYTES) throw new Error('Project exceeds the 1 MiB limit.');
+      if (new TextEncoder().encode(text).byteLength > MAX_PROJECT_BYTES) throw new Error('Project exceeds the 4 MiB limit.');
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const link = node('a'); link.href = url; link.download = working.id + '.turboui.json';
       document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -426,6 +426,7 @@ export function createEditor({ apply, attach, inspect }) {
     dispatch(command) {
       if (!['frame.move', 'frames.move', 'frames.arrange'].includes(command.type) && !confirmDraft()) throw new Error('Cancelled; unapplied form edits retained.');
       const next = executeProjectCommand({ working, editor: metadata, revision }, command);
+      if(next.readOnly)return next;
       checkpoint(); metadata = next.editor; revision = next.revision; lastChange = next.change; dirty = true;
       if (!['frame.move', 'frames.move', 'frames.arrange'].includes(command.type)) {
         working = next.working; selected = command.payload.screen ?? selected; formDirty = false; apply(clone(working), selected); draw();

@@ -1,4 +1,4 @@
-# TurboUI semantic specification v1
+# TurboUX semantic specification v1
 
 A spec has numeric `version: 1`, stable `id`, human-readable `title`, a root screen ID in `start`, and arrays for `settings`, `actions`, and `screens`. IDs are lowercase ASCII identifiers separated by dots, hyphens, or underscores. Each type has its own namespace. Controls and individual tabs share one namespace across the document. Preserve IDs through text, layout, and style changes.
 
