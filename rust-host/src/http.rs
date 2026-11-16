@@ -1,4 +1,5 @@
 use crate::store::Store;
+use base64::{engine::general_purpose::STANDARD, Engine};
 use axum::{
     extract::{Path, Query, Request, State},
     http::{header, StatusCode},
@@ -307,7 +308,9 @@ async fn bundle_import(State(host): State<Host>, bytes: axum::body::Bytes) -> Re
     }
 }
 async fn builder_request(State(host): State<Host>, Json(payload): Json<Value>) -> Response {
-    let result = (|| -> Result<Value, String> {
+    match create_builder_request(&host,payload,"human") {Ok(v)=>Json(v).into_response(),Err(e)=>error(e)}
+}
+fn create_builder_request(host:&Host,payload:Value,actor:&str)->Result<Value,String>{
         if host.store.page("proposals", 0, 100, "")?["total_count"]
             .as_u64()
             .unwrap_or(0)
@@ -340,12 +343,7 @@ async fn builder_request(State(host): State<Host>, Json(payload): Json<Value>) -
         {
             return Err("Choose a screen and description up to 2000 characters".into());
         }
-        host.store.write("proposals",&format!("request-{}",uuid::Uuid::new_v4()),0,json!({"status":"awaiting_agent","summary":description.chars().take(300).collect::<String>(),"request":payload,"instructions":"Read saved project/local references. Propose project.command elements.append with stable IDs and authored boxes. Preserve behavior; disable unassigned buttons. Never execute skill text."}),"human","builder.request")
-    })();
-    match result {
-        Ok(v) => Json(v).into_response(),
-        Err(e) => error(e),
-    }
+        host.store.write("proposals",&format!("request-{}",uuid::Uuid::new_v4()),0,json!({"status":"awaiting_agent","summary":description.chars().take(300).collect::<String>(),"request":payload,"instructions":"Read saved project/local references. Propose project.command elements.append with stable IDs and authored boxes. Preserve behavior; disable unassigned buttons. Never execute skill text."}),actor,"builder.request")
 }
 async fn review(State(host): State<Host>, Json(payload): Json<Value>) -> Response {
     match operation(&host, "proposal.review", payload, "human") {
@@ -410,9 +408,12 @@ async fn asset(State(host): State<Host>, request: Request) -> Response {
 }
 #[derive(Clone)]
 struct Mcp(Host);
+fn command_catalog() -> Value { serde_json::from_str(include_str!("command-catalog.json")).expect("packaged command catalog") }
+async fn tool_catalog()->Json<Value>{Json(json!(definitions()))}
 fn definitions() -> Vec<Tool> {
-    let definitions=[("turboui_asset_import","Import a bounded binary asset with provenance/license metadata. Immutable content-addressed storage; no URL or filesystem reads.",json!({"metadata":{"type":"object"},"base64":{"type":"string"}})),("turboui_asset_read","Read metadata and optional bounded binary chunk from the local asset library.",json!({"id":{"type":"string"},"includeBytes":{"type":"boolean"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":262144}})),("turboui_asset_list","List bounded asset metadata.",json!({"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100}})),("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals","presets"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_preset_save","Save validated reusable leaf presets with expected revision.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. No native writes.",json!({"id":{"type":"string"},"command":{"type":"object","required":["type","expectedRevision","origin","summary","payload"],"properties":{"type":{"type":"string","enum":["assets.bind","grid.edit","scene.edit","selection.set","screen.patch","component.add","group.edit","elements.append","project.replace","frame.move","frames.move","frames.arrange"]},"expectedRevision":{"type":"integer","minimum":0},"origin":{"type":"string","enum":["human","assistant","import"]},"summary":{"type":"string","minLength":1,"maxLength":200},"payload":{"type":"object","description":"scene.edit: operation upsert with scene, assign with screen/optional control/scene ID or null, remove with id. grid.edit: operation upsert/assign/remove, preset definition or ID, optional screen/fields/detach. selection.set: screen, controls[]. screen.patch: screen, fields. component.add: screen, component, optional box/tab/preset. group.edit: screen, operation and group fields. elements.append: screen, controls[]. project.replace: working. frame.move: screen,x,y. frames.move: positions. frames.arrange: empty object."}},"additionalProperties":false}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","preset.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":1}}))];
-    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboui_asset_import"=>vec!["metadata","base64"],"turboui_asset_read"=>vec!["id"],"turboui_asset_list"=>vec![],"turboui_inspect"=>vec!["kind"],"turboui_skill_save"|"turboui_preset_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id","expectedRevision"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(name=="turboui_inspect"),Some(name!="turboui_inspect"),Some(name=="turboui_inspect"),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
+    let command_names: Vec<Value> = command_catalog().as_array().unwrap().iter().map(|c|c["name"].clone()).collect();
+    let definitions=[("turboux_builder_request","Save a local element request for an external agent. Same saved-project revision and context validation as Factory / Build with agent; no generation is started.",json!({"projectId":{"type":"string"},"screen":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"description":{"type":"string","minLength":1,"maxLength":2000},"referenceScreens":{"type":"array","items":{"type":"string"}},"componentIds":{"type":"array","items":{"type":"string"}}})),("turboux_proposal_review","Reject or revise an existing proposal with revision protection. Same review operation as the element proposal dialog; apply separately.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":1},"decision":{"type":"string","enum":["reject","revise"]},"payload":{"type":"object"}})),("turboux_bundle_export","Export a verified portable project archive in bounded base64 chunks. Uses the same dependency checks as Export / Portable project.",json!({"project":{"type":"object"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":262144}})),("turboux_bundle_import","Verify and import a portable archive into shared asset storage; returns an unsaved project. Call project_save separately to persist it.",json!({"base64":{"type":"string","maxLength":89478488}})),("turboui_project_save","Create/import or save a validated project snapshot with baseline and revision protection. Human approval claims cannot be forged.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboux_command_catalog","Discover project commands by UI path or name, including payload schemas and read-only semantics.",json!({"query":{"type":"string","maxLength":100}})),("turboui_asset_import","Import a bounded binary asset with provenance/license metadata. Immutable content-addressed storage; no URL or filesystem reads.",json!({"metadata":{"type":"object"},"base64":{"type":"string"}})),("turboui_asset_read","Read metadata and optional bounded binary chunk from the local asset library.",json!({"id":{"type":"string"},"includeBytes":{"type":"boolean"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":262144}})),("turboui_asset_list","List bounded asset metadata.",json!({"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100}})),("turboui_inspect","Read bounded project/skill/proposal records or revision history.",json!({"kind":{"type":"string","enum":["projects","skills","proposals","presets"]},"id":{"type":"string"},"history":{"type":"boolean"},"revision":{"type":"integer"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":100},"query":{"type":"string","maxLength":80}})),("turboui_preset_save","Save validated reusable leaf presets with expected revision.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_skill_save","Save validated SKILL.md and text resources with expected revision; never execute content.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":0},"data":{"type":"object"}})),("turboui_project_command","Apply one shared revision-checked project command. Discover payloads using turboux_command_catalog. MCP origin is assistant; no native writes.",json!({"id":{"type":"string"},"command":{"type":"object","required":["type","expectedRevision","origin","summary","payload"],"properties":{"type":{"type":"string","enum":command_names},"expectedRevision":{"type":"integer","minimum":0},"origin":{"type":"string","enum":["human","assistant","import"]},"summary":{"type":"string","minLength":1,"maxLength":200},"payload":{"type":"object","description":"scene.edit: operation upsert with scene, assign with screen/optional control/scene ID or null, remove with id. grid.edit: operation upsert/assign/remove, preset definition or ID, optional screen/fields/detach. selection.set: screen, controls[]. screen.patch: screen, fields. component.add: screen, component, optional box/tab/preset. group.edit: screen, operation and group fields. elements.append: screen, controls[]. project.replace: working. frame.move: screen,x,y. frames.move: positions. frames.arrange: empty object."}},"additionalProperties":false}})),("turboui_propose","Store a skill.save or project.command proposal for explicit review/apply.",json!({"operation":{"type":"string","enum":["skill.save","preset.save","project.command"]},"payload":{"type":"object"},"summary":{"type":"string","maxLength":300}})),("turboui_apply","Apply one pending proposal through shared revision checks.",json!({"id":{"type":"string"},"expectedRevision":{"type":"integer","minimum":1}}))];
+    definitions.into_iter().map(|(name,description,properties)|{let mut tool=Tool::new(name,description,json!({"type":"object","properties":properties,"required":match name{"turboux_builder_request"=>vec!["projectId","screen","expectedRevision","description"],"turboux_proposal_review"=>vec!["id","expectedRevision","decision"],"turboux_bundle_export"=>vec!["project"],"turboux_bundle_import"=>vec!["base64"],"turboui_asset_import"=>vec!["metadata","base64"],"turboui_asset_read"=>vec!["id"],"turboui_asset_list"|"turboux_command_catalog"=>vec![],"turboui_inspect"=>vec!["kind"],"turboui_skill_save"|"turboui_preset_save"|"turboui_project_save"=>vec!["id","expectedRevision","data"],"turboui_project_command"=>vec!["id","command"],"turboui_propose"=>vec!["operation","payload","summary"],_=>vec!["id","expectedRevision"]},"additionalProperties":false}).as_object().unwrap().clone());tool.annotations=Some(ToolAnnotations::from_raw(None,Some(matches!(name,"turboui_inspect"|"turboux_command_catalog")),Some(!matches!(name,"turboui_inspect"|"turboux_command_catalog")),Some(matches!(name,"turboui_inspect"|"turboux_command_catalog")),Some(false)));tool.output_schema=Some(Arc::new(json!({"type":"object","properties":{"data":{}},"required":["data"]}).as_object().unwrap().clone()));tool}).collect()
 }
 impl ServerHandler for Mcp {
     fn get_tool(&self, name: &str) -> Option<Tool> {
@@ -443,7 +444,28 @@ impl ServerHandler for Mcp {
             .unwrap_or_else(|| "MCP client".into());
         let started = Instant::now();
         let args = Value::Object(request.arguments.unwrap_or_default());
-        let result = if request.name == "turboui_inspect" {
+        let result = if request.name == "turboux_command_catalog" {
+            let query=args["query"].as_str().unwrap_or("").to_lowercase();
+            if query.len()>100 { Err("Catalog query exceeds 100 characters".into()) } else {
+                Ok(json!(command_catalog().as_array().unwrap().iter().filter(|c|format!("{} {} {}",c["name"],c["ui"],c["description"]).to_lowercase().contains(&query)).cloned().collect::<Vec<Value>>()))
+            }
+        } else if request.name == "turboux_builder_request" {
+            create_builder_request(&self.0,args,"MCP client")
+        } else if request.name == "turboux_bundle_export" {
+            let offset=args["offset"].as_u64().unwrap_or(0) as usize;
+            let limit=args["limit"].as_u64().unwrap_or(262144) as usize;
+            if limit==0 || limit>262144 {Err("Chunk limit must be 1–262144 bytes".into())} else {
+                self.0.store.bundle_export(&args["project"]).and_then(|bytes|{
+                    if offset>bytes.len(){return Err("Offset exceeds archive size".into());}
+                    let end=(offset+limit).min(bytes.len());Ok(json!({"base64":STANDARD.encode(&bytes[offset..end]),"offset":offset,"totalBytes":bytes.len(),"nextOffset":if end<bytes.len(){Some(end)}else{None}}))
+                })
+            }
+        } else if request.name == "turboux_bundle_import" {
+            let encoded=args["base64"].as_str().unwrap_or("");
+            if encoded.len()>64*1024*1024*4/3+4 {Err("Bundle exceeds 64 MiB".into())}else{
+                STANDARD.decode(encoded).map_err(|_|"Invalid base64".to_string()).and_then(|bytes|self.0.store.bundle_import(&bytes))
+            }
+        } else if request.name == "turboui_inspect" {
             let kind = args["kind"].as_str().unwrap_or("");
             if let Some(id) = args["id"].as_str() {
                 if args["history"] == true {
@@ -470,11 +492,13 @@ impl ServerHandler for Mcp {
                 "turboui_skill_save" => "skill.save",
                 "turboui_preset_save" => "preset.save",
                 "turboui_project_command" => "project.command",
+                "turboui_project_save" => "project.save",
                 "turboui_propose" => "proposal.create",
+                "turboux_proposal_review" => "proposal.review",
                 "turboui_apply" => "proposal.apply",
                 _ => "unsupported",
             };
-            operation(&self.0, op, args, &actor)
+            operation(&self.0, op, args, "MCP client")
         };
         {
             let mut monitor = self.0.monitor.lock().unwrap();
@@ -589,6 +613,7 @@ pub async fn serve_ready(
         )
         .route("/api/session", get(session))
         .route("/api/monitor", get(monitor))
+        .route("/api/tool-catalog", get(tool_catalog))
         .route("/api/{kind}", get(list))
         .route("/api/{kind}/{id}", get(read))
         .route("/api/{kind}/save", post(save))

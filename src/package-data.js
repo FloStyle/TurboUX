@@ -31,7 +31,8 @@ export function referenceAsset(path) {
   return new URL(path, document.baseURI).href;
 }
 
-export async function projectAssetBlob(path) {
+export async function projectAssetBlob(path, filesOverride) {
+  if (filesOverride) { const file=filesOverride.get(path);if(!file)throw new Error('not attached');return file; }
   if (sharedFiles.has(path)) return sharedFiles.get(path);
   if (localFiles) {
     const file = localFiles.get(path);

@@ -1,3 +1,4 @@
+import { executeProjectCommand } from './commands.js';
 import { screenInputs } from './input-domain.js';
 import { showcasePoster } from './showcase-render.js';
 import { mountShowcaseFactory } from './showcase-ui.js';
@@ -188,8 +189,8 @@ export function createFlow({ editor, preview, editScreen }) {
     if (play) editView = { ...view };
     entered = true; focused = true; playing = play; $('restart').hidden = !play;
     properties.hidden = true; $('active-view-tools').hidden = false;
-    $('canvas-palette').hidden = play;
-    if(!play)document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'elements'}));
+    $('canvas-palette').hidden = true;
+    if(!play)document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'screens'}));
     $('canvas-exit').hidden = false;
     $('canvas-play').setAttribute('aria-pressed', String(play));
     $('canvas-edit').setAttribute('aria-pressed', String(!play));
@@ -199,7 +200,7 @@ export function createFlow({ editor, preview, editScreen }) {
     message(play ? 'Play captures input inside this frame. Escape releases input.' : 'Editing proposed components. Captured pixels are immutable.');
   }
   function exitContents() {
-    if (playing && editReturn) { selected = editReturn; selection = new Set([selected]); playing = false; $('restart').hidden = true; $('canvas-play').setAttribute('aria-pressed','false'); $('canvas-edit').setAttribute('aria-pressed','true'); editor.open(selected); editScreen(selected);document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'elements'}));draw(); if(editView){view=editView;setView();}else fitFocused(); message('Returned to authored layers.'); return true; }
+    if (playing && editReturn) { selected = editReturn; selection = new Set([selected]); playing = false; $('restart').hidden = true; $('canvas-play').setAttribute('aria-pressed','false'); $('canvas-edit').setAttribute('aria-pressed','true'); editor.open(selected); editScreen(selected);document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'screens'}));draw(); if(editView){view=editView;setView();}else fitFocused(); message('Returned to authored layers.'); return true; }
     if (!editor.close()) return false;
     artboard.close(); editReturn = null;
     entered = false; playing = false; $('restart').hidden = true; $('active-view-tools').hidden = true; live.remove(); properties.hidden = true; inputs.hidden = true;
@@ -495,8 +496,8 @@ export function createFlow({ editor, preview, editScreen }) {
   function filterPalette() { for(const item of document.querySelectorAll('.palette-evidence [data-search]'))item.hidden=!item.dataset.search.includes($('palette-search').value.toLowerCase()); for (const button of palette.children) button.hidden = !button.textContent.toLowerCase().includes($('palette-search').value.toLowerCase()) || ($('palette-category').value==='favorites'?!favorites.includes(button.dataset.preset):$('palette-category').value==='recent'?!recent.includes(button.dataset.preset):$('palette-category').value !== 'all' && button.dataset.category !== $('palette-category').value); }
   $('palette-search').addEventListener('input', filterPalette); $('palette-category').addEventListener('change', filterPalette);
   $('macro-dots').addEventListener('change',event=>host.classList.toggle('no-dots',!event.target.checked));
-  $('umg-export').addEventListener('click',()=>{const report=exportHandoff(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=node('a');link.href=url;link.download=report.projectId+'.umg-handoff.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  $('scene-export').addEventListener('click',()=>{const value=exportScene(editor.snapshot()),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  $('umg-export').addEventListener('click',()=>{const current=editor.snapshot(),report=executeProjectCommand(current,{type:'project.export',expectedRevision:current.revision,origin:'human',summary:'Export UMG mapping report',payload:{format:'handoff'}}).result,url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=node('a');link.href=url;link.download=report.projectId+'.umg-handoff.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  $('scene-export').addEventListener('click',()=>{const current=editor.snapshot(),value=executeProjectCommand(current,{type:'project.export',expectedRevision:current.revision,origin:'human',summary:'Export scene JSON',payload:{format:'scene'}}).result,url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const link=node('a');link.href=url;link.download=value.projectId+'.scene.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   $('scene-import').addEventListener('click',()=>$('scene-file').click());
   $('scene-file').addEventListener('change',async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Scene exceeds 1 MiB');reviewSceneImport(editor,JSON.parse(await file.text()),download,message);}catch(error){message(error.message);}finally{event.target.value='';}});
   $('undo-command').addEventListener('click', () => editor.undo()); $('redo-command').addEventListener('click', () => editor.redo());

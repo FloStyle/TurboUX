@@ -1,7 +1,7 @@
 import { mountWorkspaces } from './workspaces.js';
-import { screenInputs } from './input-domain.js';
+import { screenInputs, resolveScreenKey } from './input-domain.js';
 import { registerProjectPresets } from './registry.js';
-import { hydrateSharedAssets } from './shared-assets.js';
+import { hydrateSharedAssets, ensureSnapshotAssets } from './shared-assets.js';
 import { decorateShell } from './shell-icons.js';
 import { mountAssetLibrary } from './asset-library.js';
 import { mountShell } from './shell.js';
@@ -28,6 +28,7 @@ const importFile = $('spec-file');
 const workbench = $('workbench');
 const guide = $('guide');
 const guideReader = createGuide(guide);
+document.addEventListener('turboux-documentation',()=>guideReader.show());
 
 $('open-project-example').hidden = !startupFlow;
 const workspaceScroll = new Map();
@@ -167,7 +168,7 @@ function renderProjects() {
 
 }
 const empty=node('section','empty-workspace');empty.hidden=true;empty.innerHTML='<h2>Open a project to begin</h2><p>Create a menu or import an existing workflow.</p><button data-new>New project</button><button data-import>Import project</button>';shell.tabs.after(empty);for(const action of ['new','import'])empty.querySelector('[data-'+action+']').onclick=()=>{const picker=$('project-selector');picker.value=action;picker.dispatchEvent(new Event('change'));};
-async function closeProject(id){rememberProject();const entry=sessions.get(id);if(!entry)return;let choice='discard';if(entry.project.sessionDirty){choice=await new Promise(resolve=>{const dialog=node('dialog','close-project-dialog');dialog.innerHTML='<h2>Save changes before closing?</h2><p></p><output></output><footer></footer>';dialog.querySelector('p').textContent=entry.project.working.title;for(const [label,value]of [['Save','save'],['Discard','discard'],['Cancel','cancel']]){const button=node('button','',label);button.type='button';button.onclick=()=>{resolve(value);dialog.close();};dialog.querySelector('footer').append(button);}dialog.addEventListener('cancel',()=>resolve('cancel'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});}if(choice==='cancel')return;if(choice==='save'){try{if(id===currentSession&&editor.hasUnapplied())throw new Error('Apply the property form before saving and closing.');const service=await serviceReady;if(!service)throw new Error('Local Save requires the app service. Export your project first, or Cancel.');await service.saveSnapshot(entry.project);}catch(error){$('authoring-status').textContent=error.message;alert(error.message);return;}}
+async function closeProject(id){rememberProject();const entry=sessions.get(id);if(!entry)return;let choice='discard';if(entry.project.sessionDirty){choice=await new Promise(resolve=>{const dialog=node('dialog','close-project-dialog');dialog.innerHTML='<h2>Save changes before closing?</h2><p></p><output></output><footer></footer>';dialog.querySelector('p').textContent=entry.project.working.title;for(const [label,value]of [['Save','save'],['Discard','discard'],['Cancel','cancel']]){const button=node('button','',label);button.type='button';button.onclick=()=>{resolve(value);dialog.close();};dialog.querySelector('footer').append(button);}dialog.addEventListener('cancel',()=>resolve('cancel'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});}if(choice==='cancel')return;if(choice==='save'){try{if(id===currentSession&&editor.hasUnapplied())throw new Error('Apply the property form before saving and closing.');const service=await serviceReady;if(!service)throw new Error('Local Save requires the app service. Export your project first, or Cancel.');const prepared=await ensureSnapshotAssets(entry.project,entry.files);await service.saveSnapshot(prepared);}catch(error){$('authoring-status').textContent=error.message;alert(error.message);return;}}
  if(id===currentSession){editor.discardSession();currentSession=undefined;}sessions.delete(id);if(pendingRecovery)pendingRecovery.tabs=pendingRecovery.tabs.filter(t=>t.id!==id);if(!currentSession){const next=sessions.values().next().value;if(next)await load(()=>JSON.stringify({format:'turboui-project',version:1,...next.project}),next.files,false,next.private,next);else{noProject=true;document.body.dataset.empty='true';$('flow-workspace').hidden=true;$('guide').hidden=true;empty.hidden=false;}}renderProjects();persistRecovery();}
 
 document.addEventListener('turboui-project', () => { rememberProject(); renderProjects(); scheduleRecovery(); });
@@ -540,7 +541,7 @@ $('guides').addEventListener('change', event => { canvas.dataset.guides = event.
 connectInput({
   send,
   profile: () => projectInputProfile,
-  resolveKey: (key,device) => {const doc=editor.snapshot()?.working.inputs;if(!doc||!state)return null;const screen=active(state).screen,table=screenInputs(doc,screen,device),row=table.keys.find(r=>r.key===key);if(!row)return table.contexts.length&&(['Enter','Backspace',' '].includes(key)||projectInputProfile?.keyboard?.[key])?{handled:true}:null;const intent=Object.entries(table.intents).find(([,action])=>action===row.winner)?.[0];if(!intent)$('authoring-status').textContent='Input '+key+': '+(row.status==='resolved'?'no authored intent':row.status)+'; not simulated.';return {handled:true,intent};},
+  resolveKey: (key,device) => {if(!state)return null;const result=resolveScreenKey(editor.snapshot().working,active(state).screen,key,device);if(result?.handled&&!result.intent)$('authoring-status').textContent='Input '+key+': '+result.status+'; not simulated.';return result;},
   setDevice: input => {
     const type = input === 'Gamepad' ? 'gamepad' : 'keyboard';
     if (lastDevice === type) return;

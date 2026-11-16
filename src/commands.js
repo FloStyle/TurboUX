@@ -1,5 +1,11 @@
 // Generated from typed/commands.ts by tools/package-typed.mjs. Edit the typed source.
 import { inputCommand } from './input-domain.js';
+import { authoringCommand } from './authoring-domain.js';
+import { editLayerSelection } from './layer-edit.js';
+import { layerState } from './hierarchy.js';
+import { applyModelEdit } from './model-edit.js';
+import { readProjectCommand } from './project-read.js';
+import { importScene } from './interchange.js';
 import { validateAssetBindings } from './assets.js';
 import { editShowcase } from './showcase.js';
 import { editGrid } from './grid.js';
@@ -17,10 +23,44 @@ export function executeProjectCommand(current, command) {
   const copy = (value) => JSON.parse(JSON.stringify(value));
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
+  if (["project.export", "play.simulate", "scene.import.preview"].includes(command.type)) return { ...current, result: readProjectCommand(current, command.type, payload), readOnly: true };
   let result = null;
-  if (command.type.startsWith("input.")) {
+  if (command.type === "scene.import.apply") {
+    const imported = importScene(current, payload.scene);
+    if (!Array.isArray(payload.screens) || payload.screens.some((id) => !working.screens.some((s) => s.id === id))) throw Error("Choose existing screens from the reviewed import.");
+    if (payload.includeGrids) working.grids = copy(imported.working.grids ?? []);
+    for (const id of payload.screens) working.screens[working.screens.findIndex((s) => s.id === id)] = copy(imported.working.screens.find((s) => s.id === id));
+    result = { screens: payload.screens, losses: imported.losses };
+  } else if (["model.batch", "project.fields", "project.order", "screen.fields", "controls.order", "screen.upsert", "screen.remove", "action.upsert", "action.remove", "setting.upsert", "setting.remove", "control.upsert", "control.remove"].includes(command.type)) {
+    applyModelEdit(working, command.type, payload);
+  } else if (command.type.startsWith("input.")) {
     result = inputCommand(working, command.type, payload, command.origin);
     if (["input.resolve", "input.conflicts", "input.query", "input.export"].includes(command.type)) return { ...current, result, readOnly: true };
+  } else if (/^(style|guidance|preset)\./.test(command.type)) {
+    result = authoringCommand(working, command.type, payload);
+  } else if (command.type === "history.restore") {
+    working = copy(payload.working);
+    editor = copy(payload.editor);
+    if (!editor || Object.keys(editor).some((k) => !["positions", "space", "selection", "assets"].includes(k)) || !editor.positions || editor.space !== "frames-v1") throw Error("Invalid history editor metadata.");
+    if (editor.assets) editor.assets = validateAssetBindings(editor.assets);
+    for (const [id, p] of Object.entries(editor.positions)) if (!working.screens.some((s) => s.id === id) || !p || ![p.x, p.y].every((n) => Number.isFinite(n) && Math.abs(n) <= 1e5)) throw Error("Invalid restored frame position.");
+  } else if (command.type === "layer.edit") {
+    result = editLayerSelection(working, payload.screen, payload.controls, payload.operation, payload.group ?? null);
+  } else if (command.type === "layer.boxes.set") {
+    const screen = working.screens.find((s) => s.id === payload.screen);
+    if (!screen || !Array.isArray(payload.items) || !payload.items.length || payload.items.length > 200) throw Error("Choose a screen and 1\u2013200 element boxes.");
+    for (const item of payload.items) {
+      const c = allLayerControls(screen).find((c2) => c2.id === item.id);
+      if (!c || layerState(screen, c).locked) throw Error("Unknown or locked element.");
+      if (c.type === "tabs" && c.box) {
+        const dx = item.box.x - c.box.x, dy = item.box.y - c.box.y;
+        for (const child of c.tabs.flatMap((t) => t.controls)) if (child.box && !payload.items.some((i) => i.id === child.id) && !layerState(screen, child).locked) {
+          child.box.x = Math.max(0, child.box.x + dx);
+          child.box.y = Math.max(0, child.box.y + dy);
+        }
+      }
+      c.box = copy(item.box);
+    }
   } else if (command.type === "assets.bind") {
     editor.assets = validateAssetBindings(payload.bindings);
   } else if (command.type === "scene.edit") {

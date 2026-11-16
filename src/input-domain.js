@@ -82,6 +82,12 @@ export function queryInputs(doc,query,args={}){
   throw Error('Unknown input query.');
 }
 
+export function resolveScreenKey(working,screen,key,device='keyboard'){
+ if(!working.inputs)return null;const table=screenInputs(working.inputs,screen,device),row=table.keys.find(r=>r.key===key);
+ if(!row)return table.contexts.length&&(['Enter','Backspace',' '].includes(key)||working.authoring?.deviceProfile?.keyboard?.[key])?{handled:true,status:'unmapped'}:null;
+ return {handled:true,intent:Object.entries(table.intents).find(([,action])=>action===row.winner)?.[0],status:row.status};
+}
+
 export function inputCommand(working,type,payload,origin){
   let doc=working.inputs;
   if(type==='input.import'){
@@ -98,7 +104,24 @@ export function inputCommand(working,type,payload,origin){
   if(type==='input.conflicts')return (payload.state?[payload.state]:doc.states.map(s=>s.id)).flatMap(s=>resolveInputs(doc,s,payload.device).conflicts);
   if(type==='input.query')return queryInputs(doc,payload.query,payload.args);
   if(type==='input.export')return structuredClone(doc);
-  if(type==='input.mapping.set'){
+  if(type==='input.entity.save'||type==='input.entity.remove'){
+    if(!['devices','actions','contexts','states'].includes(payload.kind))throw Error('Choose devices, actions, contexts or states.');
+    if(type==='input.entity.save'){
+      const value=structuredClone(payload.value);if(!value||typeof value.id!=='string'||!value.id.trim())throw Error('Provide a stable record ID.');
+      if(payload.kind!=='devices')value.evidence={status:'proposed',method:'manual',note:'Authored proposal; imported evidence retained separately.'};
+      const index=doc[payload.kind].findIndex(v=>v.id===value.id);if(index<0)doc[payload.kind].push(value);else doc[payload.kind][index]=value;
+    }else{
+      if(!doc[payload.kind].some(v=>v.id===payload.id))throw Error('Unknown input record.');
+      const subject=payload.kind.slice(0,-1)+':'+payload.id;if(doc.decisions?.some(d=>d.subject===subject))throw Error('Remove or retain the review decisions before deleting their subject.');
+      doc[payload.kind]=doc[payload.kind].filter(v=>v.id!==payload.id);
+    }
+  }else if(type==='input.mapping.remove'){
+    const context=doc.contexts.find(c=>c.id===payload.context);if(!context||!Number.isInteger(payload.index)||payload.index<0||payload.index>=context.mappings.length)throw Error('Choose an existing mapping index.');context.mappings.splice(payload.index,1);context.evidence={status:'proposed',method:'manual',note:'Mapping removed from proposal; original evidence retained.'};
+  }else if(type==='input.intent.remove'){
+    const screen=doc.screens?.find(s=>s.id===payload.screen);if(!screen?.intents||!Object.hasOwn(screen.intents,payload.intent))throw Error('Unknown screen intent.');delete screen.intents[payload.intent];
+  }else if(type==='input.decision.remove'){
+    const decisions=doc.decisions??[],target=decisions.find(d=>d.subject===payload.subject&&d.topic===payload.topic&&d.origin===payload.origin);if(!target)throw Error('Unknown decision.');if(origin!=='human'&&target.origin!==origin)throw Error('Assistant commands cannot remove human or imported decisions.');doc.decisions=decisions.filter(d=>d!==target);
+  }else if(type==='input.mapping.set'){
     const context=doc.contexts.find(c=>c.id===payload.context);if(!context)throw Error('Unknown context');
     if(!doc.actions.some(a=>a.id===payload.action)||!doc.devices.some(d=>d.id===payload.device)||typeof payload.key!=='string'||!payload.key.trim()||payload.key.length>200)throw Error('Choose a valid action, device and key');
     const mapping={action:payload.action,key:payload.key,device:payload.device};

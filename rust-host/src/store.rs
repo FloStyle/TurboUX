@@ -170,7 +170,14 @@ impl Store {
         if data["working"]["id"] != id {
             return Err("Project ID mismatch".into());
         }
-        if let Some(previous) = self.read("projects", id, None)? {
+        let previous = self.read("projects", id, None)?;
+        if actor != "human" {
+            let human = |value: &Value| value["working"]["inputs"]["decisions"].as_array().map(|items|items.iter().filter(|d|d["origin"]=="human").cloned().collect::<Vec<Value>>()).unwrap_or_default();
+            if human(&previous.as_ref().map(|p|p["data"].clone()).unwrap_or(Value::Null)) != human(&data) {
+                return Err("Only human commands may create or change human decisions".into());
+            }
+        }
+        if let Some(previous) = previous {
             if previous["data"]["baseline"] != data["baseline"] {
                 return Err("Imported baseline is immutable".into());
             }

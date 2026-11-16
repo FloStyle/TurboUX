@@ -78,6 +78,32 @@ function editGroup(raw,payload) {
  screen.evidence={status:'proposed',method:'source-review',note:'Authored persistent layer hierarchy; imported capture unchanged.'};
 }
 ;return {validateHierarchy,allLayerControls,layerState,groupMembers,editGroup};})();
+modules["layer-edit"]=(()=>{const { allLayerControls, groupMembers, layerState, editGroup }=modules["hierarchy"];
+function editLayerSelection(raw,screenId,ids,operation,groupId=null){
+ const screen=raw.screens.find(s=>s.id===screenId);if(!screen)throw Error('Select an artboard first.');
+ const groups=groupId?groupMembers(screen,groupId):{groups:[],controls:[]};const chosen=new Set([...ids,...groups.controls]);
+ for(const c of screen.controls)if(chosen.has(c.id)&&c.type==='tabs'){for(const tab of c.tabs){chosen.add(tab.id);for(const child of tab.controls)chosen.add(child.id);}}
+ const controls=allLayerControls(screen).filter(c=>chosen.has(c.id));
+ if(!controls.length&&!groups.groups.length)return [];
+ if(controls.some(c=>layerState(screen,c).locked)||groups.groups.some(id=>{const g=screen.groups.find(g=>g.id===id);return g.locked||layerState(screen,g).locked;}))throw Error('Unlock selected layers and descendants before modifying them.');
+ if(operation==='duplicate'){
+  if(controls.some(c=>c.type==='tabs'))throw Error('A screen supports one tab set. Duplicate its screen to copy tabs.');
+  const before=new Set(allLayerControls(screen).map(c=>c.id));
+  if(groupId)editGroup(raw,{screen:screenId,operation:'duplicate',id:groupId});
+  else for(const control of controls){const copy=structuredClone(control);let n=1;const used=JSON.stringify(raw);while(used.includes('"'+control.id+'.copy-'+n+'"'))n++;copy.id=control.id+'.copy-'+n;copy.label+=' copy';const page=screen.controls.find(c=>c.type==='tabs')?.tabs.find(t=>t.controls.some(c=>c.id===control.id));(page?.controls??screen.controls).push(copy);}
+  const copies=allLayerControls(screen).filter(c=>!before.has(c.id));const vp=raw.viewport??{width:1920,height:1080};for(const c of copies)if(c.box){c.box.x=Math.max(0,Math.min(vp.width-c.box.width,c.box.x+24));c.box.y=Math.max(0,Math.min(vp.height-c.box.height,c.box.y+24));c.box.order=(c.box.order??0)+1;}return copies.map(c=>c.id);
+ }
+ if(operation!=='delete')throw Error('Unknown layer operation');
+ screen.controls=screen.controls.filter(c=>!chosen.has(c.id));for(const c of screen.controls)if(c.type==='tabs')for(const tab of c.tabs)tab.controls=tab.controls.filter(c=>!chosen.has(c.id));
+ if(screen.groups)screen.groups=screen.groups.filter(g=>!groups.groups.includes(g.id));
+ const remaining=new Set([...allLayerControls(screen).map(c=>c.id),...screen.controls.filter(c=>c.type==='tabs').flatMap(c=>c.tabs.map(t=>t.id))]);
+ if(!remaining.has(screen.initialFocus)){const first=screen.controls.find(c=>['button','card','toggle','slider','dropdown','tabs'].includes(c.type));if(first)screen.initialFocus=first.type==='tabs'?first.initial:first.id;else delete screen.initialFocus;}
+ if(screen.reference)screen.reference.hotspots=screen.reference.hotspots.filter(h=>!chosen.has(h.control));
+ if(screen.navigation?.links)screen.navigation.links=screen.navigation.links.filter(l=>!chosen.has(l.from)).map(l=>Object.fromEntries(Object.entries(l).filter(([k,v])=>k==='from'||!chosen.has(v))));
+ // Shared actions/settings remain intact; deleting visual layers must not change other callers.
+ return [];
+}
+;return {editLayerSelection};})();
 modules["grid"]=(()=>{// Editable artboard guides; never game widgets or macro-canvas positions.
 const idPattern=/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 function object(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!keys.includes(k)))throw new Error('Unsupported grid fields.');}
@@ -422,6 +448,12 @@ function queryInputs(doc,query,args={}){
   throw Error('Unknown input query.');
 }
 
+function resolveScreenKey(working,screen,key,device='keyboard'){
+ if(!working.inputs)return null;const table=screenInputs(working.inputs,screen,device),row=table.keys.find(r=>r.key===key);
+ if(!row)return table.contexts.length&&(['Enter','Backspace',' '].includes(key)||working.authoring?.deviceProfile?.keyboard?.[key])?{handled:true,status:'unmapped'}:null;
+ return {handled:true,intent:Object.entries(table.intents).find(([,action])=>action===row.winner)?.[0],status:row.status};
+}
+
 function inputCommand(working,type,payload,origin){
   let doc=working.inputs;
   if(type==='input.import'){
@@ -438,7 +470,24 @@ function inputCommand(working,type,payload,origin){
   if(type==='input.conflicts')return (payload.state?[payload.state]:doc.states.map(s=>s.id)).flatMap(s=>resolveInputs(doc,s,payload.device).conflicts);
   if(type==='input.query')return queryInputs(doc,payload.query,payload.args);
   if(type==='input.export')return structuredClone(doc);
-  if(type==='input.mapping.set'){
+  if(type==='input.entity.save'||type==='input.entity.remove'){
+    if(!['devices','actions','contexts','states'].includes(payload.kind))throw Error('Choose devices, actions, contexts or states.');
+    if(type==='input.entity.save'){
+      const value=structuredClone(payload.value);if(!value||typeof value.id!=='string'||!value.id.trim())throw Error('Provide a stable record ID.');
+      if(payload.kind!=='devices')value.evidence={status:'proposed',method:'manual',note:'Authored proposal; imported evidence retained separately.'};
+      const index=doc[payload.kind].findIndex(v=>v.id===value.id);if(index<0)doc[payload.kind].push(value);else doc[payload.kind][index]=value;
+    }else{
+      if(!doc[payload.kind].some(v=>v.id===payload.id))throw Error('Unknown input record.');
+      const subject=payload.kind.slice(0,-1)+':'+payload.id;if(doc.decisions?.some(d=>d.subject===subject))throw Error('Remove or retain the review decisions before deleting their subject.');
+      doc[payload.kind]=doc[payload.kind].filter(v=>v.id!==payload.id);
+    }
+  }else if(type==='input.mapping.remove'){
+    const context=doc.contexts.find(c=>c.id===payload.context);if(!context||!Number.isInteger(payload.index)||payload.index<0||payload.index>=context.mappings.length)throw Error('Choose an existing mapping index.');context.mappings.splice(payload.index,1);context.evidence={status:'proposed',method:'manual',note:'Mapping removed from proposal; original evidence retained.'};
+  }else if(type==='input.intent.remove'){
+    const screen=doc.screens?.find(s=>s.id===payload.screen);if(!screen?.intents||!Object.hasOwn(screen.intents,payload.intent))throw Error('Unknown screen intent.');delete screen.intents[payload.intent];
+  }else if(type==='input.decision.remove'){
+    const decisions=doc.decisions??[],target=decisions.find(d=>d.subject===payload.subject&&d.topic===payload.topic&&d.origin===payload.origin);if(!target)throw Error('Unknown decision.');if(origin!=='human'&&target.origin!==origin)throw Error('Assistant commands cannot remove human or imported decisions.');doc.decisions=decisions.filter(d=>d!==target);
+  }else if(type==='input.mapping.set'){
     const context=doc.contexts.find(c=>c.id===payload.context);if(!context)throw Error('Unknown context');
     if(!doc.actions.some(a=>a.id===payload.action)||!doc.devices.some(d=>d.id===payload.device)||typeof payload.key!=='string'||!payload.key.trim()||payload.key.length>200)throw Error('Choose a valid action, device and key');
     const mapping={action:payload.action,key:payload.key,device:payload.device};
@@ -466,7 +515,7 @@ function inputCommand(working,type,payload,origin){
   }else throw Error('Unsupported input command');
   validateInput(doc);return null;
 }
-;return {validateInput,resolveInputs,screenInputs,queryInputs,inputCommand};})();
+;return {validateInput,resolveInputs,screenInputs,queryInputs,resolveScreenKey,inputCommand};})();
 modules["spec"]=(()=>{const { validateInput }=modules["input-domain"];
 const { validateShowcases }=modules["showcase"];
 const { validVector }=modules["google-assets"];
@@ -828,6 +877,259 @@ function parseSpec(text) {
 }
 
 ;return {MAX_SPEC_BYTES,parseSpec};})();
+modules["model"]=(()=>{const { layerState }=modules["hierarchy"];
+function active(state) {
+  return state.stack.at(-1);
+}
+
+function dirty(state) {
+  return [...state.saved].some(([id, value]) => state.draft.get(id) !== value);
+}
+
+function passes(state, condition) {
+  return condition === undefined || (condition === 'dirty' ? dirty(state) : !dirty(state));
+}
+
+function enabled(state, control) {
+  return !['text','image','container','list','prompt','scene'].includes(control.type) && control.box?.hidden !== true && control.disabled !== true && passes(state, control.enabledWhen);
+}
+
+function tabSet(screen) {
+  return screen.controls.find(control => control.type === 'tabs');
+}
+
+function visibleControls(screen, frame) {
+  if (frame.scenario) return [];
+  return screen.controls.flatMap(control => {
+    if (layerState(screen,control).hidden) return [];
+    if (control.type !== 'tabs') return [control];
+    const selected = control.tabs.find(tab => tab.id === frame.tab);
+    return [...control.tabs.map(tab => ({ ...tab, type: 'tab' })), ...selected.controls.filter(c=>!layerState(screen,c).hidden)];
+  });
+}
+
+function focusOrder(screen, frame) {
+  return visibleControls(screen, frame).filter(control => control.type !== 'tab' || control.id === frame.tab);
+}
+
+function visibleFocus(screen, frame, state) {
+  const order = focusOrder(screen, frame).filter(control => enabled(state, control));
+  return order.find(control => control.id === frame.focus)?.id ??
+    order.find(control => control.id === screen.initialFocus)?.id ?? order[0]?.id ?? null;
+}
+
+function newFrame(screen, state, context) {
+  const frame = { screen: screen.id, tab: tabSet(screen)?.initial, focus: screen.initialFocus, context };
+  return { ...frame, focus: visibleFocus(screen, frame, state) };
+}
+
+function createState(spec) {
+  const saved = new Map([...spec.settings].map(([id, setting]) => [id, setting.initial]));
+  const state = { saved, draft: new Map(saved), stack: [] };
+  return { ...state, stack: [newFrame(spec.screens.get(spec.start), state)] };
+}
+
+function withFrame(state, frame) {
+  return { ...state, stack: [...state.stack.slice(0, -1), frame] };
+}
+
+function reconcile(spec, state) {
+  const frame = active(state);
+  const focus = visibleFocus(spec.screens.get(frame.screen), frame, state);
+  return frame.focus === focus ? state : withFrame(state, { ...frame, focus });
+}
+
+function focus(state, id) {
+  const frame = active(state);
+  return frame.focus === id ? state : withFrame(state, { ...frame, focus: id });
+}
+
+function previewPath(spec, state, path) {
+  return { ...state, stack: path.map(id => newFrame(spec.screens.get(id), state)) };
+}
+
+function previewBack(spec, state, index) {
+  return reconcile(spec, { ...state, stack: state.stack.slice(0, index + 1) });
+}
+
+function ruleFor(spec, state, actionId) {
+  return spec.actions.get(actionId)?.rules.find(rule => passes(state, rule.when));
+}
+
+function runAction(spec, state, actionId) {
+  const rule = ruleFor(spec, state, actionId);
+  if (!rule) return state;
+
+  const next = { ...state, stack: [...state.stack] };
+  for (const effect of rule.effects) {
+    switch (effect.type) {
+      case 'push': {
+        const target = spec.screens.get(effect.screen);
+        const current = spec.screens.get(active(next).screen);
+        const duplicate = next.stack.some(frame => frame.screen === target.id);
+        if (duplicate || (current.kind === 'modal' && target.kind === 'menu')) return state;
+        next.stack.push(newFrame(target, next, effect.context));
+        break;
+      }
+      case 'visit': {
+        const target = spec.screens.get(effect.screen);
+        const current = spec.screens.get(active(next).screen);
+        const position = next.stack.findIndex(frame => frame.screen === target.id);
+        if (position === next.stack.length - 1) return state;
+        if (position < 0 && current.kind === 'modal' && target.kind === 'menu') return state;
+        if (position >= 0) next.stack = next.stack.slice(0, position);
+        next.stack.push(newFrame(target, next, effect.context));
+        break;
+      }
+      case 'pop':
+        if (next.stack.length < 2) return state;
+        next.stack.pop();
+        break;
+      case 'commit':
+        next.saved = new Map(next.draft);
+        break;
+      case 'discard':
+        next.draft = new Map(next.saved);
+        break;
+    }
+  }
+  return reconcile(spec, next);
+}
+
+function writeValue(spec, state, control, value) {
+  const definition = spec.settings.get(control.setting);
+  const previous = state.draft.get(control.setting);
+  if (definition.type === 'boolean') {
+    if (typeof value !== 'boolean') return state;
+  } else if (!Number.isSafeInteger(value) || value < definition.min || value > definition.max ||
+    (value - definition.min) % definition.step !== 0) return state;
+  if (previous === value) return state;
+  const draft = new Map(state.draft).set(control.setting, value);
+  return reconcile(spec, { ...state, draft });
+}
+
+function selectTab(state, id) {
+  const frame = active(state);
+  if (frame.tab === id && frame.focus === id) return state;
+  return withFrame(state, { ...frame, tab: id, focus: id });
+}
+
+function moveTab(state, screen, delta) {
+  const frame = active(state);
+  const tabs = tabSet(screen)?.tabs;
+  if (!tabs || frame.scenario) return state;
+  const index = tabs.findIndex(tab => tab.id === frame.tab);
+  return selectTab(state, tabs[(index + delta + tabs.length) % tabs.length].id);
+}
+
+function moveFocus(state, screen, direction) {
+  const frame = active(state);
+  const order = focusOrder(screen, frame);
+  const canFocus = control => control && enabled(state, control);
+  const explicit = screen.navigation?.links?.find(link => link.from === frame.focus)?.[direction];
+  if (explicit && order.some(control => control.id === explicit && canFocus(control))) return focus(state, explicit);
+
+  const index = order.findIndex(control => control.id === frame.focus);
+  if (index < 0) return focus(state, order.find(canFocus)?.id ?? null);
+  const horizontal = direction === 'left' || direction === 'right';
+  const step = direction === 'up' || direction === 'left' ? -1 : 1;
+  const wrap = screen.navigation?.wrap === true;
+  const grid = screen.layout?.type === 'grid' || screen.kind === 'modal';
+  const mode = screen.navigation?.mode ?? (grid ? 'grid' : 'linear');
+
+  if (mode !== 'grid') {
+    if (horizontal !== (mode === 'horizontal')) return state;
+    for (let offset = 1; offset < order.length; offset++) {
+      const raw = index + step * offset;
+      const next = order[wrap ? (raw + order.length) % order.length : raw];
+      if (canFocus(next)) return focus(state, next.id);
+    }
+    return state;
+  }
+
+  const columns = screen.layout?.columns ?? (screen.kind === 'modal' ? 1 : 3);
+  const rows = Math.ceil(order.length / columns);
+  const row = Math.floor(index / columns);
+  const col = index % columns;
+  const limit = horizontal ? columns : rows;
+  for (let offset = 1; offset < limit; offset++) {
+    const coordinate = (horizontal ? col : row) + step * offset;
+    if (!wrap && (coordinate < 0 || coordinate >= limit)) break;
+    const next = (coordinate + limit) % limit;
+    const item = order[horizontal ? row * columns + next : next * columns + col];
+    if (canFocus(item)) return focus(state, item.id);
+  }
+  return state;
+}
+
+function reduce(spec, state, intent) {
+  const frame = active(state);
+  const screen = spec.screens.get(frame.screen);
+  const target = intent.id ?? frame.focus;
+  const control = visibleControls(screen, frame).find(item => item.id === target);
+  const usable = control && enabled(state, control);
+  const binding = screen.bindings?.[intent.type];
+  if (binding && intent.id === undefined && !frame.scenario) return runAction(spec, state, binding);
+
+  switch (intent.type) {
+    case 'scenario': {
+      const scenario = intent.id;
+      if (frame.scenario === scenario || (scenario && !screen.states?.some(item => item.id === scenario))) return state;
+      const restore = frame.scenario ? frame.beforeScenario : frame.focus;
+      const next = { ...frame, scenario, beforeScenario: restore, focus: restore };
+      return reconcile(spec, withFrame(state, next));
+    }
+    case 'back':
+    case 'pause':
+      return runAction(spec, state, screen[intent.type]);
+    case 'previous-tab':
+      return moveTab(state, screen, -1);
+    case 'next-tab':
+      return moveTab(state, screen, 1);
+    case 'focus':
+      if (!usable || (control.type === 'tab' && control.id !== frame.tab)) return state;
+      return focus(state, control.id);
+    case 'value':
+      if (!usable || !['slider','dropdown'].includes(control.type)) return state;
+      return writeValue(spec, focus(state, control.id), control, intent.value);
+    case 'activate': {
+      if (!usable) return state;
+      if (control.type === 'tab') return selectTab(state, control.id);
+      const next = focus(state, control.id);
+      if (control.type === 'toggle') return writeValue(spec, next, control, !next.draft.get(control.setting));
+      if (['slider','dropdown'].includes(control.type)) return next;
+      return runAction(spec, next, control.action);
+    }
+    case 'left':
+    case 'right': {
+      const delta = intent.type === 'left' ? -1 : 1;
+      if (usable && control.type === 'tab') return moveTab(state, screen, delta);
+      if (usable && ['slider','dropdown'].includes(control.type)) {
+        const { min, max, step } = spec.settings.get(control.setting);
+        const value = state.draft.get(control.setting);
+        const atBoundary = delta === -1 ? value === min : value === max;
+        return atBoundary ? state : writeValue(spec, state, control, value + delta * step);
+      }
+      return moveFocus(state, screen, intent.type);
+    }
+    case 'up':
+    case 'down':
+      return moveFocus(state, screen, intent.type);
+    default:
+      return state;
+  }
+}
+
+function nextScreens(spec, state) {
+  const frame = active(state);
+  const screen = spec.screens.get(frame.screen);
+  const inputs = visibleControls(screen, frame).filter(control => control.action && enabled(state, control))
+    .map(control => ({ type: 'activate', id: control.id }));
+  inputs.push({ type: 'back' }, { type: 'pause' }, ...Object.keys(screen.bindings ?? {}).map(type => ({ type })));
+  return new Set(inputs.map(intent => active(reduce(spec, state, intent)).screen).filter(id => id !== frame.screen));
+}
+
+;return {active,dirty,enabled,tabSet,visibleControls,createState,previewPath,previewBack,reduce,nextScreens};})();
 modules["package-data"]=(()=>{const data = typeof document === 'undefined' ? { guide:[],text:{},images:{} } : JSON.parse(document.getElementById('turboui-package').textContent);
 let localFiles;
 let sharedFiles=new Map();const sharedUrls=new Map();
@@ -861,7 +1163,19 @@ function referenceAsset(path) {
   return new URL(path, document.baseURI).href;
 }
 
-;return {setSharedAssets,paletteEvidence,guideSections,startupFlow,packageText,setLocalAssets,referenceAsset};})();
+async function projectAssetBlob(path) {
+  if (sharedFiles.has(path)) return sharedFiles.get(path);
+  if (localFiles) {
+    const file = localFiles.get(path);
+    if (!file) throw new Error('not attached');
+    return file;
+  }
+  const response = await fetch(referenceAsset(path), { credentials: 'omit' });
+  if (!response.ok) throw new Error('not found');
+  return response.blob();
+}
+
+;return {setSharedAssets,paletteEvidence,guideSections,startupFlow,packageText,setLocalAssets,referenceAsset,projectAssetBlob};})();
 modules["material"]=(()=>{const { referenceAsset, paletteEvidence }=modules["package-data"];
 function glassPreset() {
   const p=paletteEvidence?.glass.params;
@@ -1044,8 +1358,180 @@ function validateBuilderRequest(working,input){
  return {projectId:working.id,screen:selected.screen,expectedRevision:input.expectedRevision,description:input.description,referenceScreens:[...references],componentIds:selected.controls};
 }
 ;return {validateSelection,validateBuilderRequest};})();
+modules["authoring-domain"]=(()=>{const { allLayerControls }=modules["hierarchy"];
+const { validatePreset }=modules["preset"];
+
+function text(value,label,max=160){if(typeof value!=='string'||!value.trim()||value.length>max)throw Error(label+' must contain 1–'+max+' characters.');return value;}
+function id(value){text(value,'ID',120);if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(value))throw Error('Use a stable ID containing letters, numbers, dots, dashes or underscores.');return value;}
+function selected(raw,payload){const screen=raw.screens.find(s=>s.id===payload.screen);if(!screen)throw Error('Choose an existing screen.');if(!Array.isArray(payload.controls)||!payload.controls.length||payload.controls.length>200)throw Error('Select 1–200 elements.');const controls=payload.controls.map(id=>allLayerControls(screen).find(c=>c.id===id));if(controls.some(c=>!c))throw Error('Selection contains an unknown element.');if(controls.some(c=>c.box?.locked))throw Error('Unlock selected elements before editing.');return controls;}
+function styleAppearance(style){return {fill:style.fill,ink:style.ink,fontSize:style.fontSize,radius:style.radius,padding:style.spacing,hoverFill:style.hover};}
+
+function authoringCommand(raw,type,payload){
+ raw.authoring??={};const a=raw.authoring;
+ if(type==='style.save'){
+  const s=structuredClone(payload.style);id(s?.id);text(s.name,'Style name');
+  for(const key of Object.keys(s))if(!['id','name','fill','ink','fontSize','radius','spacing','hover'].includes(key))throw Error('Unsupported style field: '+key);
+  for(const key of ['fill','ink','hover'])if(!/^#[0-9a-f]{6}$/i.test(s[key]))throw Error('Style '+key+' must be a six-digit color.');
+  for(const [key,min,max]of [['fontSize',8,160],['radius',0,300],['spacing',0,300]])if(!Number.isFinite(s[key])||s[key]<min||s[key]>max)throw Error(key+' must be between '+min+' and '+max+'.');
+  a.styles=[...(a.styles??[]).filter(v=>v.id!==s.id),s];
+  for(const screen of raw.screens)for(const c of allLayerControls(screen))if(a.styleBindings?.[c.id]===s.id)c.appearance={...c.appearance,...styleAppearance(s)};
+  return s.id;
+ }
+ if(type==='style.apply'){
+  const s=a.styles?.find(v=>v.id===payload.id);if(!s)throw Error('Save or select a style first.');a.styleBindings??={};
+  for(const c of selected(raw,payload)){c.appearance={...c.appearance,...styleAppearance(s)};a.styleBindings[c.id]=s.id;}return s.id;
+ }
+ if(type==='style.remove'){
+  if(!a.styles?.some(v=>v.id===payload.id))throw Error('Unknown style.');
+  a.styles=a.styles.filter(v=>v.id!==payload.id);for(const key of Object.keys(a.styleBindings??{}))if(a.styleBindings[key]===payload.id)delete a.styleBindings[key];return null;
+ }
+ if(type==='guidance.save'){
+  const s=structuredClone(payload.skill);id(s?.id);text(s.title,'Guidance title');text(s.markdown,'Guidance',30000);
+  for(const key of Object.keys(s))if(!['id','title','markdown','resources'].includes(key))throw Error('Unsupported guidance field: '+key);
+  s.resources??={};if(Object.keys(s.resources).length)throw Error('Project guidance resources are currently empty; use the shared SKILL.md library for supporting files.');
+  a.skills=[...(a.skills??[]).filter(v=>v.id!==s.id),s];return s.id;
+ }
+ if(type==='guidance.apply'){
+  const s=a.skills?.find(v=>v.id===payload.id);if(!s)throw Error('Save or select guidance first.');if(!raw.screens.some(s=>s.id===payload.screen))throw Error('Select a screen.');a.guidance??={};a.guidance[payload.screen]={title:s.title,markdown:s.markdown};return null;
+ }
+ if(type==='guidance.detach'){if(!raw.screens.some(s=>s.id===payload.screen))throw Error('Unknown screen.');if(a.guidance)delete a.guidance[payload.screen];return null;}
+ if(type==='guidance.remove'){if(!a.skills?.some(s=>s.id===payload.id))throw Error('Unknown guidance.');a.skills=a.skills.filter(s=>s.id!==payload.id);return null;}
+ if(type==='preset.save'){
+  const p=validatePreset(payload.preset);const template=Object.fromEntries(['appearance','material','motion','options'].filter(k=>p[k]).map(k=>[k,p[k]]));
+  a.presets=[...(a.presets??[]).filter(v=>v.id!==p.id),{id:p.id,name:p.name,category:'My presets',type:p.type,size:p.size,template,document:p}];return p.id;
+ }
+ if(type==='preset.remove'){if(!a.presets?.some(p=>p.id===payload.id))throw Error('Unknown project preset.');a.presets=a.presets.filter(p=>p.id!==payload.id);return null;}
+ throw Error('Unsupported authoring command: '+type);
+}
+;return {authoringCommand};})();
+modules["model-edit"]=(()=>{// Semantic edits used by legacy property forms as well as MCP. Atomic batches
+// validate the finished model, so replacing a route and its caller is one edit.
+const clone=value=>JSON.parse(JSON.stringify(value));
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function fields(before,after,omit=[]){const set={},remove=[];for(const key of new Set([...Object.keys(before),...Object.keys(after)])){if(omit.includes(key))continue;if(!Object.hasOwn(after,key))remove.push(key);else if(!equal(before[key],after[key]))set[key]=clone(after[key]);}return {fields:set,remove};}
+function planModelEdits(before,after){
+ const edits=[];
+ const root=fields(before,after,['screens','actions','settings']);if(Object.keys(root.fields).length||root.remove.length)edits.push({type:'project.fields',payload:root});
+ for(const [collection,kind]of [['actions','action'],['settings','setting'],['screens','screen']]){
+  for(const item of before[collection])if(!after[collection].some(v=>v.id===item.id))edits.push({type:kind+'.remove',payload:{id:item.id}});
+  for(const item of after[collection]){
+   const previous=before[collection].find(v=>v.id===item.id);if(equal(previous,item))continue;
+   if(kind!=='screen'||!previous){edits.push({type:kind+'.upsert',payload:{value:clone(item)}});continue;}
+   const patch=fields(previous,item,['controls','id']);if(Object.keys(patch.fields).length||patch.remove.length)edits.push({type:'screen.fields',payload:{screen:item.id,...patch}});
+   for(const c of previous.controls)if(!item.controls.some(v=>v.id===c.id))edits.push({type:'control.remove',payload:{screen:item.id,id:c.id}});
+   for(const c of item.controls)if(!equal(c,previous.controls.find(v=>v.id===c.id)))edits.push({type:'control.upsert',payload:{screen:item.id,value:clone(c)}});
+   if(!equal(previous.controls.map(c=>c.id),item.controls.map(c=>c.id)))edits.push({type:'controls.order',payload:{screen:item.id,ids:item.controls.map(c=>c.id)}});
+  }
+  if(!equal(before[collection].map(v=>v.id),after[collection].map(v=>v.id)))edits.push({type:'project.order',payload:{collection,ids:after[collection].map(v=>v.id)}});
+ }
+ return edits;
+}
+function patch(target,payload,allowed){if(!payload.fields||typeof payload.fields!=='object'||Array.isArray(payload.fields)||!Array.isArray(payload.remove??[]))throw Error('Provide fields and optional removed field names.');for(const key of [...Object.keys(payload.fields),...(payload.remove??[])])if(!allowed.includes(key))throw Error('Unsupported editable field: '+key);Object.assign(target,clone(payload.fields));for(const key of payload.remove??[])delete target[key];}
+function reorder(items,ids){if(!Array.isArray(ids)||ids.length!==items.length||new Set(ids).size!==ids.length||ids.some(id=>!items.some(v=>v.id===id)))throw Error('Order must contain every existing ID exactly once.');return ids.map(id=>items.find(v=>v.id===id));}
+function applyModelEdit(raw,type,payload){
+ if(type==='model.batch'){
+  if(!Array.isArray(payload.edits)||!payload.edits.length||payload.edits.length>1000)throw Error('Provide 1–1000 semantic edits.');for(const edit of payload.edits){if(edit.type==='model.batch')throw Error('Nested edit batches are unsupported.');applyModelEdit(raw,edit.type,edit.payload);}return;
+ }
+ if(type==='project.fields'){patch(raw,payload,['title','start','viewport','theme','grids','scenes3d','inputs','authoring']);return;}
+ if(type==='project.order'){if(!['screens','actions','settings'].includes(payload.collection))throw Error('Unsupported collection order.');raw[payload.collection]=reorder(raw[payload.collection],payload.ids);return;}
+ if(type==='screen.fields'){const screen=raw.screens.find(v=>v.id===payload.screen);if(!screen)throw Error('Unknown screen.');patch(screen,payload,['kind','title','description','lane','evidence','previewPath','initialFocus','reference','navigation','bindings','back','pause','layout','groups','grid','backdropScene','native']);return;}
+ if(type==='controls.order'){const screen=raw.screens.find(v=>v.id===payload.screen);if(!screen)throw Error('Unknown screen.');screen.controls=reorder(screen.controls,payload.ids);return;}
+ const match=/^(screen|action|setting|control)\.(upsert|remove)$/.exec(type);if(!match)throw Error('Unsupported semantic edit: '+type);
+ const kind=match[1],op=match[2],screen=kind==='control'?raw.screens.find(v=>v.id===payload.screen):null;if(kind==='control'&&!screen)throw Error('Unknown screen.');
+ const key={screen:'screens',action:'actions',setting:'settings',control:'controls'}[kind],owner=screen??raw,list=owner[key];
+ if(op==='upsert'){const v=payload.value;if(!v||typeof v.id!=='string')throw Error('Provide a record with a stable ID.');const index=list.findIndex(v2=>v2.id===v.id);if(index<0)list.push(clone(v));else list[index]=clone(v);}
+ else{if(!list.some(v=>v.id===payload.id))throw Error('Unknown '+kind+' ID.');if(kind==='screen'&&payload.id===raw.start)throw Error('The root screen cannot be removed.');owner[key]=list.filter(v=>v.id!==payload.id);}
+}
+;return {planModelEdits,applyModelEdit};})();
+modules["interchange"]=(()=>{const { parseSpec }=modules["spec"];
+const { groupMembers }=modules["hierarchy"];
+function exportScene(snapshot){
+ const raw=snapshot.working;
+ function controlNode(control){return {id:control.id,type:control.type,name:control.label,box:control.box??null,appearance:control.appearance??null,preset:control.preset??null,material:control.material??null,motion:control.motion??[],sceneId:control.sceneId??null,children:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,type:'tab',name:tab.label,children:tab.controls.map(controlNode)})):[]};}
+ function children(screen,parent){return [...(screen.groups??[]).filter(g=>g.parent===parent).map(group=>{const ids=groupMembers(screen,group.id).controls,boxes=screen.controls.filter(c=>ids.includes(c.id)&&c.box).map(c=>c.box);const x=boxes.length?Math.min(...boxes.map(b=>b.x)):0,y=boxes.length?Math.min(...boxes.map(b=>b.y)):0;return {id:group.id,type:'group',name:group.label,hidden:!!group.hidden,locked:!!group.locked,box:{x,y,width:boxes.length?Math.max(...boxes.map(b=>b.x+b.width))-x:8,height:boxes.length?Math.max(...boxes.map(b=>b.y+b.height))-y:8},children:children(screen,group.id)};}),...screen.controls.filter(c=>c.parent===parent).map(controlNode)];}
+ return {format:'turboui-scene',version:1,coordinateSpace:'artboard',projectId:raw.id,baseRevision:snapshot.revision,viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},tokens:raw.theme??{},showcaseResources:raw.scenes3d??[],gridPresets:raw.grids??[],nodes:raw.screens.map(screen=>({id:screen.id,type:'frame',name:screen.title,grid:screen.grid??null,backdropScene:screen.backdropScene??null,children:children(screen,undefined)})),losses:['3D resources are metadata only; Figma receives no live renderer. Scene edits are imported through scene.edit or scene JSON, not Figma styling import.','Reference captures and native assets are not embedded.','Interaction routes remain in the TurboUX project.','Group bounds are derived; child geometry is in artboard coordinates.']};
+}
+function importScene(current,scene){
+ if(scene?.format!=='turboui-scene'||scene.version!==1||scene.projectId!==current.working.id)throw new Error('Scene version/project mismatch');
+ if(scene.baseRevision!==current.revision)throw new Error('Scene revision conflict. Export a fresh scene before exchanging edits.');
+ if(scene.coordinateSpace!==undefined&&scene.coordinateSpace!=='artboard')throw new Error('Unsupported scene coordinate space');
+ if(!Array.isArray(scene.nodes)||scene.nodes.length>100)throw new Error('Invalid scene nodes');
+ if(scene.losses!==undefined&&(!Array.isArray(scene.losses)||scene.losses.length>100||scene.losses.some(note=>typeof note!=='string'||note.length>1000)))throw new Error('Invalid scene loss report');
+ const raw=structuredClone(current.working),losses=[...(scene.losses??[])],seen=new Set();if(Object.keys(scene.tokens??{}).length)losses.push('Token changes are not imported; project theme retained.');
+ if(scene.gridPresets!==undefined)raw.grids=structuredClone(scene.gridPresets);
+ function visit(items,screen,parent,depth=0){
+  if(!Array.isArray(items)||items.length>80||depth>40)throw new Error('Invalid scene hierarchy');
+  for(const item of items){if(seen.has(item.id))throw new Error('Duplicate scene ID');seen.add(item.id);
+   if(item.type==='group'){const group=screen.groups?.find(g=>g.id===item.id);if(!group){losses.push('Unknown group skipped: '+item.id);continue;}if(item.name)group.label=item.name;if(parent)group.parent=parent;else delete group.parent;for(const key of ['hidden','locked'])if(item[key]!==undefined)group[key]=item[key];visit(item.children??[],screen,group.id,depth+1);continue;}
+   const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;if(parent)control.parent=parent;else delete control.parent;
+   if(item.box)control.box=structuredClone(item.box);
+   if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
+   if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion)control.motion=structuredClone(item.motion);
+   for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
+   if(control.type==='tabs'&&item.children?.length){
+    if(!Array.isArray(item.children)||item.children.length>8)throw new Error('Invalid tab pages');
+    for(const page of item.children){if(seen.has(page.id))throw new Error('Duplicate scene ID');seen.add(page.id);const tab=control.tabs.find(t=>t.id===page.id);if(!tab){losses.push('Unknown tab page skipped: '+page.id);continue;}if(page.name)tab.label=page.name;if(!Array.isArray(page.children)||page.children.length>40)throw new Error('Invalid tab children');
+     for(const child of page.children){if(seen.has(child.id))throw new Error('Duplicate scene ID');seen.add(child.id);const existing=tab.controls.find(c=>c.id===child.id);if(!existing||existing.type!==child.type){losses.push('Unknown/type-changed tab child skipped: '+child.id);continue;}if(child.name)existing.label=child.name;for(const key of ['box','appearance','material','motion'])if(child[key]!=null)existing[key]=structuredClone(child[key]);}
+    }
+   }else if(item.children?.length)losses.push('Unsupported nested children: '+item.id);
+  }
+ }
+ for(const frame of scene.nodes){if(frame.type!=='frame')throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;if(frame.grid!==undefined){if(frame.grid===null)delete screen.grid;else screen.grid=structuredClone(frame.grid);}visit(frame.children,screen,undefined);screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
+ parseSpec(JSON.stringify(raw));return {working:raw,losses:[...new Set(losses)]};
+}
+;return {exportScene,importScene};})();
+modules["handoff"]=(()=>{const { componentRegistry }=modules["registry"];
+const { paletteEvidence }=modules["package-data"];
+
+function exportHandoff(snapshot){
+ const raw=snapshot.working;
+ const parameterNames={radius:'OuterCornersizes',textureScale:'TextureScale',colorTile:'IsColourTile',selected:'IsSelected',strokeRelative:'StrokeWidth',strokePixels:'StrokeWidthPixels',safety:'StrokeCornerSafety',background:'HasBackground',hoverBrightness:'HoverBrightness',backgroundFitWidth:'BackgroundFitWidth',fitWidth:'TextureFitWidth',color:'CustomColour',stroke:'StrokeColor',pixelLocked:'bStrokePixelLocked'};
+ function widget(control,parent){
+  const preset=componentRegistry.find(item=>item.id===control.preset),glass=control.material&&paletteEvidence?.glass;
+  return {id:control.id,parent:control.parent??parent??null,role:control.type,sceneId:control.sceneId??null,label:control.label,geometry:control.box??null,placement:control.box?'authored-artboard-units':'unplaced',style:control.appearance??null,preset:control.preset??null,
+   native:{reference:glass?.class??preset?.native??null,confidence:glass||preset?.native?'supplied-reference; native readback unverified':'unresolved',hierarchy:glass?.hierarchy??null,slot:null},
+   material:control.material?{recipe:control.material.recipe,authored:control.material,parameters:Object.fromEntries(Object.entries(parameterNames).filter(([key,name])=>control.material[key]!==undefined&&glass?.params[name]).map(([key,name])=>[name,{value:control.material[key],type:glass.params[name].type,colorSpace:['color','stroke'].includes(key)?'linear RGB':null}])),confirmed:glass?.confirmed??[],leads:glass?.lead??[],unmapped:['Preview opacity has no confirmed scalar parameter binding.','Local illustration paths require native texture asset resolution.']}:null,
+   behavior:{action:control.action??null,setting:control.setting??null,disabled:control.disabled??false,enabledWhen:control.enabledWhen??null,options:control.options??null},
+   animation:control.motion??[],unresolved:['Native parent slot and layout policy require explicit implementation.','Focus/action assets require CommonUI/Enhanced Input binding confirmation.'],
+   pages:control.type==='tabs'?control.tabs.map(tab=>({id:tab.id,label:tab.label,icon:tab.icon??null,initial:tab.id===control.initial,children:tab.controls.map(child=>widget(child,tab.id))})):[]};
+ }
+ return {format:'turboui-umg-handoff',version:1,projectId:raw.id,revision:snapshot.revision,status:'proposal; no automatic Unreal writes',units:'artboard design pixels',viewport:raw.viewport??{width:1920,height:1080,safeArea:.06},showcaseResources:raw.scenes3d??[],gridPresets:raw.grids??[],screens:raw.screens.map(screen=>({id:screen.id,title:screen.title,kind:screen.kind,backdropScene:screen.backdropScene??null,grid:screen.grid??null,evidence:screen.evidence,groups:screen.groups??[],widgets:screen.controls.map(control=>widget(control,null)),focus:{initial:screen.initialFocus??null,navigation:screen.navigation??null},input:{bindings:screen.bindings??{},back:screen.back??null,pause:screen.pause??null},reference:screen.reference?{image:screen.reference.image,immutable:true}:null})),actions:raw.actions,settings:raw.settings,limitations:['Logical hierarchy is preserved; it is not a verified native widget tree.','Material timing, shader order and native asset availability remain unverified.','Reference pixels and proposed controls are separate sources.']};
+}
+;return {exportHandoff};})();
+modules["project-read"]=(()=>{const { parseSpec }=modules["spec"];
+const { exportScene, importScene }=modules["interchange"];
+const { exportHandoff }=modules["handoff"];
+const { createState, active, reduce, previewPath }=modules["model"];
+const { resolveScreenKey, screenInputs }=modules["input-domain"];
+function readProjectCommand(current,type,payload){
+ if(type==='scene.import.preview')return importScene(current,payload.scene);
+ if(type==='project.export'){
+  if(payload.format==='scene')return exportScene(current);
+  if(payload.format==='handoff')return exportHandoff(current);
+  if(payload.format==='project')return {format:'turboui-project',version:1,baseline:current.baseline??current.working,working:current.working,editor:current.editor,revision:current.revision};
+  throw Error('Choose project, scene or handoff export.');
+ }
+ if(type==='play.simulate'){
+  const spec=parseSpec(JSON.stringify(current.working));let state=createState(spec);if(payload.path)state=previewPath(spec,state,payload.path);
+  if(!Array.isArray(payload.steps)||payload.steps.length>200)throw Error('Provide up to 200 Play steps.');const trace=[];
+  for(const step of payload.steps){let intent=step;
+   if(step.key!==undefined){const resolution=resolveScreenKey(current.working,active(state).screen,step.key,payload.device??'keyboard');intent=resolution?.handled?(resolution.intent?{type:resolution.intent}:null):{type:({Enter:'activate',Backspace:'back',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'})[step.key]??current.working.authoring?.deviceProfile?.keyboard?.[step.key]};}
+   if(intent?.type){if(!['activate','back','pause','up','down','left','right','previous-tab','next-tab','secondary','tertiary','view','focus','value','scenario'].includes(intent.type))throw Error('Unsupported Play intent.');state=reduce(spec,state,intent);}
+   const frame=active(state);trace.push({screen:frame.screen,focus:frame.focus,tab:frame.tab,handled:!!intent?.type,inputs:current.working.inputs?screenInputs(current.working.inputs,frame.screen,payload.device??'all'):null});
+  }
+  return {trace,stack:state.stack,saved:Object.fromEntries(state.saved),draft:Object.fromEntries(state.draft),limits:'Static navigation simulation. No physical device or native engine execution.'};
+ }
+ throw Error('Unsupported project read.');
+}
+;return {readProjectCommand};})();
 modules["commands"]=(()=>{// Generated from typed/commands.ts by tools/package-typed.mjs. Edit the typed source.
 const { inputCommand }=modules["input-domain"];
+const { authoringCommand }=modules["authoring-domain"];
+const { editLayerSelection }=modules["layer-edit"];
+const { layerState }=modules["hierarchy"];
+const { applyModelEdit }=modules["model-edit"];
+const { readProjectCommand }=modules["project-read"];
+const { importScene }=modules["interchange"];
 const { validateAssetBindings }=modules["assets"];
 const { editShowcase }=modules["showcase"];
 const { editGrid }=modules["grid"];
@@ -1063,10 +1549,44 @@ function executeProjectCommand(current, command) {
   const copy = (value) => JSON.parse(JSON.stringify(value));
   let working = copy(current.working), editor = copy(current.editor);
   const payload = command.payload ?? {};
+  if (["project.export", "play.simulate", "scene.import.preview"].includes(command.type)) return { ...current, result: readProjectCommand(current, command.type, payload), readOnly: true };
   let result = null;
-  if (command.type.startsWith("input.")) {
+  if (command.type === "scene.import.apply") {
+    const imported = importScene(current, payload.scene);
+    if (!Array.isArray(payload.screens) || payload.screens.some((id) => !working.screens.some((s) => s.id === id))) throw Error("Choose existing screens from the reviewed import.");
+    if (payload.includeGrids) working.grids = copy(imported.working.grids ?? []);
+    for (const id of payload.screens) working.screens[working.screens.findIndex((s) => s.id === id)] = copy(imported.working.screens.find((s) => s.id === id));
+    result = { screens: payload.screens, losses: imported.losses };
+  } else if (["model.batch", "project.fields", "project.order", "screen.fields", "controls.order", "screen.upsert", "screen.remove", "action.upsert", "action.remove", "setting.upsert", "setting.remove", "control.upsert", "control.remove"].includes(command.type)) {
+    applyModelEdit(working, command.type, payload);
+  } else if (command.type.startsWith("input.")) {
     result = inputCommand(working, command.type, payload, command.origin);
     if (["input.resolve", "input.conflicts", "input.query", "input.export"].includes(command.type)) return { ...current, result, readOnly: true };
+  } else if (/^(style|guidance|preset)\./.test(command.type)) {
+    result = authoringCommand(working, command.type, payload);
+  } else if (command.type === "history.restore") {
+    working = copy(payload.working);
+    editor = copy(payload.editor);
+    if (!editor || Object.keys(editor).some((k) => !["positions", "space", "selection", "assets"].includes(k)) || !editor.positions || editor.space !== "frames-v1") throw Error("Invalid history editor metadata.");
+    if (editor.assets) editor.assets = validateAssetBindings(editor.assets);
+    for (const [id, p] of Object.entries(editor.positions)) if (!working.screens.some((s) => s.id === id) || !p || ![p.x, p.y].every((n) => Number.isFinite(n) && Math.abs(n) <= 1e5)) throw Error("Invalid restored frame position.");
+  } else if (command.type === "layer.edit") {
+    result = editLayerSelection(working, payload.screen, payload.controls, payload.operation, payload.group ?? null);
+  } else if (command.type === "layer.boxes.set") {
+    const screen = working.screens.find((s) => s.id === payload.screen);
+    if (!screen || !Array.isArray(payload.items) || !payload.items.length || payload.items.length > 200) throw Error("Choose a screen and 1\u2013200 element boxes.");
+    for (const item of payload.items) {
+      const c = allLayerControls(screen).find((c2) => c2.id === item.id);
+      if (!c || layerState(screen, c).locked) throw Error("Unknown or locked element.");
+      if (c.type === "tabs" && c.box) {
+        const dx = item.box.x - c.box.x, dy = item.box.y - c.box.y;
+        for (const child of c.tabs.flatMap((t) => t.controls)) if (child.box && !payload.items.some((i) => i.id === child.id) && !layerState(screen, child).locked) {
+          child.box.x = Math.max(0, child.box.x + dx);
+          child.box.y = Math.max(0, child.box.y + dy);
+        }
+      }
+      c.box = copy(item.box);
+    }
   } else if (command.type === "assets.bind") {
     editor.assets = validateAssetBindings(payload.bindings);
   } else if (command.type === "scene.edit") {

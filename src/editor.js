@@ -1,4 +1,5 @@
 import { validateAssetBindings } from './assets.js';
+import { planModelEdits } from './model-edit.js';
 import { validateSelection } from './context.js';
 import { userPresetDocument } from './registry.js';
 import { parseSpec } from './spec.js';
@@ -44,9 +45,9 @@ export function createEditor({ apply, attach, inspect }) {
   function checkpoint() { undoStack.push({ working: clone(working), metadata: clone(metadata), selected }); if (undoStack.length > 25) undoStack.shift(); redoStack = []; }
   function historyStep(from, to) {
     if (!from.length || !confirmDraft()) return;
-    to.push({ working: clone(working), metadata: clone(metadata), selected });
-    const next = from.pop(); working = next.working; metadata = next.metadata; selected = next.selected;
-    dirty = true; formDirty = false; revision++; lastChange = { revision, origin: 'human', type: 'history.restore', summary: 'Restore an editor history checkpoint' }; apply(clone(working), selected); draw(); status(); announce();
+    const next=from.at(-1),result=executeProjectCommand({working,editor:metadata,revision},{type:'history.restore',expectedRevision:revision,origin:'human',summary:'Restore an editor history checkpoint',payload:{working:next.working,editor:next.metadata}});
+    to.push({ working: clone(working), metadata: clone(metadata), selected });from.pop();working=result.working;metadata=result.editor;selected=next.selected;
+    dirty = true; formDirty = false; revision=result.revision; lastChange=result.change; apply(clone(working), selected); draw(); status(); announce();
   }
   function announce(replace = false) { document.dispatchEvent(new CustomEvent('turboui-project', { detail: { replace, revision, change: lastChange } })); }
   const message = (text, error = false) => {
@@ -65,7 +66,8 @@ export function createEditor({ apply, attach, inspect }) {
   }
   function validate(candidate) { return parseSpec(JSON.stringify(candidate)); }
   function commit(candidate, screenId = selected) {
-    const next = executeProjectCommand({ working, editor: metadata, revision }, { type: 'project.replace', expectedRevision: revision, origin: 'human', summary: 'Update proposed UI definition', payload: { working: candidate } });
+    const edits=planModelEdits(working,candidate);if(!edits.length)return;
+    const next = executeProjectCommand({ working, editor: metadata, revision }, { type: 'model.batch', expectedRevision: revision, origin: 'human', summary: 'Apply '+edits.length+' semantic property edits', payload: { edits } });
     checkpoint();
     working = next.working; metadata = next.editor; revision = next.revision; lastChange = next.change;
     selected = screenId;
@@ -378,7 +380,7 @@ export function createEditor({ apply, attach, inspect }) {
     try {
       if (formDirty) throw new Error('Apply or reset the form edits before downloading.');
       validate(working);
-      const payload = { format: 'turboui-project', version: 1, baseline, working, editor: metadata, revision };
+      const payload = executeProjectCommand({baseline,working,editor:metadata,revision},{type:'project.export',expectedRevision:revision,origin:'human',summary:'Export project JSON',payload:{format:'project'}}).result;
       const text = JSON.stringify(payload, null, 2);
       if (new TextEncoder().encode(text).byteLength > MAX_PROJECT_BYTES) throw new Error('Project exceeds the 4 MiB limit.');
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));

@@ -1,4 +1,5 @@
 import { validateSelection } from '../src/context.js';
+import { validateAssetBindings } from '../src/assets.js';
 import { validatePreset } from '../src/preset.js';
 import { validateSkill } from '../src/skill.js';
 import { promises as fs } from 'node:fs';
@@ -32,8 +33,8 @@ export class Store {
  async saveSkill(id,expectedRevision,data,actor){check(id===data.id,'Skill ID is immutable');return this.write('skills',id,expectedRevision,validateSkill(data),actor,'skill.save');}
  async saveProject(id,expectedRevision,data,actor){parseSpec(JSON.stringify(data.working));parseSpec(JSON.stringify(data.baseline));check(data.working.id===id,'Project ID mismatch');
  const positions=data.editor?.positions??{};check(Object.keys(positions).length<=data.working.screens.length,'Unknown frame positions');for(const [key,p]of Object.entries(positions))check(data.working.screens.some(s=>s.id===key)&&p&&[p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<=100000),'Invalid frame position');
- const previous=await this.read('projects',id);if(previous&&JSON.stringify(previous.data.baseline)!==JSON.stringify(data.baseline))throw new Error('Imported baseline is immutable; create a new project ID to import another baseline');
- return this.write('projects',id,expectedRevision,{...data,revision:expectedRevision+1,editor:{positions,space:'frames-v1',...(data.editor?.selection?{selection:validateSelection(data.working,data.editor.selection)}:{})}},actor,'project.save');}
+ const previous=await this.read('projects',id);if(actor!=='human'){const human=v=>(v?.working?.inputs?.decisions??[]).filter(d=>d.origin==='human');check(JSON.stringify(human(previous?.data))===JSON.stringify(human(data)),'Only human commands may create or change human decisions');}if(previous&&JSON.stringify(previous.data.baseline)!==JSON.stringify(data.baseline))throw new Error('Imported baseline is immutable; create a new project ID to import another baseline');
+ return this.write('projects',id,expectedRevision,{...data,revision:expectedRevision+1,editor:{positions,space:'frames-v1',...(data.editor?.assets?{assets:validateAssetBindings(data.editor.assets)}:{}),...(data.editor?.selection?{selection:validateSelection(data.working,data.editor.selection)}:{})}},actor,'project.save');}
  async commandProject(id,command,actor){const record=await this.read('projects',id);check(record,'Project not found');const next=executeProjectCommand({...record.data,revision:record.revision},{...command,origin:actor==='human'?'human':'assistant'});if(next.readOnly)return next;return this.saveProject(id,command.expectedRevision,{...record.data,...next},actor);}
  async apply(operation,payload,actor){if(operation==='preset.save')return this.savePreset(payload.id,payload.expectedRevision,payload.data,actor);if(operation==='skill.save')return this.saveSkill(payload.id,payload.expectedRevision,payload.data,actor);if(operation==='project.command')return this.commandProject(payload.id,payload.command,actor);throw new Error('Unsupported proposed operation');}
 }
