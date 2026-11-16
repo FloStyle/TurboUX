@@ -47,7 +47,7 @@ an unfocused destination, a single toggle change, and keyboard movement plus
 Enter. Typecheck and the service/MCP regression also pass. This is a focused
 interaction repair, not an expansion of the parity acceptance claim below.
 
-The [action inventory](ux-action-parity.md) records implemented paths, exercised subsets and residual gaps. The bridge deliberately remains limited to 14 names. Guide search/section selection, clipboard/monitor convenience actions, browser recovery, legacy local artboard preferences and live animation/3D gestures still lack named parity. All component variants, builder revision/acceptance UI, every property/grid/3D field and physical gamepad behavior remain incompletely tested. These are not covered by catalog counts or the passing working-loop scenarios.
+The [action inventory](ux-action-parity.md) records implemented paths, exercised subsets and residual gaps. The bridge deliberately remains limited to 14 names. Guide search/section selection, clipboard/monitor convenience actions, browser recovery, legacy local artboard preferences and live animation/3D gestures still lack named parity. All component variants, builder dirty-draft/compound/3D combinations, every property/grid/3D field and physical gamepad behavior remain incompletely tested. These are not covered by catalog counts or the passing working-loop scenarios.
 
 Generic source staging without the private folder produces byte-identical HTML. Generic ZIP manifest/hash and private-marker checks and extracted generic/private launches are recorded by the package checks. Portable projects reopen with 31 verified assets in a fresh library. Existing tracked private project history is still not public-ready; see [migration handoff](public-migration-handoff.md). No relocation or publication was performed. This is a reviewable bounded candidate, not demo, complete parity, or V1 acceptance.
 
@@ -69,3 +69,33 @@ human toggle makes an older MCP request stale. The 12-group lifecycle/isolation
 suite, five contextual editing groups and typecheck pass after the bridge repair.
 The matrix now identifies previously omitted query, metadata, pagination and CSV
 export actions, preserving their remaining gaps and untested combinations.
+
+
+## Factory and proposal fidelity follow-up
+
+`tools/ux-builder-review.mjs` passes nine browser/MCP groups. The human request
+includes selected component context; a rejected proposal leaves the project
+unchanged; a toggle proposal uses the shared control renderer and authored
+initial setting. Human refinement rejects invalid bounds, then acceptance saves
+the revised label/geometry without changing the baseline. The accepted control
+is selectable in Edit and responds in Play. A concurrent saved revision refuses
+stale preview/apply while explicit rejection remains available.
+
+This review reproduced three rendering defects: proposal toggles were plain text,
+material artwork escaped its Factory control, and Factory size/Fill fields did
+not affect the displayed material. Proposal leaf previews now use the shared
+renderer; material tiles establish a positioning context; Factory dimensions
+scale the authored geometry and solid material Fill updates the linear color.
+The same configured value is saved. Changed previews require Save before Insert,
+so insertion cannot silently use the previous configuration. Image-material Fill
+and unsupported compound configuration fields are disabled rather than implying
+an editable effect. Compound insertion remains available.
+
+The test checks a 480 by 96 material preset, saves/inserts it, inspects the exact
+persisted dimensions and color, and compares real Play. It checks proposal layer
+and control bounds at 1024 by 768. Full-shell `builder-preview.png` (1440 by 1000),
+`builder-preview-narrow.png` (1024 by 768), and `factory-dimensions.png` were
+visually reviewed under ignored `.runtime/ux-review`. The modal scrolls to keep
+its preview and Accept action accessible; the narrow capture intentionally shows
+the scrolled proposal. Scene previews remain placeholders; this check does not
+certify compound controls, all material variants or dirty-draft acceptance.
