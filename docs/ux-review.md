@@ -47,7 +47,7 @@ an unfocused destination, a single toggle change, and keyboard movement plus
 Enter. Typecheck and the service/MCP regression also pass. This is a focused
 interaction repair, not an expansion of the parity acceptance claim below.
 
-The [action inventory](ux-action-parity.md) records implemented paths, exercised subsets and residual gaps. The bridge deliberately remains limited to 14 names. Guide search/section selection, clipboard/monitor convenience actions, browser recovery, legacy local artboard preferences and live animation/3D gestures still lack named parity. All component variants, builder dirty-draft/compound/3D combinations, every property/grid/3D field and physical gamepad behavior remain incompletely tested. These are not covered by catalog counts or the passing working-loop scenarios.
+The [action inventory](ux-action-parity.md) records implemented paths, exercised subsets and residual gaps. The bridge deliberately remains limited to 14 names. Guide search/section selection, clipboard/monitor convenience actions, browser recovery, legacy local artboard preferences and live animation/3D gestures still lack named parity. Custom component combinations, builder dirty-draft/compound/3D combinations, every property/grid/3D field and physical gamepad behavior remain incompletely tested. These are not covered by catalog counts or the passing working-loop scenarios.
 
 Generic source staging without the private folder produces byte-identical HTML. Generic ZIP manifest/hash and private-marker checks and extracted generic/private launches are recorded by the package checks. Portable projects reopen with 31 verified assets in a fresh library. Existing tracked private project history is still not public-ready; see [migration handoff](public-migration-handoff.md). No relocation or publication was performed. This is a reviewable bounded candidate, not demo, complete parity, or V1 acceptance.
 
@@ -125,3 +125,35 @@ catalog advertises the format; the session bridge remains at 14 names.
 Normal/narrow review captures are `.runtime/ux-review/input-review.png` and
 `input-review-narrow.png`. Other unexecuted combinations remain explicit in the
 parity matrix; these seven groups do not certify every Inputs combination.
+
+
+## Built-in element and compound review
+
+`tools/ux-element-variants-review.mjs` checks all 15 existing built-in presets.
+Each is selected in Factory, inserted by the human path into an empty screen,
+saved, and compared with a real MCP `component.add` on an isolated clone. Control
+and generated settings match exactly; the dialog screen composition matches too.
+Basic Play checks exercise tab switching, toggle/dropdown/range values, dialog
+open/Cancel, disabled unconnected actions and passive output. The unassigned 3D
+preset is explicitly a placeholder; this does not certify an assigned scene.
+
+The review reproduced plain-button tab previews, a separate dropdown text
+approximation in Edit, and clipped dropdown fields caused by workspace form CSS.
+Tabs and dropdowns now use the shared renderer, including initial values and
+preview theme tokens. Authoring tabs retain real page selection through the same
+markup. Host button/form styling no longer substitutes for rendered controls.
+
+Rendered review also found dialog buttons outside the decorative auto panel and
+positioned controls from the underlying screen painting above the modal. New
+dialog presets now use an editable panel, text and buttons with authored boxes;
+fully positioned modals hide the redundant automatic panel. Stage isolation
+keeps its positioned layers below the modal. The regression measures dialog
+content inside its panel and tests the topmost hit at the underlying opener.
+Existing saved projects are not rewritten by the preset change.
+
+Reviewed captures under `.runtime/ux-review` include `variant-tabs-factory.png`,
+`variant-tabs-play.png`, `variant-dropdown-factory.png`,
+`variant-dropdown-play.png`, `variant-list-factory.png`, and
+`variant-dialog-open.png` plus its 1024 by 768 narrow version. These are basic
+built-in variant checks, not coverage of every authored combination or a full
+product acceptance claim.

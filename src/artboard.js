@@ -9,7 +9,7 @@ import { componentRegistry, saveUserPreset } from './registry.js';
 import { playMotion } from './motion.js';
 import { paintMaterial, linearHex, hexLinear } from './material.js';
 import { paletteEvidence } from './package-data.js';
-import { node, tabIcon, buildControlPreview } from './view.js';
+import { node, buildControlPreview } from './view.js';
 import { referenceAsset } from './package-data.js';
 
 // Authored geometry lives in the working model, never in reference image pixels.
@@ -38,9 +38,8 @@ export function createArtboard(editor, inspect, message) {
       const originalBox=control.box??defaults(index),inherited=layerState(screen,control);const box={...originalBox,locked:inherited.locked};if(inherited.hidden)return;
       const layer = node('div','author-layer' + (selection.has(control.id) ? ' chosen' : '') + (box.locked ? ' locked' : ''), control.label);
       layer.dataset.layer = control.id; layer.tabIndex = 0; layer.setAttribute('role','button'); layer.setAttribute('aria-label',control.label + (box.locked ? ', locked layer' : ', select or drag layer'));
-      position(layer.style,box,vp); if(['button','card','toggle','slider','text','image','container','list','prompt'].includes(control.type)){layer.textContent='';layer.classList.add('semantic-layer');layer.append(buildControlPreview({...control,box},raw,viewMode));}else{paintPresentation(layer,control);if(control.type==='scene'&&control.sceneId){layer.textContent='';mountShowcase(layer,raw.scenes3d?.find(s=>s.id===control.sceneId));}if(viewMode==='styled')paintMaterial(layer,{...control,box});}
-      if(control.type==='dropdown'){const value=node('span','dropdown-preview',control.options[raw.settings.find(s=>s.id===control.setting)?.initial??0]+' ▾');layer.append(value);}
-      if(control.type==='tabs'){layer.replaceChildren();layer.classList.add('author-tabs');for(const tab of control.tabs){const button=node('button','',tab.label);button.type='button';button.setAttribute('aria-pressed',String(tab.id===(activeTabs.get(control.id)??control.initial)));if(tab.icon)button.prepend(tabIcon(tab.icon));button.onpointerdown=e=>e.stopPropagation();button.onclick=e=>{e.stopPropagation();activeTabs.set(control.id,tab.id);insertTab=tab.id;selected=control.id;selection=new Set([control.id]);render(body,screen,raw);};layer.append(button);}}
+      position(layer.style,box,vp); if(['button','card','toggle','slider','dropdown','text','image','container','list','prompt'].includes(control.type)){layer.textContent='';layer.classList.add('semantic-layer');layer.append(buildControlPreview({...control,box},raw,viewMode));}else{paintPresentation(layer,control);if(control.type==='scene'&&control.sceneId){layer.textContent='';mountShowcase(layer,raw.scenes3d?.find(s=>s.id===control.sceneId));}if(viewMode==='styled')paintMaterial(layer,{...control,box});}
+      if(control.type==='tabs'){layer.replaceChildren();layer.classList.add('author-tabs','semantic-layer');const preview=buildControlPreview({...control,box,initial:activeTabs.get(control.id)??control.initial},raw,viewMode);preview.inert=false;preview.removeAttribute('aria-hidden');preview.style.pointerEvents='auto';for(const button of preview.querySelectorAll('[role=tab]')){const tabId=button.dataset.control;button.onpointerdown=e=>e.stopPropagation();button.onclick=e=>{e.stopPropagation();activeTabs.set(control.id,tabId);insertTab=tabId;selected=control.id;selection=new Set([control.id]);render(body,screen,raw);};}layer.append(preview);}
 
       layer.addEventListener('keydown',event => { if(event.key === 'Enter') { selected=control.id;selection=new Set([selected]); render(body,screen,raw); } });
       layer.addEventListener('pointerdown',event => {

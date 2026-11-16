@@ -84,9 +84,10 @@ function brick(control, spec, format) {
 
 export function buildControlPreview(control,raw,mode){
  const settings=new Map(raw.settings.map(s=>[s.id,s]));const value=settings.get(control.setting)?.initial;
- const preview=brick(mode==='wireframe'?{...control,material:undefined}:control,{settings},text=>text);preview.classList.add('authored-control-preview');preview.inert=true;preview.setAttribute('aria-hidden','true');
+ const valueControl=mode==='wireframe'?{...control,material:undefined}:control,spec={settings,scenes3d:raw.scenes3d};const preview=control.type==='tabs'?tabs(valueControl,{tab:control.initial},spec,text=>text):brick(valueControl,spec,text=>text);preview.classList.add('authored-control-preview');preview.dataset.previewMode=mode;preview.dataset.palette=raw.theme?.palette??'ember';preview.inert=true;preview.setAttribute('aria-hidden','true');
  if(control.type==='toggle'){preview.setAttribute('aria-checked',String(Boolean(value)));const readout=preview.querySelector('.switch');if(readout)readout.textContent=value?'On':'Off';}
  if(control.type==='slider'){preview.querySelector('input').value=value??0;preview.querySelector('.readout').textContent=String(value??0);}
+ if(control.type==='dropdown')preview.querySelector('select').value=String(value??0);
  return preview;
 }
 
@@ -226,7 +227,7 @@ export function buildSurface(screen, frame, spec, format, onReference) {
   const renderControls=screen.controls.flatMap(c=>c.type==='tabs'?[c,...(c.tabs.find(t=>t.id===frame.tab)?.controls??[]).filter(child=>child.box)]:[c]);
   const positioned = renderControls.filter(control => !layerState(screen,control).hidden && control.box && !control.box.hidden);
   if (positioned.length && !scenario) {
-    surface.classList.add('has-positioned');surface.style.setProperty('--design-unit','calc(100cqw / '+spec.viewport.width+')');
+    surface.classList.add('has-positioned');surface.classList.toggle('fully-positioned',renderControls.every(control=>Boolean(control.box)));surface.style.setProperty('--design-unit','calc(100cqw / '+spec.viewport.width+')');
     for (const control of positioned) {
       const item = control.type==='tabs'?tabs(control,frame,spec,format):brick(control, spec, format), box = control.box;
       item.classList.add('positioned-control');
