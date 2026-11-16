@@ -112,8 +112,8 @@ let pendingRecovery=null,recoveryTimer=null,recoveryError='';
 try{const text=localStorage.getItem(recoveryKey);if(text&&text.length<=4000000){const value=JSON.parse(text);if(value.version===1&&Array.isArray(value.tabs)&&value.tabs.length<=12)pendingRecovery=value;}}catch{}
 function persistRecovery(){
   clearTimeout(recoveryTimer);
-  try{const tabs=new Map((pendingRecovery?.tabs??[]).map(item=>[item.id,item]));for(const [id,item] of sessions)tabs.set(id,{id,project:item.project,camera:item.camera,representation:item.representation,private:item.private,needsAssets:Boolean(item.files?.size)});const value={version:1,active:currentSession,tabs:[...tabs.values()]};const text=JSON.stringify(value);if(value.tabs.length>12)throw new Error('More than 12 open tabs; export projects for recovery.');if(text.length>4000000)throw new Error('Draft recovery exceeds 4 MB; export projects to keep a copy.');localStorage.setItem(recoveryKey,text);recoveryError='';}
-  catch(error){recoveryError='Local tab recovery unavailable: '+error.message;const output=$('authoring-status');if(output)output.textContent=recoveryError;}
+  try{const tabs=new Map((pendingRecovery?.tabs??[]).map(item=>[item.id,item]));for(const [id,item] of sessions)tabs.set(id,{id,project:item.project,camera:item.camera,representation:item.representation,private:item.private,needsAssets:Boolean(item.files?.size)});const value={version:1,active:pendingRecovery?.active??currentSession,tabs:[...tabs.values()]};const text=JSON.stringify(value);if(value.tabs.length>12)throw new Error('More than 12 open tabs; export projects for recovery.');if(text.length>4000000)throw new Error('Draft recovery exceeds 4 MB; export projects to keep a copy.');localStorage.setItem(recoveryKey,text);recoveryError='';return true;}
+  catch(error){recoveryError='Local tab recovery unavailable: '+error.message;const output=$('authoring-status');if(output)output.textContent=recoveryError;return false;}
 }
 function scheduleRecovery(){clearTimeout(recoveryTimer);recoveryTimer=setTimeout(()=>{rememberProject();persistRecovery();},600);}
 
@@ -714,23 +714,50 @@ importFile.addEventListener('change', () => {
     return file.text();
   }, undefined, true, Boolean(startupFlow));
 });
+function recoverySnapshot(){return {count:pendingRecovery?.tabs.length??0,active:typeof pendingRecovery?.active==='string'?pendingRecovery.active.slice(0,200):null,tabs:(pendingRecovery?.tabs??[]).map(item=>({id:typeof item?.id==='string'?item.id.slice(0,200):'',title:typeof item?.project?.working?.title==='string'?item.project.working.title.slice(0,200):'Invalid recovery entry',needsAssets:Boolean(item?.needsAssets)})),error:recoveryError};}
+function discardRecovery(){
+ if(!pendingRecovery?.tabs.length)throw Error('No pending browser tab recovery.');
+ const saved=pendingRecovery;rememberProject();pendingRecovery=null;
+ if(!persistRecovery()){pendingRecovery=saved;throw Error(recoveryError);}
+ document.querySelector('.tab-recovery')?.remove();
+ return {discarded:saved.tabs.length};
+}
+async function recoverTabs(){
+ if(!pendingRecovery?.tabs.length)throw Error('No pending browser tab recovery.');
+ if(editor.hasUnapplied())throw Error('Apply or reset the current property form before recovering tabs.');
+ const saved=pendingRecovery;
+ if(sessions.size+saved.tabs.length>12)throw Error('Recovery would exceed 12 open tabs. Close current tabs explicitly before retrying.');
+ const prepared=saved.tabs.map(item=>{
+  if(!item||typeof item.id!=='string'||!item.project)throw Error('Invalid recovery entry; the original recovery copy was retained.');
+  const project=readProject(JSON.stringify({format:'turboui-project',version:1,...item.project}));project.sessionDirty=Boolean(item.project.sessionDirty);
+  const camera=item.camera,validCamera=camera?.view&&[camera.view.x,camera.view.y,camera.view.scale].every(Number.isFinite)&&Math.abs(camera.view.x)<=100000&&Math.abs(camera.view.y)<=100000&&camera.view.scale>=.05&&camera.view.scale<=5&&Array.isArray(camera.selection)&&camera.selection.length<=500;
+  return {sourceId:item.id,needsAssets:Boolean(item.needsAssets),entry:{project,private:Boolean(item.private&&startupFlow),camera:validCamera?camera:undefined,representation:['reference','wireframe','styled'].includes(item.representation)?item.representation:'styled'}};
+ });
+ // Preserve the exact recovery source before adding any tabs or clearing its offer.
+ localStorage.setItem(recoveryKey+':previous',JSON.stringify(saved));
+ rememberProject();let activeEntry;
+ for(const item of prepared){sessions.set(sessionPrefix+(++sessionSerial),item.entry);if(item.sourceId===saved.active)activeEntry=item.entry;}
+ pendingRecovery=null;document.querySelector('.tab-recovery')?.remove();renderProjects();
+ const target=activeEntry??prepared[0].entry;
+ const selected=await load(()=>JSON.stringify({format:'turboui-project',version:1,...target.project}),undefined,false,target.private,target);
+ rememberProject();const persisted=persistRecovery(),needsAssets=prepared.some(item=>item.needsAssets);
+ $('authoring-status').textContent='Recovered '+prepared.length+' tabs.'+(!selected?' Current edits retained; select a recovered tab when ready.':'')+(needsAssets?' Reattach browser-selected image folders.':'')+(!persisted?' '+recoveryError:'');
+ return {restored:prepared.length,selected:Boolean(selected),needsAssets,persisted};
+}
 function offerRecovery(){
  if(!pendingRecovery?.tabs.length){pendingRecovery=null;return;}
- const restore=node('button','','Recover '+pendingRecovery.tabs.length+' tabs');restore.type='button';restore.title='Restore local models and camera state. Browser-selected image files need reattachment.';const dismiss=node('button','','Discard recovery');dismiss.type='button';dismiss.title='Delete the previous local tab recovery copy';const wrap=node('div','tab-recovery');wrap.append(restore,dismiss);shell.tabs.after(wrap);
- dismiss.onclick=()=>{if(!confirm('Delete the previous local tab recovery copy? Saved service revisions and exported files remain.'))return;pendingRecovery=null;wrap.remove();rememberProject();persistRecovery();};
- restore.onclick=async()=>{const saved=pendingRecovery;let activeEntry=null,restoredCount=0,missingAssets=false;const failures=[];
-  rememberProject();for(const item of saved.tabs){try{const project=readProject(JSON.stringify({format:'turboui-project',version:1,...item.project}));project.sessionDirty=Boolean(item.project.sessionDirty);const camera=item.camera;const validCamera=camera&&camera.view&&[camera.view.x,camera.view.y,camera.view.scale].every(Number.isFinite)&&camera.view.scale>=.05&&camera.view.scale<=5&&Array.isArray(camera.selection)&&camera.selection.length<=500;const entry={project,private:Boolean(item.private&&startupFlow),camera:validCamera?camera:undefined,representation:['reference','wireframe','styled'].includes(item.representation)?item.representation:'styled'};sessions.set(sessionPrefix+(++sessionSerial),entry);restoredCount++;missingAssets||=Boolean(item.needsAssets);if(item.id===saved.active)activeEntry=entry;}catch(error){failures.push(error.message);}}
-  if(!restoredCount){$('authoring-status').textContent='Recovery retained; no valid tabs could be opened. '+failures.join(' ');return;}
-  try{localStorage.setItem(recoveryKey+':previous',JSON.stringify(saved));}catch(error){$('authoring-status').textContent='Tabs restored in memory, but original recovery retained: '+error.message;renderProjects();return;}pendingRecovery=null;wrap.remove();renderProjects();if(activeEntry)await load(()=>JSON.stringify({format:'turboui-project',version:1,...activeEntry.project}),undefined,false,activeEntry.private,activeEntry);rememberProject();persistRecovery();$('authoring-status').textContent='Recovered '+restoredCount+' tabs.'+(missingAssets?' Reattach browser-selected image folders.':'')+(failures.length?' Some invalid tabs were skipped: '+failures.join(' '):'');
- };
+ const restore=node('button','','Recover '+pendingRecovery.tabs.length+' tabs');restore.type='button';restore.title='Restore local models and camera state. Browser-selected image files need reattachment.';
+ const dismiss=node('button','','Discard recovery');dismiss.type='button';dismiss.title='Delete the previous local tab recovery copy';const wrap=node('div','tab-recovery');wrap.append(restore,dismiss);shell.tabs.after(wrap);
+ dismiss.onclick=()=>{if(!confirm('Delete the previous local tab recovery copy? Saved service revisions and exported files remain.'))return;try{discardRecovery();}catch(error){$('authoring-status').textContent=error.message;}};
+ restore.onclick=async()=>{restore.disabled=true;try{await recoverTabs();}catch(error){$('authoring-status').textContent='Recovery retained. '+error.message;}finally{restore.disabled=false;}};
 }
 const workspaces=mountWorkspaces(editor,flowEditor);
 offerRecovery();
 if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
 else openExample();
 
-serviceReady.then(service=>{if(service)mountSessionBridge({guide:guideReader,api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
+serviceReady.then(service=>{if(service)mountSessionBridge({recovery:recoverySnapshot,guide:guideReader,api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
  tabs:()=>[...sessions].map(([id,entry])=>({id,projectId:entry.project.working.id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
- selectTab:async(id,options={})=>{if(editor.hasUnapplied())throw Error('Apply or reset the current property form before changing tabs.');if(options.source==='saved'){if(!Number.isInteger(options.projectRevision)||options.projectRevision<1)throw Error('Provide the inspected saved project revision.');await service.openSavedProject(id,options.projectRevision);return;}if(options.projectRevision!==undefined)throw Error('Saved revision is only valid with source saved.');const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
- closeTab:async(id,decision)=>{if(!sessions.has(id))throw Error('Unknown open project tab');if(decision==='cancel')return;await closeProject(id,decision);if(sessions.has(id))throw Error('Project tab retained; resolve the save/form error before closing.');}
+ selectTab:async(id,options={})=>{if(editor.hasUnapplied())throw Error('Apply or reset the current property form before changing tabs.');if(options.source==='recovery'){if(id!=='all'||options.projectRevision!==undefined)throw Error('Recover browser tabs with source recovery and id all; no saved revision.');return recoverTabs();}if(options.source==='saved'){if(!Number.isInteger(options.projectRevision)||options.projectRevision<1)throw Error('Provide the inspected saved project revision.');await service.openSavedProject(id,options.projectRevision);return;}if(options.projectRevision!==undefined)throw Error('Saved revision is only valid with source saved.');const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
+ closeTab:async(id,decision,options={})=>{if(options.source==='recovery'){if(id!=='all'||!['discard','cancel'].includes(decision))throw Error('Recovery requires id all and explicit discard or cancel.');return decision==='cancel'?{cancelled:true}:discardRecovery();}if(!sessions.has(id))throw Error('Unknown open project tab');if(decision==='cancel')return;await closeProject(id,decision);if(sessions.has(id))throw Error('Project tab retained; resolve the save/form error before closing.');}
 });});

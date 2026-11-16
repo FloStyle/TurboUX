@@ -54,3 +54,21 @@ uses the same reader and returns `{document:{id,title,text}}`; it never reads an
 arbitrary path or URL. Topic selection and matching availability are inspected
 state, so human topic/search changes invalidate stale requests. This returns
 source text to the client; it does not write arbitrary text to the OS clipboard.
+
+
+Browser tab recovery is exposed through the existing tab actions. Inspect
+`state.recovery` first. `project.tab.select {id:"all",source:"recovery"}`
+recovers the pending set; `project.tab.close` with the same source/ID requires
+`decision:"discard"` or `"cancel"`. Saved project revisions are not accepted for
+this source, and recovery cannot be saved or overwritten implicitly.
+
+The same functions serve the human recovery controls. All entries and the
+12-tab capacity are checked before mutation, and the exact original recovery is
+backed up before any tab is added. An invalid entry or failed backup refuses the
+whole operation. Existing dirty tabs remain separate. Unapplied property forms
+must be resolved first. Recovery restores the stored Overview camera and
+representation, not a running Edit/Play session. Browser-selected image folders
+still need reattachment. Results report restored count, active selection,
+missing-folder warning and whether the combined recovery cache persisted.
+A later asynchronous selection refusal leaves the recovered tabs available and
+preserves current edits; it is reported as `selected:false`.

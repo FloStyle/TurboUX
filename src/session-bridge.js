@@ -1,11 +1,11 @@
 import { sessionCommandCatalog,validateSessionCommand } from './session-commands.js';
 import { validateSelection } from './context.js';
-export function mountSessionBridge({guide,api,withAgent,editor,flow,workspaces,tabs,selectTab,closeTab,offline,representation}){
+export function mountSessionBridge({recovery,guide,api,withAgent,editor,flow,workspaces,tabs,selectTab,closeTab,offline,representation}){
  const id=crypto.randomUUID();let revision=0,last='',completed=[],stopped=false,lastError='',timer=null,polling=false;
  const $=id=>document.getElementById(id);
  function snapshot(){
   const state={workspace:document.body.dataset.uxWorkspace,project:document.body.hasAttribute('data-empty')?null:{id:editor.snapshot().working.id,revision:editor.snapshot().revision},mode:flow.isPlaying()?'play':flow.isEntered()?'edit':'overview',selection:flow.selectionContext(),camera:flow.sessionCamera(),tabs:tabs(),device:$('device-select').value,leftHidden:$('flow-workspace').classList.contains('left-collapsed'),subview:document.querySelector('.ux-subviews [aria-pressed=true]')?.textContent,filters:Object.fromEntries(Object.keys(filters).map(key=>[key,filterControl(key)?.value??'']))};
-  state.documentation=guide.snapshot();state.artboardPreferences=flow.artboardPreferences();state.offlineLibraryRevision=offline.revision;state.representation=representation();
+  state.recovery=recovery();state.documentation=guide.snapshot();state.artboardPreferences=flow.artboardPreferences();state.offlineLibraryRevision=offline.revision;state.representation=representation();
   state.viewPreferences=Object.fromEntries(['canvas-cables','cables-incoming','cables-outgoing','cables-bundle','cables-colors','macro-dots'].map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]));
   state.viewPreferences.inputSummaries=$('canvas-input-summary-toggle').textContent.startsWith('Hide');
   const fields=[...document.querySelectorAll('input,select,textarea')].filter(e=>e.getClientRects().length).map(e=>[e.id||e.name,e.value,e.checked]);
@@ -24,8 +24,8 @@ export function mountSessionBridge({guide,api,withAgent,editor,flow,workspaces,t
   else if(type==='canvas.select'){const selection=validateSelection(editor.snapshot().working,p);workspaces.switchTo('Canvas');flow.select(selection.screen,p.controls!==undefined);if(flow.selectionContext()?.screen!==selection.screen)throw Error('Screen selection was declined; resolve the local form first');if(p.controls!==undefined)flow.selectControls(selection.controls);}
   else if(type==='canvas.view'){if(p.artboard)flow.setArtboardPreferences(p.artboard);if(p.representation){const b=document.querySelector('[data-view="'+p.representation+'"]');b.click();}if(p.links){$('canvas-cables').value=p.links;$('canvas-cables').dispatchEvent(new Event('change'));}for(const [key,id]of [['incoming','cables-incoming'],['outgoing','cables-outgoing'],['bundle','cables-bundle'],['colors','cables-colors'],['dots','macro-dots']])if(p[key]!==undefined){if(typeof p[key]!=='boolean')throw Error('View flag must be boolean');$(id).checked=p[key];$(id).dispatchEvent(new Event('change'));}if(p.inputSummaries!==undefined){if(typeof p.inputSummaries!=='boolean')throw Error('View flag must be boolean');const shown=$('canvas-input-summary-toggle').textContent.startsWith('Hide');if(shown!==p.inputSummaries)click('canvas-input-summary-toggle');}}
   else if(type==='input.device'){if(!p.device)throw Error('Device required');$('device-select').value=p.device;$('device-select').dispatchEvent(new Event('change'));}
-  else if(type==='project.tab.select')await selectTab(p.id,p);
-  else if(type==='project.tab.close'){if(!p.decision)throw Error('Explicit save, discard or cancel decision required');await closeTab(p.id,p.decision);}
+  else if(type==='project.tab.select'){const result=await selectTab(p.id,p);if(result)return result;}
+  else if(type==='project.tab.close'){if(!p.decision)throw Error('Explicit save, discard or cancel decision required');const result=await closeTab(p.id,p.decision,p);if(result)return result;}
   else if(type==='library.offline.export')return await offline.export();
   else if(type==='library.offline.import')return await offline.import(p.records);
   else if(type==='library.offline.remove')return await offline.remove(p.id);

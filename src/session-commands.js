@@ -273,7 +273,7 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "project.tab.select",
-    "ui": "Project tab selection / Saved projects (source saved requires projectRevision)",
+    "ui": "Project tab selection / Saved projects (source saved requires projectRevision) / Recover browser tabs (source recovery, id all)",
     "payload": {
       "type": "object",
       "properties": {
@@ -281,7 +281,7 @@ export const sessionCommandCatalog = [
           "type": "string",
           "maxLength": 200
         },
-        "source": {"type":"string","enum":["open","saved"]},
+        "source": {"type":"string","enum":["open","saved","recovery"]},
         "projectRevision": {"type":"number","minimum":1,"maximum":1000000000}
       },
       "required": [
@@ -292,7 +292,7 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "project.tab.close",
-    "ui": "Project tab close / Save / Discard / Cancel",
+    "ui": "Project tab close / Save / Discard / Cancel / Discard browser recovery (source recovery, id all)",
     "payload": {
       "type": "object",
       "properties": {
@@ -300,6 +300,7 @@ export const sessionCommandCatalog = [
           "type": "string",
           "maxLength": 200
         },
+        "source": {"type":"string","enum":["open","recovery"]},
         "decision": {
           "type": "string",
           "enum": [

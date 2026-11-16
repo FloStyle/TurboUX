@@ -227,3 +227,23 @@ provides explicit empty-result feedback. Actual normal/narrow captures are
 results are in `documentation-result.json`. All current topic choices and query
 hit/empty/clear paths are exercised. This does not add arbitrary clipboard writes
 or certify the unrelated connection monitor and browser recovery controls.
+
+
+## Browser tab recovery
+
+`tools/ux-recovery-review.mjs` creates real dirty tabs, reloads the browser and
+recovers through the UI and MCP. Working model, baseline and Overview camera are
+compared with the original, while a newly edited current tab stays separate.
+Startup persistence now retains the pending recovery's active target. Shared
+recovery validates the entire set and 12-tab capacity, then backs up the exact
+source before adding any tabs; it no longer partially adds entries before an
+invalid model or backup failure is discovered. Injected quota failure leaves
+the set pending, and a later retry recovers without duplicate additions.
+
+The test also covers unapplied-form refusal, a mixed invalid set, explicit
+assistant cancel/discard, human Discard cancel/confirmation and the full 12-tab
+boundary after explicitly closing the startup tab. Results are in
+`.runtime/ux-review/recovery-result.json`; `recovered-tabs.png` shows the actual
+retained tabs. Recovery starts in Overview; it does not resume runtime state or
+reattach browser-selected files. Shared-skill browser draft recovery remains a
+separate pending parity gap.

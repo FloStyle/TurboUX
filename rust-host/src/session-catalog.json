@@ -284,7 +284,7 @@
   },
   {
     "name": "project.tab.select",
-    "ui": "Project tab selection / Saved projects (source saved requires projectRevision)",
+    "ui": "Project tab selection / Saved projects (source saved requires projectRevision) / Recover browser tabs (source recovery, id all)",
     "payload": {
       "type": "object",
       "properties": {
@@ -296,7 +296,8 @@
           "type": "string",
           "enum": [
             "open",
-            "saved"
+            "saved",
+            "recovery"
           ]
         },
         "projectRevision": {
@@ -313,13 +314,20 @@
   },
   {
     "name": "project.tab.close",
-    "ui": "Project tab close / Save / Discard / Cancel",
+    "ui": "Project tab close / Save / Discard / Cancel / Discard browser recovery (source recovery, id all)",
     "payload": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
           "maxLength": 200
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "open",
+            "recovery"
+          ]
         },
         "decision": {
           "type": "string",
