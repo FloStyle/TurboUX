@@ -247,3 +247,28 @@ boundary after explicitly closing the startup tab. Results are in
 retained tabs. Recovery starts in Overview; it does not resume runtime state or
 reattach browser-selected files. Shared-skill browser draft recovery remains a
 separate pending parity gap.
+
+
+## MCP connection and catalog panel
+
+`tools/ux-monitor-review.mjs` exercises six groups through the actual browser
+and host. MCP panel opening returns the same connection object as human Copy
+connection details and bounded recent operation data. Named section and command
+expansion uses the existing panel action; exact rendered schemas are compared
+with live session discovery and MCP tools/list. Filtered-out names, arbitrary
+path-like names and invalid field combinations refuse. Human disclosure changes
+invalidate an older request; a background monitor refresh does not churn the
+view revision. All checks retain the project ID and model revision.
+
+A probe demonstrated that the browser key and bearer token are distinct, so
+both Rust and Node redact their known credentials at the monitor response
+boundary. The browser reader also whitelists fields and caps text/call counts.
+The suite verifies actual Rust redaction by echoing both temporary host credentials
+in MCP client metadata and checking the raw authenticated response; the token is never written into tracked fixtures or
+results. The authenticated Node service test verifies both credential forms.
+
+Reviewed captures are `.runtime/ux-review/service-monitor-normal.png` and
+`service-monitor-narrow.png`; results are in `monitor-result.json`. These are
+local verification captures, not publication evidence. Shared-skill recovery,
+other contextual disclosures and live animation/3D controls remain separate
+matrix entries.

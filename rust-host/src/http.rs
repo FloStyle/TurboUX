@@ -96,6 +96,18 @@ async fn guard(State(host): State<Host>, request: Request, next: Next) -> Respon
 async fn session(State(host): State<Host>) -> Json<Value> {
     Json(json!({"key":host.key}))
 }
+fn redact_monitor(value: &mut Value, secrets: &[&str]) {
+    match value {
+        Value::String(text) => {
+            for secret in secrets.iter().filter(|secret| !secret.is_empty()) {
+                *text = text.replace(secret, "[redacted]");
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(|item| redact_monitor(item, secrets)),
+        Value::Object(items) => items.values_mut().for_each(|item| redact_monitor(item, secrets)),
+        _ => {}
+    }
+}
 async fn monitor(State(host): State<Host>) -> Json<Value> {
     let mut state = host.monitor.lock().unwrap().clone();
     state["endpoint"] = json!(format!("{}/mcp", host.origin));
@@ -117,6 +129,7 @@ async fn monitor(State(host): State<Host>) -> Json<Value> {
         })
         .count();
     state["pending"] = json!(pending);
+    redact_monitor(&mut state, &[&host.key, &host.token]);
     Json(state)
 }
 async fn list(State(host): State<Host>, Path(kind): Path<String>) -> Response {

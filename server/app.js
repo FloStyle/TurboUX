@@ -41,7 +41,7 @@ export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),data
   if(url.pathname.startsWith('/api/')){
    if(!equal(req.headers['x-turboui-key'],browserKey))return json(res,{error:'Session authorization required'},401);
    if(req.method==='GET'){
-    if(url.pathname==='/api/monitor')return json(res,{...store.monitor,pending:(await Promise.all((await store.list('proposals')).map(item=>store.read('proposals',item.id)))).filter(item=>item.data.status==='pending').length,transport:'MCP Streamable HTTP',endpoint:origin+'/mcp'});
+    if(url.pathname==='/api/monitor')return json(res,JSON.parse(JSON.stringify({...store.monitor,pending:(await Promise.all((await store.list('proposals')).map(item=>store.read('proposals',item.id)))).filter(item=>item.data.status==='pending').length,transport:'MCP Streamable HTTP',endpoint:origin+'/mcp'},(_,value)=>typeof value==='string'?[token,browserKey].reduce((text,secret)=>secret?text.replaceAll(secret,'[redacted]'):text,value):value)));
     const match=url.pathname.match(/^\/api\/(projects|skills|proposals|presets)(?:\/([a-z0-9._-]+))?$/);if(!match)return json(res,{error:'Not found'},404);
     if(match[2]&&url.searchParams.has('head')){const record=await store.read(match[1],match[2]);return json(res,record?{id:record.id,revision:record.revision,updated:record.updated}:null);}
     return json(res,match[2]?(url.searchParams.has('history')?await store.history(match[1],match[2]):await store.read(match[1],match[2],url.searchParams.has('revision')?Number(url.searchParams.get('revision')):undefined)):await store.list(match[1]));

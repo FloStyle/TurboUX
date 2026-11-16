@@ -96,7 +96,7 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "canvas.panel",
-    "ui": "Panels / Hide / Open / Help MCP",
+    "ui": "Panels / Hide / Open / Help MCP (returns connection and recent operations; named section or command disclosure)",
     "payload": {
       "type": "object",
       "properties": {
@@ -112,7 +112,10 @@ export const sessionCommandCatalog = [
             "hide",
             "open"
           ]
-        }
+        },
+        "section":{"type":"string","enum":["operations","commands","service"]},
+        "command":{"type":"string","maxLength":200},
+        "expanded":{"type":"boolean"}
       },
       "required": [
         "name"

@@ -72,3 +72,20 @@ still need reattachment. Results report restored count, active selection,
 missing-folder warning and whether the combined recovery cache persisted.
 A later asynchronous selection refusal leaves the recovered tabs available and
 preserves current edits; it is reported as `selected:false`.
+
+
+Opening `canvas.panel {name:"mcp"}` also returns `service.connection` and bounded
+`service.status`, read through the same monitor reader as the UI. The connection
+object is identical to the human Copy connection details payload, without a
+credential. It does not write to the OS clipboard. Rust and Node monitor
+responses redact their browser key and bearer token from echoed metadata; the
+browser additionally whitelists output fields, caps text and retains at most
+32 recent calls.
+
+Optional MCP-panel fields `section` (`operations`, `commands`,
+`service`), `expanded` and a catalog `command` name control named disclosures.
+Command names must exist in the visible chosen catalog; a search-hidden name
+refuses until the filter is cleared. Unknown names, arbitrary paths/selectors
+and disclosure fields on another panel refuse. Disclosure state joins the
+inspected view revision. Changing operation timestamps or background monitor
+refreshes do not change that revision. These reads do not mutate the project.

@@ -40,6 +40,9 @@ test('local persistence, conflicts, path limits and real MCP operations',async()
   const current=(await app.store.read('projects',raw.id)).data,scene=exportScene(current);scene.nodes[0].name='Scene subset edit';const imported=importScene(current,scene);assert.equal(imported.working.screens[0].title,'Scene subset edit');assert.throws(()=>importScene({...current,revision:current.revision+1},scene),/conflict/);
   const malformedMotion=structuredClone(raw);const leaf=malformedMotion.screens.flatMap(s=>s.controls).find(c=>c.type!=='tabs');leaf.motion=[{trigger:'hover',duration:9999,easing:'linear',from:{opacity:0},to:{opacity:1}}];assert.throws(()=>parseSpec(JSON.stringify(malformedMotion)),/duration/);
 
+  app.store.monitor.lastClient='test-only-token';app.store.monitor.error='fixture '+session.key;app.store.monitor.calls=[{client:'test-only-token',error:session.key}];
+  const monitor=await(await fetch(app.origin+'/api/monitor',{headers})).json(),monitorText=JSON.stringify(monitor);
+  assert(!monitorText.includes('test-only-token'),'Monitor must redact the bearer token');assert(!monitorText.includes(session.key),'Monitor must redact the browser key');assert(monitor.error==='fixture [redacted]');assert(monitor.calls[0].client==='[redacted]');
   const malformed=skill('bad-frontmatter');malformed.markdown='Run arbitrary code';assert.equal((await post('skills/save',{id:malformed.id,expectedRevision:0,data:malformed})).status,400);
  }finally{if(client)await client.close();await app.close();assert.ok(root.startsWith(path.join(os.tmpdir(),'turboui-check-')));await fs.rm(root,{recursive:true,force:true});}
 });
