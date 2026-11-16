@@ -151,7 +151,7 @@ shell.compactCommands();
 decorateShell();
 document.addEventListener('turboui-assets-ready',()=>{flowEditor.show();if(state)render(false);});
 const openAssets=mountAssetLibrary(editor,()=>flowEditor.selectionContext());document.addEventListener('turboui-assets',openAssets);
-const serviceReady=connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
+const serviceReady=connectService(editor, async (data,options={}) => load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true,false,null,options.guard),()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext(),()=>[...sessions.values()].map(entry=>entry.project.working.id));
 function rememberProject() {
   if (!currentSession) return;
   sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive, camera: flowEditor.captureCamera(), representation: canvas.dataset.mode });
@@ -578,7 +578,9 @@ function restart(moveFocus = true) {
   render(moveFocus);
 }
 
-async function load(source, localFiles, preserveAssets = false, bundledPrivate = false, restored = null) {
+async function load(source, localFiles, preserveAssets = false, bundledPrivate = false, restored = null, guard = null) {
+  const stamp=()=>{const snapshot=editor.snapshot();return JSON.stringify([currentSession,snapshot?.working.id,snapshot?.revision,snapshot?.sessionDirty,editor.hasUnapplied()]);},initialStamp=stamp();
+  const declined=()=>{const text='Project changed while loading; current edits and tabs were retained. Try opening again.';$('authoring-status').textContent=text;$('status').textContent=text;$('status').dataset.state='error';return false;};
   const ticket = ++request;
   const status = $('status');
   const retry = $('retry-example');
@@ -602,9 +604,14 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
     }
     return;
   }
-  if (ticket !== request) return;
+  if (ticket !== request) return false;
+  if(stamp()!==initialStamp||(guard&&!guard()))return declined();
   const restoredKey = restored ? [...sessions].find(([, item]) => item === restored)?.[0] : undefined;
-  if (state && !editor.prepareSwitch()) { renderProjects(); return; }
+  if (state && !editor.prepareSwitch()) { renderProjects(); return false; }
+  const preparedStamp=stamp();
+  const activateAssets=await hydrateSharedAssets(project,{defer:true}).catch(error=>{$('authoring-status').textContent='Shared assets unavailable: '+error.message;return hydrateSharedAssets({},{defer:true});});
+  if(ticket!==request)return false;
+  if(stamp()!==preparedStamp||(guard&&!guard())||!activateAssets())return declined();
   rememberProject();
   currentSession = restoredKey;
   currentSession ??= sessionPrefix + (++sessionSerial);
@@ -617,7 +624,6 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   noProject=false;delete document.body.dataset.empty;empty.hidden=true;if(activeWorkspace==='flow'&&(!document.body.dataset.uxWorkspace||document.body.dataset.uxWorkspace==='Canvas'))$('flow-workspace').hidden=false;
   spec = candidate;
   projectInputProfile = project.working.authoring?.deviceProfile ?? null;
-  await hydrateSharedAssets(project).catch(error=>{$('authoring-status').textContent='Shared assets unavailable: '+error.message;});
   registerProjectPresets(project.working.authoring?.presets??[]);
   editor.accept(project);
   rememberProject(); renderProjects();
@@ -640,7 +646,9 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
     modal.hidden = true;
     stage.replaceChildren(node('p', 'canvas-placeholder', 'Try loading the generic demo again.'));
     retry.hidden = false;
+    return false;
   }
+  return true;
 }
 
 function openExample() {
@@ -722,7 +730,7 @@ if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true)
 else openExample();
 
 serviceReady.then(service=>{if(service)mountSessionBridge({api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
- tabs:()=>[...sessions].map(([id,entry])=>({id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
- selectTab:async id=>{const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
+ tabs:()=>[...sessions].map(([id,entry])=>({id,projectId:entry.project.working.id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
+ selectTab:async(id,options={})=>{if(editor.hasUnapplied())throw Error('Apply or reset the current property form before changing tabs.');if(options.source==='saved'){if(!Number.isInteger(options.projectRevision)||options.projectRevision<1)throw Error('Provide the inspected saved project revision.');await service.openSavedProject(id,options.projectRevision);return;}if(options.projectRevision!==undefined)throw Error('Saved revision is only valid with source saved.');const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
  closeTab:async(id,decision)=>{if(!sessions.has(id))throw Error('Unknown open project tab');if(decision==='cancel')return;await closeProject(id,decision);if(sessions.has(id))throw Error('Project tab retained; resolve the save/form error before closing.');}
 });});

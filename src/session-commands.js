@@ -260,14 +260,16 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "project.tab.select",
-    "ui": "Project tab selection",
+    "ui": "Project tab selection / Saved projects (source saved requires projectRevision)",
     "payload": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
           "maxLength": 200
-        }
+        },
+        "source": {"type":"string","enum":["open","saved"]},
+        "projectRevision": {"type":"number","minimum":1,"maximum":1000000000}
       },
       "required": [
         "id"

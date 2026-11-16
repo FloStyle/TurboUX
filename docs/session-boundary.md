@@ -4,7 +4,7 @@ Project commands and live UI actions have different revision boundaries. Project
 
 `turboux_session_inspect` lists connected browser sessions and the exact 14 named action schemas. Select an explicit session ID, inspect its current view revision, then call `turboux_session_command` with that revision. The response is **queued**, not completed. Inspect the returned request ID until the browser acknowledges `applied` or `refused`. `pending` and `unconfirmed` are not success. The app's Help → MCP command catalog includes these action names and UI paths alongside project commands.
 
-The current named actions cover workspace/subview/filter selection; Canvas mode/panels/camera/selection/view preferences; input device choice; existing project tab selection/explicit close; and browser-local font/icon collection import/export/removal. They never accept arbitrary JavaScript, selectors, filesystem paths or network URLs. Runtime schema validation rejects unknown fields and invalid enum values before an action runs. Existing UI handlers remain the implementation for view controls; offline collection actions use the same validators and IndexedDB operations as the UI. Shared binary asset and project commands remain the route for persistent authored data.
+The current named actions cover workspace/subview/filter selection; Canvas mode/panels/camera/selection/view preferences; input device choice; open or saved project tab selection/explicit close; and browser-local font/icon collection import/export/removal. They never accept arbitrary JavaScript, selectors, filesystem paths or network URLs. Runtime schema validation rejects unknown fields and invalid enum values before an action runs. Existing UI handlers remain the implementation for view controls; offline collection actions use the same validators and IndexedDB operations as the UI. Shared binary asset and project commands remain the route for persistent authored data.
 
 Each synchronization fetch times out after eight seconds and retries; acknowledgment state is retained until a successful sync. Page hide cancels the scheduled poll. Page show resumes it with a single in-flight owner, including a persisted page restoration; a hidden page does not start actions from a newly returned response. The focused test dispatches persisted lifecycle events and checks that requests do not overlap, rather than claiming actual browser bfcache eligibility.
 
@@ -17,3 +17,19 @@ Browser-local commands target only the selected browser UUID; there is no implic
 Session-triggered saves lower HTTP save authority to `MCP session`. They cannot promote themselves to a human actor, forge new human decisions, or bypass the store's expected revision and immutable-baseline checks. A new unsaved human review decision must be saved through the human Save flow before an assistant can save that project. A refused close retains the draft. Close also checks for new edits that arrived during asynchronous dependency copying/saving and keeps the tab open if that happened.
 
 `tools/check-session-parity.mjs` tests actual browser/MCP interaction, not only catalog names. The Rust lifecycle test verifies repeated delivery until acknowledgment and stale refusal. This interface does not claim that every legacy local convenience action is covered; the remaining explicit gaps stay in `ux-action-parity.md`.
+
+
+Saved-project opening uses the existing `project.tab.select` name. Omit `source`
+(or use `open`) to select an inspected browser tab ID. Use `source: "saved"`
+with a saved project ID and its inspected `projectRevision` to open a stored
+record. The same loader serves the human Saved projects picker. Create a project
+through `turboui_project_save` first, then open that saved record. The inspected
+tab list includes `projectId` as well as its browser-local tab ID.
+
+Opening refuses an already-open project, stale saved head, invalid ID or
+unapplied form. It preserves other dirty tabs. A change during record fetch or
+asset preparation refuses the switch; project state and managed image/font
+activation commit together after that guard. This operation does not accept a
+path or URL, overwrite an open draft, or grant human Save authority. Close an
+existing tab explicitly before reopening its saved version. The legacy
+load-newer shortcut is a separate UI path and is not certified by these checks.

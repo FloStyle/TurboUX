@@ -315,6 +315,8 @@ export function createEditor({ apply, attach, inspect }) {
       commit(draft);
     }
     $('apply-edits').onclick = () => { try { applyDraft(); } catch (error) { message('Changes not applied. ' + error.message, true); } };
+    // Keep pointer Reset from blurring a text field into its auto-apply handler.
+    $('reset-edits').onpointerdown = event => { if (event.button === 0) event.preventDefault(); };
     $('reset-edits').onclick = () => { if (confirmDraft()) { formDirty = false; draw(); status(); message('Form reset to the working copy.'); } };
     formDirty = false; status();
   }

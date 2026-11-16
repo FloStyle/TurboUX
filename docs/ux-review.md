@@ -157,3 +157,31 @@ Reviewed captures under `.runtime/ux-review` include `variant-tabs-factory.png`,
 `variant-dialog-open.png` plus its 1024 by 768 narrow version. These are basic
 built-in variant checks, not coverage of every authored combination or a full
 product acceptance claim.
+
+
+## Saved-project live opening and atomic loading
+
+`tools/ux-saved-open-review.mjs` exercises eight real browser/MCP groups against
+an isolated Rust host. MCP-created records can open through the existing
+`project.tab.select` command with `source:saved` and an inspected saved revision.
+The human Saved projects picker uses the same loader. The session catalog still
+has 14 names; this closes live saved-tab creation without arbitrary URLs, paths,
+selectors or code.
+
+The checks cover targeted browser isolation; preservation and restoration of a
+dirty original tab; duplicate, missing, invalid-ID and stale-head refusal; human
+Save advancing the stored head while preserving baseline; unapplied form
+refusal; and an asset-backed project rendering in Play. Two delayed-response
+checks edit the original project during record fetch and during asset hydration.
+Both refuse opening without creating a partial tab or replacing the human edit.
+Assets and managed fonts are prepared before activation and committed with the
+project only after the load guard still matches. Portable font and inactive-tab
+Save regressions also pass.
+
+Rendered review exposed pointer Reset blurring a text input into auto-apply.
+Reset now retains pointer focus until its discard handler runs; the regression
+asserts the original field value is restored. Screenshots
+`.runtime/ux-review/saved-project-tabs.png` and `saved-project-tabs-narrow.png`
+show the actual retained tabs at 1440 by 1000 and 1024 by 768 (Fit after narrowing; the camera otherwise retains its zoom and offset). These synthetic
+fixture captures are evidence, not presentation assets. Browser draft recovery,
+the older load-newer shortcut and other pending matrix rows remain uncertified.

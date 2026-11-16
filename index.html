@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-tGjajdLGtJGK9nRHcuiOlhOvT1SSS6oCwubThPDaLxE='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-5qWY38e40t4dAKyyAlT08A+omh/e3Vjeysm67hP8KzY='; style-src 'unsafe-inline'; img-src 'self' data: blob: file:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TurboUX Workbench</title>
   <style>@layer base, shell, game;
 
@@ -7564,14 +7564,16 @@ const sessionCommandCatalog = [
   },
   {
     "name": "project.tab.select",
-    "ui": "Project tab selection",
+    "ui": "Project tab selection / Saved projects (source saved requires projectRevision)",
     "payload": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
           "maxLength": 200
-        }
+        },
+        "source": {"type":"string","enum":["open","saved"]},
+        "projectRevision": {"type":"number","minimum":1,"maximum":1000000000}
       },
       "required": [
         "id"
@@ -10490,6 +10492,8 @@ function createEditor({ apply, attach, inspect }) {
       commit(draft);
     }
     $('apply-edits').onclick = () => { try { applyDraft(); } catch (error) { message('Changes not applied. ' + error.message, true); } };
+    // Keep pointer Reset from blurring a text field into its auto-apply handler.
+    $('reset-edits').onpointerdown = event => { if (event.button === 0) event.preventDefault(); };
     $('reset-edits').onclick = () => { if (confirmDraft()) { formDirty = false; draw(); status(); message('Form reset to the working copy.'); } };
     formDirty = false; status();
   }
@@ -11659,7 +11663,16 @@ function configureSharedAssets(call,raw){api=call;request=raw;document.dispatchE
 async function sharedFontRecords(){if(!api)return [];let offset=0,all=[];do{const page=await api('binary/list',{offset,limit:100});all.push(...page.items);offset=page.nextOffset;}while(offset!==null);const families=new Map();for(const item of all.filter(x=>x.metadata.kind==='font'&&x.metadata.fontFamily)){const m=item.metadata,id=m.fontFamily;let record=families.get(id);if(!record){record={id,kind:'font',name:m.name,source:m.source,license:m.license.length>160?'License retained in shared asset metadata':m.license,licenseText:m.license,binaries:[],ranges:[],assetIds:[],shared:true};families.set(id,record);}const bytes=await readBinary(item.id);record.binaries.push(encode(bytes));record.ranges.push(m.unicodeRange??'U+0-10FFFF');record.assetIds.push(item.id);}return [...families.values()];}
 async function publishFont(record){if(!api)throw new Error('Start the updated Rust app to migrate fonts into shared storage.');const ids=[];for(let i=0;i<record.binaries.length;i++){const result=await api('binary/import',{metadata:{name:record.name,kind:'font',source:record.source,license:record.licenseText??record.license,fontFamily:record.id,unicodeRange:record.ranges?.[i]??'U+0-10FFFF'},base64:record.binaries[i]});ids.push(result.id);}return ids;}
 async function readBinary(id){if(cache.has(id))return cache.get(id);let offset=0,chunks=[],size=0;do{const record=await api('binary/read',{id,includeBytes:true,offset,limit:262144});const chunk=decode(record.base64);chunks.push(chunk);size+=chunk.length;if(size>16*1024*1024)throw new Error('Asset exceeds client limit');offset=record.nextOffset;}while(offset!==null);const bytes=new Uint8Array(size);let at=0;for(const c of chunks){bytes.set(c,at);at+=c.length;}let total=bytes.length;for(const existing of cache.values())total+=existing.length;while(total>64*1024*1024&&cache.size){const first=cache.keys().next().value;total-=cache.get(first).length;cache.delete(first);}cache.set(id,bytes);return bytes;}
-async function hydrateSharedAssets(project){const ticket=++hydration;setSharedAssets(new Map());if(!api)return;const files=new Map();for(const [path,ids]of Object.entries(project.editor?.assets??{})){for(const id of ids){const record=await api('binary/read',{id});const bytes=await readBinary(id);if(path.startsWith('font:')){if(!fontFaces.has(id)){const face=new FontFace(path.slice(5),bytes.buffer,record.metadata.unicodeRange?{unicodeRange:record.metadata.unicodeRange}:{});await face.load();document.fonts.add(face);fontFaces.set(id,face);}}else files.set(path,new Blob([bytes],{type:record.mediaType}));}}if(ticket===hydration)setSharedAssets(files);}
+async function hydrateSharedAssets(project,{defer=false}={}){
+ const ticket=++hydration,files=new Map(),fonts=new Map();
+ if(api)for(const [path,ids]of Object.entries(project.editor?.assets??{}))for(const id of ids){
+  const record=await api('binary/read',{id}),bytes=await readBinary(id);
+  if(path.startsWith('font:')){let face=fontFaces.get(id);if(!face){face=new FontFace(path.slice(5),bytes.buffer,record.metadata.unicodeRange?{unicodeRange:record.metadata.unicodeRange}:{});await face.load();}fonts.set(id,face);}
+  else files.set(path,new Blob([bytes],{type:record.mediaType}));
+ }
+ const activate=()=>{if(ticket!==hydration)return false;for(const [id,face]of fontFaces)if(!fonts.has(id))document.fonts.delete(face);for(const [id,face]of fonts){fontFaces.set(id,face);document.fonts.add(face);}setSharedAssets(files);return true;};
+ if(defer)return activate;return activate();
+}
 async function ensureProjectAssets(editor,files){
  if(!api)throw new Error('Start the updated Rust app to save project assets.');const project=editor.snapshot();if(!project)throw new Error('Open a project first.');
  const bindings={...(project.editor.assets??{})};const missing=[];let fonts;
@@ -11691,7 +11704,7 @@ const { sessionCommandCatalog } = modules["session-commands"];
 const { mountBuilder } = modules["builder"];
 const { configurePresetStore, registerUserPreset } = modules["registry"];
 const { node } = modules["view"];
-async function connectService(editor,loadProject,getSelection=()=>null,getContext=()=>null){
+async function connectService(editor,loadProject,getSelection=()=>null,getContext=()=>null,getOpenProjects=()=>[]){
  const launch=node('button','','Library');launch.id='skill-library-open';launch.type='button';launch.title='Create and edit reusable SKILL.md packages';document.querySelector('[data-workspace="guide"]').textContent='Documentation';document.querySelector('.workspace-nav').append(launch);
  const builderLaunch=node('button','','Build with agent');builderLaunch.type='button';builderLaunch.id='builder-open';document.getElementById('canvas-palette').prepend(builderLaunch);
  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'){builderLaunch.onclick=launch.onclick=()=>alert('Launch TurboUX.exe or its --web mode to edit shared skills and save projects. Offline reference reading remains available.');return;}
@@ -11715,7 +11728,19 @@ async function connectService(editor,loadProject,getSelection=()=>null,getContex
  async function saveSnapshot(snapshot){const id=snapshot.working.id;if(!known.has(id)){const existing=await api('projects/'+id);if(existing)throw new Error('A saved project exists. Open its latest revision before overwriting it; export this draft to retain it.');known.set(id,0);}const record=await api('projects/save',{id,expectedRevision:known.get(id),data:snapshot});known.set(id,record.revision);return record;}
  save.onclick=async()=>{try{if(editor.hasUnapplied())throw new Error('Apply or reset the property form before saving.');await ensureProjectAssets(editor);const snapshot=editor.snapshot(),selection=getContext();if(selection)snapshot.editor.selection=selection;const record=await saveSnapshot(snapshot);const current=editor.snapshot();if(current.working.id===snapshot.working.id&&current.revision===snapshot.revision&&!editor.hasUnapplied())editor.markSaved(record.revision);output.textContent='Saved this snapshot to the local project library. Later edits remain unsaved.';}catch(error){output.textContent=error.message;document.dispatchEvent(new CustomEvent('turboui-panel',{detail:'mcp'}));}};
 
- open.onclick=async()=>{try{const list=await api('projects');const id=prompt('Saved project ID:\n'+list.map(r=>r.id+' · r'+r.revision).join('\n'));if(!id)return;const record=await api('projects/'+id);if(!record)throw new Error('Project not found');if(await loadProject(record.data)){known.set(id,record.revision);editor.markSaved(record.revision);}}catch(e){output.textContent=e.message;monitor.open=true;}};
+ async function openSavedProject(id,expectedRevision){
+  if(typeof id!=='string'||!/^[a-z][a-z0-9._-]{0,79}$/.test(id)||id.includes('..'))throw new Error('Choose a valid saved project ID.');
+  if(expectedRevision!==undefined&&(!Number.isInteger(expectedRevision)||expectedRevision<1))throw new Error('Provide the inspected saved project revision.');
+  if(getOpenProjects().includes(id))throw new Error('This project is already open. Select its tab, or close it explicitly before loading its saved revision.');
+  if(requestOrigin==='assistant'&&editor.hasUnapplied())throw new Error('Apply or reset the current property form before opening another project.');
+  const stamp=()=>{const current=editor.snapshot();return JSON.stringify([current?.working.id,current?.revision,current?.sessionDirty,editor.hasUnapplied(),getContext(),getOpenProjects()]);},before=stamp(),guard=()=>stamp()===before;
+  const record=await api('projects/'+encodeURIComponent(id),undefined,{signal:AbortSignal.timeout(8000)});
+  if(!record)throw new Error('Project not found');if(expectedRevision!==undefined&&record.revision!==expectedRevision)throw new Error('Saved project revision changed. Inspect it again before opening.');
+  if(!guard())throw new Error('The current editor changed while reading the saved project; its draft was retained.');
+  if(!await loadProject(record.data,{guard}))throw new Error('Project opening was declined; current edits and tabs were retained.');
+  known.set(id,record.revision);editor.markSaved(record.revision);return {id,revision:record.revision};
+ }
+ open.onclick=async()=>{try{const list=await api('projects');const id=prompt('Saved project ID:\n'+list.map(r=>r.id+' · r'+r.revision).join('\n'));if(id)await openSavedProject(id);}catch(e){output.textContent=e.message;monitor.open=true;}};
  monitor.querySelector('[data-review]').onclick=async()=>{try{const list=await api('proposals');const id=prompt('Proposal ID to inspect:\n'+list.map(r=>r.id).join('\n'));if(!id)return;const record=await api('proposals/'+id);if(!record)throw new Error('Proposal not found');if(confirm(JSON.stringify(record.data,null,2)+'\nApply through revision checks?'))await api('proposals/apply',{id,expectedRevision:record.revision});}catch(e){output.textContent=e.message;monitor.open=true;}};
  mountBuilder({api,editor,loadProject,getSelection,getContext,known,launch:builderLaunch});
  const dialog=node('dialog','skill-editor');dialog.innerHTML='<header><strong>Shared Skill Library</strong><button data-close>Close</button></header><div class="skill-layout"><aside><input data-search type="search" placeholder="Search reusable skills"><select data-category aria-label="Filter skill category"><option value="">All categories</option></select><select data-template aria-label="New skill template"><option value="blank">Blank skill</option><option value="pattern">UI pattern</option><option value="review">Review checklist</option></select><button data-new>New skill</button><div data-list></div></aside><form><output data-status>No skill selected</output><label>Stable ID<input name="id" required></label><label>Title<input name="title" required></label><label>Description<input name="description" required></label><label>Category<input name="category" value="General"></label><label>Tags · comma separated<input name="tags"></label><label>License / rights<input name="license" required></label><label>Provenance<textarea name="provenance" rows="2"></textarea></label><label>SKILL.md<textarea name="markdown" rows="14" spellcheck="false"></textarea></label><details><summary>Supporting text resources</summary><textarea name="resources" hidden></textarea><select data-resource-list aria-label="Supporting resource"></select><label>New text resource path<input data-resource-path placeholder="references/example.md"></label><button type="button" data-resource-add>Add resource</button><button type="button" data-resource-remove>Remove selected resource</button><textarea data-resource-body rows="8" spellcheck="false" aria-label="Resource text"></textarea></details><footer><button type="submit">Save revision</button><button type="button" data-reload>Reload latest</button><button type="button" data-history>Recover revision</button><button type="button" data-draft>Recover local draft</button></footer></form></div>';document.body.append(dialog);
@@ -11742,7 +11767,7 @@ async function connectService(editor,loadProject,getSelection=()=>null,getContex
  dialog.querySelector('[data-draft]').onclick=()=>{if(!leave())return;try{const draft=JSON.parse(localStorage.getItem('turboui.skill-draft'));if(!draft)throw new Error('No recovery draft');fill(draft.data,draft.revision);dirty=true;status.textContent='Recovered local draft. Save will check its original revision.';}catch(e){status.textContent=e.message;}};
  window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
  async function poll(){try{const state=await api('monitor');monitorState=state;const projectId=editor.snapshot()?.working.id;if(projectId&&known.has(projectId)){const head=await api('projects/'+projectId+'?head');remote.hidden=!head||head.revision<=known.get(projectId);if(!remote.hidden)remote.textContent='Review / load project r'+head.revision;}else remote.hidden=true;const calls=monitor.querySelector('[data-calls]');calls.replaceChildren(...(state.calls??[]).slice().reverse().map(call=>node('li','',call.operation+' · '+call.client+' · '+call.elapsedMs+' ms'+(call.revision?' · r'+call.revision:'')+(call.error?' · '+call.error:''))));output.textContent='Ready · '+state.transport+'\n'+state.endpoint+'\nLast client: '+(state.lastClient??'none')+'\nLast operation: '+(state.lastOperation??'none')+'\nPending: '+state.pending+(state.error?'\nError: '+state.error:'');if(dialog.open&&current&&revision){const head=await api('skills/'+current);if(head&&head.revision!==revision)status.textContent='Remote revision '+head.revision+' available. Your draft is retained; reload or recover before saving.';}}catch(e){output.textContent='Service disconnected · '+e.message;}setTimeout(poll,4000);}poll();
- return {saveSnapshot,api,withAgent};
+ return {saveSnapshot,openSavedProject,api,withAgent};
 }
 return {connectService};
 })();
@@ -11997,7 +12022,7 @@ function mountSessionBridge({api,withAgent,editor,flow,workspaces,tabs,selectTab
   else if(type==='canvas.select'){const selection=validateSelection(editor.snapshot().working,p);workspaces.switchTo('Canvas');flow.select(selection.screen,p.controls!==undefined);if(flow.selectionContext()?.screen!==selection.screen)throw Error('Screen selection was declined; resolve the local form first');if(p.controls!==undefined)flow.selectControls(selection.controls);}
   else if(type==='canvas.view'){if(p.representation){const b=document.querySelector('[data-view="'+p.representation+'"]');b.click();}if(p.links){$('canvas-cables').value=p.links;$('canvas-cables').dispatchEvent(new Event('change'));}for(const [key,id]of [['incoming','cables-incoming'],['outgoing','cables-outgoing'],['bundle','cables-bundle'],['colors','cables-colors'],['dots','macro-dots']])if(p[key]!==undefined){if(typeof p[key]!=='boolean')throw Error('View flag must be boolean');$(id).checked=p[key];$(id).dispatchEvent(new Event('change'));}if(p.inputSummaries!==undefined){if(typeof p.inputSummaries!=='boolean')throw Error('View flag must be boolean');const shown=$('canvas-input-summary-toggle').textContent.startsWith('Hide');if(shown!==p.inputSummaries)click('canvas-input-summary-toggle');}}
   else if(type==='input.device'){if(!p.device)throw Error('Device required');$('device-select').value=p.device;$('device-select').dispatchEvent(new Event('change'));}
-  else if(type==='project.tab.select')await selectTab(p.id);
+  else if(type==='project.tab.select')await selectTab(p.id,p);
   else if(type==='project.tab.close'){if(!p.decision)throw Error('Explicit save, discard or cancel decision required');await closeTab(p.id,p.decision);}
   else if(type==='library.offline.export')return await offline.export();
   else if(type==='library.offline.import')return await offline.import(p.records);
@@ -12163,7 +12188,7 @@ shell.compactCommands();
 decorateShell();
 document.addEventListener('turboui-assets-ready',()=>{flowEditor.show();if(state)render(false);});
 const openAssets=mountAssetLibrary(editor,()=>flowEditor.selectionContext());document.addEventListener('turboui-assets',openAssets);
-const serviceReady=connectService(editor, async data => { if (!editor.canReplace()) return false; await load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true); return true; },()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext());
+const serviceReady=connectService(editor, async (data,options={}) => load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true,false,null,options.guard),()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext(),()=>[...sessions.values()].map(entry=>entry.project.working.id));
 function rememberProject() {
   if (!currentSession) return;
   sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive, camera: flowEditor.captureCamera(), representation: canvas.dataset.mode });
@@ -12590,7 +12615,9 @@ function restart(moveFocus = true) {
   render(moveFocus);
 }
 
-async function load(source, localFiles, preserveAssets = false, bundledPrivate = false, restored = null) {
+async function load(source, localFiles, preserveAssets = false, bundledPrivate = false, restored = null, guard = null) {
+  const stamp=()=>{const snapshot=editor.snapshot();return JSON.stringify([currentSession,snapshot?.working.id,snapshot?.revision,snapshot?.sessionDirty,editor.hasUnapplied()]);},initialStamp=stamp();
+  const declined=()=>{const text='Project changed while loading; current edits and tabs were retained. Try opening again.';$('authoring-status').textContent=text;$('status').textContent=text;$('status').dataset.state='error';return false;};
   const ticket = ++request;
   const status = $('status');
   const retry = $('retry-example');
@@ -12614,9 +12641,14 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
     }
     return;
   }
-  if (ticket !== request) return;
+  if (ticket !== request) return false;
+  if(stamp()!==initialStamp||(guard&&!guard()))return declined();
   const restoredKey = restored ? [...sessions].find(([, item]) => item === restored)?.[0] : undefined;
-  if (state && !editor.prepareSwitch()) { renderProjects(); return; }
+  if (state && !editor.prepareSwitch()) { renderProjects(); return false; }
+  const preparedStamp=stamp();
+  const activateAssets=await hydrateSharedAssets(project,{defer:true}).catch(error=>{$('authoring-status').textContent='Shared assets unavailable: '+error.message;return hydrateSharedAssets({},{defer:true});});
+  if(ticket!==request)return false;
+  if(stamp()!==preparedStamp||(guard&&!guard())||!activateAssets())return declined();
   rememberProject();
   currentSession = restoredKey;
   currentSession ??= sessionPrefix + (++sessionSerial);
@@ -12629,7 +12661,6 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   noProject=false;delete document.body.dataset.empty;empty.hidden=true;if(activeWorkspace==='flow'&&(!document.body.dataset.uxWorkspace||document.body.dataset.uxWorkspace==='Canvas'))$('flow-workspace').hidden=false;
   spec = candidate;
   projectInputProfile = project.working.authoring?.deviceProfile ?? null;
-  await hydrateSharedAssets(project).catch(error=>{$('authoring-status').textContent='Shared assets unavailable: '+error.message;});
   registerProjectPresets(project.working.authoring?.presets??[]);
   editor.accept(project);
   rememberProject(); renderProjects();
@@ -12652,7 +12683,9 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
     modal.hidden = true;
     stage.replaceChildren(node('p', 'canvas-placeholder', 'Try loading the generic demo again.'));
     retry.hidden = false;
+    return false;
   }
+  return true;
 }
 
 function openExample() {
@@ -12734,8 +12767,8 @@ if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true)
 else openExample();
 
 serviceReady.then(service=>{if(service)mountSessionBridge({api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
- tabs:()=>[...sessions].map(([id,entry])=>({id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
- selectTab:async id=>{const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
+ tabs:()=>[...sessions].map(([id,entry])=>({id,projectId:entry.project.working.id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
+ selectTab:async(id,options={})=>{if(editor.hasUnapplied())throw Error('Apply or reset the current property form before changing tabs.');if(options.source==='saved'){if(!Number.isInteger(options.projectRevision)||options.projectRevision<1)throw Error('Provide the inspected saved project revision.');await service.openSavedProject(id,options.projectRevision);return;}if(options.projectRevision!==undefined)throw Error('Saved revision is only valid with source saved.');const entry=sessions.get(id);if(!entry)throw Error('Unknown open project tab');if(id!==currentSession)await load(()=>JSON.stringify({format:'turboui-project',version:1,...entry.project}),entry.files,false,entry.private,entry);if(currentSession!==id)throw Error('Project tab selection was declined; resolve the local form first.');},
  closeTab:async(id,decision)=>{if(!sessions.has(id))throw Error('Unknown open project tab');if(decision==='cancel')return;await closeProject(id,decision);if(sessions.has(id))throw Error('Project tab retained; resolve the save/form error before closing.');}
 });});
 return {};
