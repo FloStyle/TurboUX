@@ -1466,7 +1466,40 @@ function applyModelEdit(raw,type,payload){
  else{if(!list.some(v=>v.id===payload.id))throw Error('Unknown '+kind+' ID.');if(kind==='screen'&&payload.id===raw.start)throw Error('The root screen cannot be removed.');owner[key]=list.filter(v=>v.id!==payload.id);}
 }
 ;return {planModelEdits,applyModelEdit};})();
-modules["interchange"]=(()=>{const { parseSpec }=modules["spec"];
+modules["svg-interchange"]=(()=>{const { gridGeometry }=modules["grid"];
+// Data-only structured SVG reference exchange. No DOM insertion, scripts, CSS or URL loading.
+const escapeXml=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
+function decodeXml(value){return value.replace(/&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos);/gi,(_,entity)=>{const named={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};if(named[entity])return named[entity];const n=entity[1].toLowerCase()==='x'?parseInt(entity.slice(2),16):Number(entity.slice(1));if(!Number.isInteger(n)||n<1||n>0x10ffff||(n>=0xd800&&n<=0xdfff))throw Error('Invalid SVG text entity');return String.fromCodePoint(n);});}
+const color=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+function number(value,label,fallback){if(value===undefined)return fallback;if(!/^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value))throw Error('Unsupported SVG '+label+'; use finite design-unit numbers.');const n=Number(value);if(!Number.isFinite(n)||Math.abs(n)>1000000)throw Error('SVG geometry exceeds bounds');return n;}
+function translation(value){if(value===undefined)return{x:0,y:0};const match=/^translate\(\s*([^,\s)]+)(?:[,\s]+([^,\s)]+))?\s*\)$/.exec(value);if(!match)throw Error('Only translate transforms are supported; flatten rotation, scale and skew before importing.');return{x:number(match[1],'translation',0),y:number(match[2],'translation',0)};}
+function exportStructuredSvg(scene){
+ const losses=[...scene.losses,'Structured SVG preserves stable IDs in data-turboux-id and the source scene in metadata. Keep both for return import.','Raster images and font bytes are not embedded. Original project assets/font references are preserved on return; use portable project export for complete assets.','Only existing rectangle geometry, text, solid colors, font size and radius are imported. Interactions, materials, motion and grid definitions stay in the source scene.','Tab pages overlap as reference groups; visibility is not a runtime tab-state edit.'];
+ const width=scene.viewport.width,height=scene.viewport.height,columns=Math.min(3,Math.max(1,scene.nodes.length)),gap=80;
+ let parts=[];
+ function emit(items,offset={x:0,y:0}){for(const item of items){if(['group','tab'].includes(item.type)){parts.push('<g data-turboux-id="'+escapeXml(item.id)+'" data-turboux-kind="'+item.type+'"><title>'+escapeXml(item.name)+'</title>');emit(item.children??[],offset);parts.push('</g>');continue;}if(!item.box){losses.push('Unplaced control omitted from SVG geometry: '+item.id);continue;}const b=item.box,a=item.appearance??{};parts.push('<g data-turboux-id="'+escapeXml(item.id)+'" data-turboux-kind="control" transform="translate('+(b.x-offset.x)+' '+(b.y-offset.y)+')">');parts.push('<rect data-turboux-role="box" x="0" y="0" width="'+b.width+'" height="'+b.height+'" rx="'+(a.radius??0)+'" fill="'+(color(a.fill)?a.fill:'#30343b')+'" stroke="'+(color(a.border)?a.border:'#777777')+'"/>');parts.push('<text data-turboux-role="label" x="8" y="'+((a.fontSize??16)+8)+'" font-size="'+(a.fontSize??16)+'" font-family="sans-serif" fill="'+(color(a.ink)?a.ink:'#eeeeee')+'">'+escapeXml(item.name)+'</text>');if(a.image||item.material?.image)losses.push('Image reference shown as labelled placeholder: '+item.id);if(item.type==='tabs')emit(item.children??[],{x:b.x,y:b.y});parts.push('</g>');}}
+ for(const [i,frame]of scene.nodes.entries()){parts.push('<g data-turboux-id="'+escapeXml(frame.id)+'" data-turboux-kind="frame" transform="translate('+(i%columns)*(width+gap)+' '+Math.floor(i/columns)*(height+gap)+')"><title>'+escapeXml(frame.name)+'</title><rect x="0" y="0" width="'+width+'" height="'+height+'" fill="#181b20"/>');const grid=scene.gridPresets?.find(p=>p.id===frame.grid?.preset);if(grid){const guides=gridGeometry(grid,scene.viewport);parts.push('<g data-turboux-kind="guides" stroke="#557799" stroke-width="1">'+guides.x.map(x=>'<line x1="'+x+'" y1="0" x2="'+x+'" y2="'+height+'"/>').join('')+guides.y.map(y=>'<line x1="0" y1="'+y+'" x2="'+width+'" y2="'+y+'"/>').join('')+'</g>');losses.push('Grid guides are visual reference only; original grid definitions are preserved on SVG return.');}emit(frame.children);parts.push('</g>');}
+ const distinct=[...new Set(losses)],unique=distinct.length>95?[...distinct.slice(0,94),(distinct.length-94)+' additional layer omissions; use scene JSON for complete semantic metadata.']:distinct,metadata={...scene,losses:unique};
+ return {format:'turboux-svg-reference',version:1,projectId:scene.projectId,baseRevision:scene.baseRevision,losses:unique,svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(columns*(width+gap)-gap)+' '+(Math.ceil(scene.nodes.length/columns)*(height+gap)-gap)+'"><metadata id="turboux-scene">'+escapeXml(JSON.stringify(metadata))+'</metadata>'+parts.join('')+'</svg>'};
+}
+function readStructuredSvg(source){
+ if(typeof source!=='string'||source.length>1024*1024)throw Error('Structured SVG exceeds 1 MiB or is not text');
+ if(/<!DOCTYPE|<!ENTITY|<\s*(script|style|foreignObject|iframe|image|use)\b/i.test(source))throw Error('Executable, external-resource and unsupported SVG elements are refused. Use the structured rectangle/text/group subset.');
+ source=source.replace(/^\s*<\?xml[^?]*\?>/,'').replace(/<!--[\s\S]*?-->/g,'');
+ const root={tag:'#document',attrs:{},children:[],text:''},stack=[root];let count=0,cursor=0;
+ const tokens=source.matchAll(/<[^>]*>|[^<]+/g),allowed=new Set(['svg','metadata','g','rect','text','title','desc','line']);
+ for(const token of tokens){if(token.index!==cursor)throw Error('Malformed SVG');cursor+=token[0].length;const raw=token[0];if(raw[0]!=='<'){if(/&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-f]+);)/i.test(raw))throw Error('Unsupported SVG entity');stack.at(-1).text+=decodeXml(raw);continue;}if(raw.startsWith('</')){const match=/^<\/([a-z][\w-]*)\s*>$/i.exec(raw);if(!match||stack.length===1||stack.at(-1).tag!==match[1].toLowerCase())throw Error('Malformed SVG hierarchy');stack.pop();continue;}const match=/^<([a-z][\w-]*)([\s\S]*?)(\/?)>$/i.exec(raw);if(!match||!allowed.has(match[1].toLowerCase())||++count>12000||stack.length>50)throw Error('Unsupported SVG element or hierarchy limit');const element={tag:match[1].toLowerCase(),attrs:{},children:[],text:''};let attrs=match[2],pos=0;const pattern=/\s+([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;for(const a of attrs.matchAll(pattern)){if(a.index!==pos)throw Error('Malformed SVG attributes');pos+=a[0].length;const key=a[1].toLowerCase(),value=decodeXml(a[2]??a[3]);if(Object.hasOwn(element.attrs,key)||/^on|href|src|style/i.test(key)||/url\s*\(/i.test(value))throw Error('Unsafe or unsupported SVG attribute: '+key);if(!['xmlns','viewbox','id','data-turboux-id','data-turboux-kind','data-turboux-role','transform','x','y','width','height','rx','fill','stroke','stroke-width','font-size','font-family','x1','y1','x2','y2'].includes(key))throw Error('Unsupported SVG attribute: '+key);element.attrs[key]=value;}if(attrs.slice(pos).trim())throw Error('Malformed SVG attributes');if(element.tag==='g'&&element.attrs['data-turboux-kind']!=='guides'&&['fill','stroke','font-size','font-family'].some(key=>element.attrs[key]!==undefined))throw Error('Inherited group styles are unsupported; apply solid styles directly to mapped rectangles and labels.');if(element.attrs.transform)translation(element.attrs.transform);stack.at(-1).children.push(element);if(!match[3])stack.push(element);}
+ if(cursor!==source.length||stack.length!==1||root.children.length!==1||root.children[0].tag!=='svg')throw Error('Malformed SVG document');
+ const svg=root.children[0],metadata=svg.children.filter(n=>n.tag==='metadata'&&n.attrs.id==='turboux-scene');if(metadata.length!==1)throw Error('This SVG has no TurboUX stable-ID scene metadata. Use a TurboUX structured SVG or the Figma adapter scene JSON; arbitrary SVG import is not supported.');
+ let scene;try{scene=JSON.parse(metadata[0].text);}catch{throw Error('Invalid SVG scene metadata');}if(scene?.format!=='turboui-scene'||scene.version!==1||!Array.isArray(scene.nodes))throw Error('Invalid SVG source scene');
+ const known=new Map(),owners=new Map(),seen=new Set();function index(items,owner,depth=0){if(!Array.isArray(items)||depth>50)throw Error('Invalid source scene hierarchy');for(const item of items){if(!item||typeof item.id!=='string'||known.size>=12000)throw Error('Invalid source scene ID or element limit');if(known.has(item.id))throw Error('Duplicate source scene ID');known.set(item.id,item);owners.set(item.id,owner??item.id);if(item.children)index(item.children,owner??item.id,depth+1);}}index(scene.nodes);
+ const textOf=n=>n.text+n.children.map(textOf).join('');
+ function walk(elements,offset={x:0,y:0},frame=false){for(const node of elements){if(node.tag==='metadata')continue;const id=node.attrs['data-turboux-id'],kind=node.attrs['data-turboux-kind'],delta=translation(node.attrs.transform),point={x:offset.x+delta.x,y:offset.y+delta.y};if(id){const item=known.get(id);if(!item||seen.has(id))throw Error('Unknown or duplicate SVG stable ID: '+id);seen.add(id);if(kind==='frame'){if(item.type!=='frame')throw Error('SVG identity/type mismatch');const title=node.children.find(n=>n.tag==='title');if(title)item.name=textOf(title);walk(node.children,{x:0,y:0},item.id);continue;}if(!frame||owners.get(id)!==frame)throw Error('SVG layer moved outside its source frame');if(kind==='group'||kind==='tab'){if(item.type!==kind)throw Error('SVG group identity mismatch');walk(node.children,point,frame);continue;}if(kind!=='control'||!item.box)throw Error('Unsupported SVG control mapping');const boxes=node.children.filter(n=>n.tag==='rect'&&n.attrs['data-turboux-role']==='box'),labels=node.children.filter(n=>n.tag==='text'&&n.attrs['data-turboux-role']==='label');if(boxes.length!==1||labels.length!==1)throw Error('Each mapped control requires one rectangle and one label');const b=boxes[0].attrs,t=labels[0].attrs;item.box={...item.box,x:point.x+number(b.x,'x',0),y:point.y+number(b.y,'y',0),width:number(b.width,'width'),height:number(b.height,'height')};item.name=textOf(labels[0]);const a={...item.appearance};for(const [key,value]of [['fill',b.fill],['border',b.stroke],['ink',t.fill]]){if(value!==undefined&&!color(value))throw Error('Only six-digit solid SVG colors are supported');if(value!==undefined&&(a[key]!==undefined||value!==({fill:'#30343b',border:'#777777',ink:'#eeeeee'}[key])))a[key]=value;}if(b.rx!==undefined&&(a.radius!==undefined||Number(b.rx)!==0))a.radius=number(b.rx,'radius');if(t['font-size']!==undefined&&(a.fontSize!==undefined||Number(t['font-size'])!==16))a.fontSize=number(t['font-size'],'font size');if(Object.keys(a).length)item.appearance=a;walk(node.children,point,frame);continue;}walk(node.children,point,frame);}}
+ walk(svg.children);if(!seen.size)throw Error('No stable-ID layers found in SVG');scene.losses=[...(scene.losses??[]).slice(0,98),'Structured SVG import only applies known geometry/text/solid styles; deleted or omitted layers are retained. Unmapped shapes are reference-only. Font/image bytes, original grouping, actions and native metadata remain in the original project.'];return scene;
+}
+;return {exportStructuredSvg,readStructuredSvg};})();
+modules["interchange"]=(()=>{const { exportStructuredSvg, readStructuredSvg }=modules["svg-interchange"];
+const { parseSpec }=modules["spec"];
 const { groupMembers }=modules["hierarchy"];
 function exportScene(snapshot){
  const raw=snapshot.working;
@@ -1489,12 +1522,12 @@ function importScene(current,scene){
    const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;if(parent)control.parent=parent;else delete control.parent;
    if(item.box)control.box=structuredClone(item.box);
    if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
-   if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion)control.motion=structuredClone(item.motion);
+   if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion&&(control.motion!==undefined||!Array.isArray(item.motion)||item.motion.length))control.motion=structuredClone(item.motion);
    for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
    if(control.type==='tabs'&&item.children?.length){
     if(!Array.isArray(item.children)||item.children.length>8)throw new Error('Invalid tab pages');
     for(const page of item.children){if(seen.has(page.id))throw new Error('Duplicate scene ID');seen.add(page.id);const tab=control.tabs.find(t=>t.id===page.id);if(!tab){losses.push('Unknown tab page skipped: '+page.id);continue;}if(page.name)tab.label=page.name;if(!Array.isArray(page.children)||page.children.length>40)throw new Error('Invalid tab children');
-     for(const child of page.children){if(seen.has(child.id))throw new Error('Duplicate scene ID');seen.add(child.id);const existing=tab.controls.find(c=>c.id===child.id);if(!existing||existing.type!==child.type){losses.push('Unknown/type-changed tab child skipped: '+child.id);continue;}if(child.name)existing.label=child.name;for(const key of ['box','appearance','material','motion'])if(child[key]!=null)existing[key]=structuredClone(child[key]);}
+     for(const child of page.children){if(seen.has(child.id))throw new Error('Duplicate scene ID');seen.add(child.id);const existing=tab.controls.find(c=>c.id===child.id);if(!existing||existing.type!==child.type){losses.push('Unknown/type-changed tab child skipped: '+child.id);continue;}if(child.name)existing.label=child.name;for(const key of ['box','appearance','material','motion'])if(child[key]!=null&&!(key==='motion'&&existing.motion===undefined&&Array.isArray(child.motion)&&child.motion.length===0))existing[key]=structuredClone(child[key]);}
     }
    }else if(item.children?.length)losses.push('Unsupported nested children: '+item.id);
   }
@@ -1502,7 +1535,10 @@ function importScene(current,scene){
  for(const frame of scene.nodes){if(frame.type!=='frame')throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;if(frame.grid!==undefined){if(frame.grid===null)delete screen.grid;else screen.grid=structuredClone(frame.grid);}visit(frame.children,screen,undefined);screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
  parseSpec(JSON.stringify(raw));return {working:raw,losses:[...new Set(losses)]};
 }
-;return {exportScene,importScene};})();
+
+function exportSvgScene(snapshot){return exportStructuredSvg(exportScene(snapshot));}
+function sceneInput(payload){if((payload.scene!==undefined)===(payload.svg!==undefined))throw Error("Provide exactly one scene JSON object or structured SVG string.");return payload.svg!==undefined?readStructuredSvg(payload.svg):payload.scene;}
+;return {exportScene,importScene,exportSvgScene,sceneInput};})();
 modules["handoff"]=(()=>{const { componentRegistry }=modules["registry"];
 const { paletteEvidence }=modules["package-data"];
 
@@ -1522,14 +1558,15 @@ function exportHandoff(snapshot){
 }
 ;return {exportHandoff};})();
 modules["project-read"]=(()=>{const { parseSpec }=modules["spec"];
-const { exportScene, importScene }=modules["interchange"];
+const { exportScene, importScene, exportSvgScene, sceneInput }=modules["interchange"];
 const { exportHandoff }=modules["handoff"];
 const { createState, active, reduce, previewPath }=modules["model"];
 const { resolveScreenKey, screenInputs }=modules["input-domain"];
 function readProjectCommand(current,type,payload){
- if(type==='scene.import.preview')return importScene(current,payload.scene);
+ if(type==='scene.import.preview')return importScene(current,sceneInput(payload));
  if(type==='project.export'){
   if(payload.format==='scene')return exportScene(current);
+  if(payload.format==='svg')return exportSvgScene(current);
   if(payload.format==='handoff')return exportHandoff(current);
   if(payload.format==='project')return {format:'turboui-project',version:1,baseline:current.baseline??current.working,working:current.working,editor:current.editor,revision:current.revision};
   throw Error('Choose project, scene or handoff export.');
@@ -1554,7 +1591,7 @@ const { editLayerSelection }=modules["layer-edit"];
 const { layerState }=modules["hierarchy"];
 const { applyModelEdit }=modules["model-edit"];
 const { readProjectCommand }=modules["project-read"];
-const { importScene }=modules["interchange"];
+const { importScene, sceneInput }=modules["interchange"];
 const { validateAssetBindings }=modules["assets"];
 const { editShowcase }=modules["showcase"];
 const { editGrid }=modules["grid"];
@@ -1575,7 +1612,7 @@ function executeProjectCommand(current, command) {
   if (["project.export", "play.simulate", "scene.import.preview"].includes(command.type)) return { ...current, result: readProjectCommand(current, command.type, payload), readOnly: true };
   let result = null;
   if (command.type === "scene.import.apply") {
-    const imported = importScene(current, payload.scene);
+    const imported = importScene(current, sceneInput(payload));
     if (!Array.isArray(payload.screens) || payload.screens.some((id) => !working.screens.some((s) => s.id === id))) throw Error("Choose existing screens from the reviewed import.");
     if (payload.includeGrids) working.grids = copy(imported.working.grids ?? []);
     for (const id of payload.screens) working.screens[working.screens.findIndex((s) => s.id === id)] = copy(imported.working.screens.find((s) => s.id === id));

@@ -19,3 +19,5 @@ local-examples/*/references/
 local-examples/*/device-profile.json
 local-examples/*/working-project.json
 local-examples/*/project-presets.json
+
+adapters/figma/manifest.local.json

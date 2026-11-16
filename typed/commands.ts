@@ -4,7 +4,7 @@ import { editLayerSelection } from '../src/layer-edit.js';
 import { layerState } from '../src/hierarchy.js';
 import { applyModelEdit } from '../src/model-edit.js';
 import { readProjectCommand } from '../src/project-read.js';
-import { importScene } from '../src/interchange.js';
+import { importScene, sceneInput } from '../src/interchange.js';
 import type { ProjectState, ProjectCommand, EditorMetadata, WorkingProject } from './contracts.js';
 import { validateAssetBindings } from '../src/assets.js';
 import { editShowcase } from '../src/showcase.js';
@@ -28,7 +28,7 @@ export function executeProjectCommand(current:ProjectState, command:ProjectComma
   if(['project.export','play.simulate','scene.import.preview'].includes(command.type))return {...current,result:readProjectCommand(current,command.type,payload),readOnly:true};
   let result: any = null;
   if(command.type==='scene.import.apply'){
-    const imported=importScene(current,payload.scene);if(!Array.isArray(payload.screens)||payload.screens.some((id:string)=>!working.screens.some(s=>s.id===id)))throw Error('Choose existing screens from the reviewed import.');
+    const imported=importScene(current,sceneInput(payload));if(!Array.isArray(payload.screens)||payload.screens.some((id:string)=>!working.screens.some(s=>s.id===id)))throw Error('Choose existing screens from the reviewed import.');
     if(payload.includeGrids)working.grids=copy(imported.working.grids??[]);
     for(const id of payload.screens)working.screens[working.screens.findIndex(s=>s.id===id)]=copy(imported.working.screens.find((s:any)=>s.id===id));result={screens:payload.screens,losses:imported.losses};
   }

@@ -6,6 +6,8 @@ TurboUX is a local game UX authoring preview with one revisioned project shared 
 
 Extract `release/TurboUX.zip` and run `Start TurboUX.cmd`, or run `release/TurboUX/Start TurboUX.cmd` from the prepared checkout. There is one generic application for every project. Native mode chooses an available loopback port. The application requires the Windows WebView2 runtime; Node is not required.
 
+The checkout-level `Start TurboUX.cmd` uses sibling `TurboUX-data` and reuses the verified same-library browser host on port 58813 when already running. The launcher inside the extracted package uses the native default library `%APPDATA%/com.flostyle.turboui/library`; it does not move or replace saves. Set `TURBOUI_DATA_ROOT` to choose another library. Startup failures show the actual reason, paths and recovery steps; the single-writer lock remains enforced.
+
 For browser mode, run `TurboUX.exe --web` and open the printed local URL (port 4318 by default). Set `TURBOUI_PORT=0` to choose an available port. The legacy environment names and application-data directory are intentionally retained for compatibility.
 
 Project folders remain separate from the application. Use Export / Import → Import portable project to open a `.turboui` archive, then Save to keep it in the local library. Project tabs let private projects and the generic demo coexist in this same application. The release contains no private project, profile, report or asset. Keep original captures and reference material in the separate project folder.
@@ -20,6 +22,8 @@ Project folders remain separate from the application. Use Export / Import → Im
 - **Library:** manage local fonts/icons and the shared binary asset library.
 
 Save writes a revision to the local service. Project JSON retains authored models; portable export also binds and verifies referenced image/font assets. Importing a portable project opens an unsaved draft. Existing `turboui-project` JSON, `.turboui` archives, MCP tool names, storage keys and authentication headers remain compatible; `turboux-project` is accepted as a JSON format alias.
+
+See [SVG reference and Figma interchange limits](docs/figma-adapter.md). SVG/browser and adapter-fixture checks do not establish live Figma acceptance.
 
 ## Build and verification
 

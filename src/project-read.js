@@ -1,12 +1,13 @@
 import { parseSpec } from './spec.js';
-import { exportScene, importScene } from './interchange.js';
+import { exportScene, importScene, exportSvgScene, sceneInput } from './interchange.js';
 import { exportHandoff } from './handoff.js';
 import { createState, active, reduce, previewPath } from './model.js';
 import { resolveScreenKey, screenInputs } from './input-domain.js';
 export function readProjectCommand(current,type,payload){
- if(type==='scene.import.preview')return importScene(current,payload.scene);
+ if(type==='scene.import.preview')return importScene(current,sceneInput(payload));
  if(type==='project.export'){
   if(payload.format==='scene')return exportScene(current);
+  if(payload.format==='svg')return exportSvgScene(current);
   if(payload.format==='handoff')return exportHandoff(current);
   if(payload.format==='project')return {format:'turboui-project',version:1,baseline:current.baseline??current.working,working:current.working,editor:current.editor,revision:current.revision};
   throw Error('Choose project, scene or handoff export.');

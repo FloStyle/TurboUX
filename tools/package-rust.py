@@ -1,5 +1,6 @@
 """Package one explicitly built generic application; projects are external data."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import shutil
@@ -7,7 +8,12 @@ import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "release"
+parser = argparse.ArgumentParser()
+parser.add_argument("--output", type=Path, help="Isolated review staging directory; default is the sole release directory")
+OUT = parser.parse_args().output or ROOT / "release"
+OUT = OUT.resolve()
+if not OUT.is_relative_to(ROOT):
+    raise SystemExit("Package output must stay inside the checkout.")
 binary = ROOT / "desktop-host/target/debug/turboui-desktop.exe"
 if not binary.is_file():
     raise SystemExit("Build desktop-host first; this packager does not run builds.")
@@ -20,7 +26,7 @@ for name in ["index.html", "assets", "skills"]:
         if file.is_file():
             entries.append((file, "app/" + file.relative_to(ROOT).as_posix()))
 for file in sorted((ROOT / "adapters/figma").iterdir()):
-    if file.is_file() and not file.is_symlink():
+    if file.is_file() and not file.is_symlink() and file.name != "manifest.local.json":
         entries.append((file, "adapters/figma/" + file.name))
 stage = ROOT / ".runtime" / ("release-stage-" + str(time.time_ns()))
 stage.mkdir(parents=True)
@@ -32,7 +38,7 @@ for source, name in entries:
 manifest = [{"path": file.relative_to(stage).as_posix(), "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
             for file in sorted(stage.rglob("*")) if file.is_file()]
 (stage / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-OUT.mkdir(exist_ok=True)
+OUT.mkdir(parents=True, exist_ok=True)
 # Retain previous output; never silently overwrite a running executable.
 previous = [path for path in [OUT / "TurboUX", OUT / "TurboUX.zip"] if path.exists()]
 if previous:

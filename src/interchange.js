@@ -1,3 +1,4 @@
+import { exportStructuredSvg, readStructuredSvg } from './svg-interchange.js';
 import { parseSpec } from './spec.js';
 import { groupMembers } from './hierarchy.js';
 export function exportScene(snapshot){
@@ -21,12 +22,12 @@ export function importScene(current,scene){
    const control=screen.controls.find(c=>c.id===item.id);if(!control){losses.push('Unknown or nested control skipped: '+item.id);continue;}if(item.type!==control.type){losses.push('Type change skipped: '+item.id);continue;}if(item.name)control.label=item.name;if(parent)control.parent=parent;else delete control.parent;
    if(item.box)control.box=structuredClone(item.box);
    if(item.material){if(control.type==='card')control.material=structuredClone(item.material);else losses.push('Material skipped: '+item.id);}
-   if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion)control.motion=structuredClone(item.motion);
+   if(item.appearance)control.appearance=structuredClone(item.appearance);if(item.motion&&(control.motion!==undefined||!Array.isArray(item.motion)||item.motion.length))control.motion=structuredClone(item.motion);
    for(const field of Object.keys(item))if(!['id','type','name','box','material','motion','appearance','preset','children'].includes(field))losses.push('Unsupported field '+item.id+'.'+field);
    if(control.type==='tabs'&&item.children?.length){
     if(!Array.isArray(item.children)||item.children.length>8)throw new Error('Invalid tab pages');
     for(const page of item.children){if(seen.has(page.id))throw new Error('Duplicate scene ID');seen.add(page.id);const tab=control.tabs.find(t=>t.id===page.id);if(!tab){losses.push('Unknown tab page skipped: '+page.id);continue;}if(page.name)tab.label=page.name;if(!Array.isArray(page.children)||page.children.length>40)throw new Error('Invalid tab children');
-     for(const child of page.children){if(seen.has(child.id))throw new Error('Duplicate scene ID');seen.add(child.id);const existing=tab.controls.find(c=>c.id===child.id);if(!existing||existing.type!==child.type){losses.push('Unknown/type-changed tab child skipped: '+child.id);continue;}if(child.name)existing.label=child.name;for(const key of ['box','appearance','material','motion'])if(child[key]!=null)existing[key]=structuredClone(child[key]);}
+     for(const child of page.children){if(seen.has(child.id))throw new Error('Duplicate scene ID');seen.add(child.id);const existing=tab.controls.find(c=>c.id===child.id);if(!existing||existing.type!==child.type){losses.push('Unknown/type-changed tab child skipped: '+child.id);continue;}if(child.name)existing.label=child.name;for(const key of ['box','appearance','material','motion'])if(child[key]!=null&&!(key==='motion'&&existing.motion===undefined&&Array.isArray(child.motion)&&child.motion.length===0))existing[key]=structuredClone(child[key]);}
     }
    }else if(item.children?.length)losses.push('Unsupported nested children: '+item.id);
   }
@@ -34,3 +35,6 @@ export function importScene(current,scene){
  for(const frame of scene.nodes){if(frame.type!=='frame')throw new Error('Invalid frame structure');if(seen.has(frame.id))throw new Error('Duplicate scene ID');seen.add(frame.id);const screen=raw.screens.find(item=>item.id===frame.id);if(!screen){losses.push('Unknown frame skipped: '+frame.id);continue;}if(frame.name)screen.title=frame.name;if(frame.grid!==undefined){if(frame.grid===null)delete screen.grid;else screen.grid=structuredClone(frame.grid);}visit(frame.children,screen,undefined);screen.evidence={status:'proposed',method:'source-review',note:'Imported scene subset; unsupported styles reported.'};}
  parseSpec(JSON.stringify(raw));return {working:raw,losses:[...new Set(losses)]};
 }
+
+export function exportSvgScene(snapshot){return exportStructuredSvg(exportScene(snapshot));}
+export function sceneInput(payload){if((payload.scene!==undefined)===(payload.svg!==undefined))throw Error("Provide exactly one scene JSON object or structured SVG string.");return payload.svg!==undefined?readStructuredSvg(payload.svg):payload.scene;}

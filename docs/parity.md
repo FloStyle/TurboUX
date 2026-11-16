@@ -28,3 +28,14 @@ Resolver findings are static analysis, not native runtime outcomes. Equal-priori
 Play uses the same screen resolver for authored keyboard intent bindings. A linked screen suppresses unmapped Enter/Backspace/project-profile shortcuts; generic focus navigation remains available. Physical controller detection remains the preexisting standard Gamepad API path and has not been verified with hardware. No native asset writes occur.
 
 Not implemented in this bounded increment: revision-to-revision input diff UI, full table column customization, arbitrary trigger execution, player remap profiles and engine state-stack equivalence.
+
+## Structured vector exchange (bounded candidate)
+
+| Human action | MCP command | Shared implementation | Verified result |
+| --- | --- | --- | --- |
+| Export / Structured SVG reference | project.export, format svg | exportSvgScene / exportStructuredSvg | Browser download equals actual MCP export |
+| Import SVG, inspect changes, cancel | scene.import.preview, svg | sceneInput / readStructuredSvg / importScene | Supported edit review; cancel leaves model intact |
+| Apply selected SVG screens | scene.import.apply, svg, screens, includeGrids | Same parser and revisioned command executor | Human apply/Undo/Redo/Save/reopen/Play and actual MCP apply pass |
+| Refuse malformed/external SVG | Same preview/apply commands | Same data-only parser and model validation | Script/image/URL/unsupported inputs refused without model mutation or external requests |
+
+The export dialog/download and review selection are human presentation state; MCP receives the same document/loss data and supplies selected IDs explicitly. Figma plugin actions occur in Figma and are not TurboUX live-session commands. Adapter fixtures pass; authenticated Figma execution remains pending.

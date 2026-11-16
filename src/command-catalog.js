@@ -96,7 +96,7 @@ export const commandCatalog = [
   {
     "name": "elements.append",
     "ui": "Canvas / Build with agent / Accept",
-    "description": "Append 1–20 leaf controls with authored geometry.",
+    "description": "Append 1\u201320 leaf controls with authored geometry.",
     "readOnly": false,
     "payload": {
       "type": "object",
@@ -1201,7 +1201,7 @@ export const commandCatalog = [
   },
   {
     "name": "project.export",
-    "ui": "Export / Project JSON, Scene JSON, UMG mapping report",
+    "ui": "Export / Project JSON, Scene JSON, Structured SVG reference, UMG mapping report",
     "description": "Return the same export used by UI. Does not save a project or write native assets.",
     "readOnly": true,
     "payload": {
@@ -1211,7 +1211,8 @@ export const commandCatalog = [
           "enum": [
             "project",
             "scene",
-            "handoff"
+            "handoff",
+            "svg"
           ]
         }
       },
@@ -1407,25 +1408,27 @@ export const commandCatalog = [
   {
     "name": "scene.import.preview",
     "ui": "Project / Import scene / review",
-    "description": "Preview scene changes and unsupported data without mutation.",
+    "description": "Preview scene changes and unsupported data without mutation. Provide exactly one scene object or svg text; structured SVG is parsed as data and unsupported/executable constructs are refused.",
     "readOnly": true,
     "payload": {
       "type": "object",
       "properties": {
         "scene": {
           "type": "object"
+        },
+        "svg": {
+          "type": "string",
+          "maxLength": 1048576
         }
       },
-      "required": [
-        "scene"
-      ],
+      "required": [],
       "additionalProperties": false
     }
   },
   {
     "name": "scene.import.apply",
     "ui": "Project / Import scene / review",
-    "description": "Apply chosen reviewed scene changes through shared validation and revision history.",
+    "description": "Apply chosen reviewed scene changes through shared validation and revision history. Provide exactly one scene object or svg text; structured SVG is parsed as data and unsupported/executable constructs are refused.",
     "readOnly": false,
     "payload": {
       "type": "object",
@@ -1442,10 +1445,13 @@ export const commandCatalog = [
         },
         "includeGrids": {
           "type": "boolean"
+        },
+        "svg": {
+          "type": "string",
+          "maxLength": 1048576
         }
       },
       "required": [
-        "scene",
         "screens"
       ],
       "additionalProperties": false
