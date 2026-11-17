@@ -6,7 +6,7 @@ import { allLayerControls } from './hierarchy.js';
 export function mountWorkspaces(editor,flow){
  const $=id=>document.getElementById(id),nav=node('nav','ux-workspaces'),host=node('section','ux-workspace');
  nav.setAttribute('aria-label','Workspaces');host.hidden=true;document.querySelector('.workbar').insertBefore(nav,$('quick-tools'));$('flow-workspace').after(host);
- let current='Canvas',sub='Contexts',device='all',query='',chosenState='',selection='',statusText='',styleSelection='',skillSelection='',libraryTab='Assets';
+ let current='Canvas',sub='Contexts',device='all',query='',chosenState='',selection='',statusText='',styleSelection='',skillSelection='',skillContext='Local guidance',libraryTab='Assets';
  const buttons=new Map(),panels=new Map(),screenLinkDrafts=new Map(),disclosureStates=new Map(),inputDevices=new Map();
  function button(label,action){const b=node('button','',label);b.type='button';b.onclick=()=>{try{action();}catch(e){statusText=e.message;status.textContent=statusText;}};return b;}
  const status=node('output','ux-status');status.setAttribute('role','status');
@@ -31,21 +31,26 @@ export function mountWorkspaces(editor,flow){
  }
  for(const name of ['Canvas','Element Factory','Styles','Skills','Inputs','Library']){const b=button(name,()=>switchTo(name));buttons.set(name,b);nav.append(b);}
  document.addEventListener('turboux-workspace',e=>switchTo(e.detail));
+ function sharedSkills(){const panel=document.getElementById('shared-skill-editor');if(panel&&!panels.has('Shared packages')){panel.classList.add('ux-docked');panel.hidden=true;host.append(panel);panels.set('Shared packages',panel);}return panel;}
+ document.addEventListener('turboux-shared-skills-ready',()=>{sharedSkills();if(current==='Skills')render();});
+ document.addEventListener('turboux-skill-context',event=>{if(!['Local guidance','Shared packages'].includes(event.detail))return;skillContext=event.detail;sharedSkills();switchTo('Skills');});
+ sharedSkills();
  document.addEventListener('turboui-project',()=>{if(current!=='Canvas')render();});
  document.addEventListener('turboui-presets',()=>{const p=document.querySelector('.element-browser');if(current==='Element Factory'&&p)p.hidden=false;});
  function dock(selector,name){const panel=document.querySelector(selector);if(!panel)return null;if(!panels.has(name)){panel.classList.add('ux-docked');panel.hidden=true;panel.showModal=()=>{panel.open=true;if(current!==name)switchTo(name);};panel.close=()=>switchTo('Canvas');host.append(panel);panels.set(name,panel);}return panel;}
  dock('.element-browser','Element Factory');dock('.asset-library','Library');
  function render(){
-  if(document.body.hasAttribute('data-empty')&&current!=='Library'){
+  if(document.body.hasAttribute('data-empty')&&current!=='Library'&&current!=='Skills'){
    $('flow-workspace').hidden=true;host.hidden=false;for(const p of panels.values())p.hidden=true;
    for(const child of [...host.children])if(!child.classList.contains('ux-docked')&&child.id!=='react-asset-library-root')child.remove();
    const empty=document.querySelector('.empty-workspace');if(empty)empty.hidden=true;
    const card=node('section','ux-card');card.append(node('h1','',current),node('p','','Open a project to author '+current.toLowerCase()+'. Your saved projects and shared assets stay in the local library.'));
    for(const [label,value]of [['New project','new'],['Import project','import']])card.append(button(label,()=>{const picker=$('project-selector');picker.value=value;picker.dispatchEvent(new Event('change'));}));host.append(card);return;
   }
+  if(current==='Skills'){const empty=document.querySelector('.empty-workspace');if(empty)empty.hidden=true;}
   $('flow-workspace').hidden=current!=='Canvas';
   for(const child of [...host.children])if(!child.classList.contains('ux-docked')&&child.id!=='react-asset-library-root')child.remove();
-  const title=node('header','ux-heading');title.append(node('h1','',current),node('span','',current==='Library'?'Shared library · all projects':editor.snapshot()?.working.title??'Open a project'));host.prepend(title);host.append(status);status.textContent=statusText;
+  const title=node('header','ux-heading');title.append(node('h1','',current),node('span','',current==='Library'||(current==='Skills'&&skillContext==='Shared packages')?'Shared library · all projects':document.body.hasAttribute('data-empty')?'Open a project':editor.snapshot()?.working.title??'Open a project'));host.prepend(title);host.append(status);status.textContent=statusText;
   if(current==='Element Factory'){const tools=node('div','ux-tools');tools.append(button('Build with agent',()=>document.getElementById('builder-open')?.click()),button('Refresh shared presets',()=>document.getElementById('refresh-presets')?.click()));host.append(tools);const p=panels.get(current);if(p){host.append(p);p.hidden=false;p.open=true;p.querySelector('[data-close]').hidden=true;document.querySelector('#canvas-palette button[data-factory-launch]')?.click();}return;}
   if(current==='Library'){
    const tabs=node('nav','ux-subviews');tabs.setAttribute('aria-label','Asset types');for(const name of ['Assets','Fonts','Icons']){const b=button(name,()=>{libraryTab=name;render();});b.setAttribute('aria-pressed',String(libraryTab===name));tabs.append(b);}host.append(tabs);
@@ -54,8 +59,9 @@ export function mountWorkspaces(editor,flow){
    if(libraryTab==='Assets'){if(binary)document.dispatchEvent(new Event('turboui-binary-library'));else host.append(node('p','','The shared asset service is starting. Reopen this workspace when Save is available.'));}
    else p?.querySelector(libraryTab==='Fonts'?'[data-fonts]':'[data-icons]').click();return;
   }
+  if(current==='Skills'){skills();return;}
   if(!editor.snapshot())return;
-  if(current==='Inputs')inputs();if(current==='Styles')styles();if(current==='Skills')skills();
+  if(current==='Inputs')inputs();if(current==='Styles')styles();
  }
  new MutationObserver(()=>switchTo(current)).observe(document.body,{attributes:true,attributeFilter:['data-empty']});
  function inputs(){
@@ -124,6 +130,11 @@ export function mountWorkspaces(editor,flow){
   form.append(preview,node('p','ux-context',selectionNote()),save,apply,remove,node('p','ux-limits','Editing a saved style updates bound elements. Deleting it detaches the style and retains their current appearance. Undo restores the project change.'));layout.append(list,form);host.append(layout);draw();
  }
  function skills(){
+  const tabs=node('nav','ux-subviews');tabs.setAttribute('aria-label','Skill contexts');for(const name of ['Local guidance','Shared packages']){const b=button(name,()=>{skillContext=name;if(name==='Shared packages'){render();$('skill-library-open')?.click();}else render();});b.setAttribute('aria-pressed',String(name===skillContext));tabs.append(b);}host.append(tabs);
+  const shared=sharedSkills();if(shared)shared.hidden=skillContext!=='Shared packages';
+  if(skillContext==='Shared packages'){host.append(node('p','ux-context','Shared packages are saved across projects. Switching workspaces or contexts keeps unsaved fields; Save revision writes them to the shared library.'));if(shared){host.append(shared);shared.hidden=false;}else host.append(node('p','','The shared skill service is starting. Reopen this context when Save is available.'));return;}
+  host.append(node('p','ux-context','Local guidance belongs to the current project. Applying it attaches a snapshot to the selected screen.'));
+  if(document.body.hasAttribute('data-empty')||!editor.snapshot()){host.append(node('p','','Open a project to write local guidance. Shared packages remain available without a project.'));return;}
   const raw=editor.snapshot().working,items=raw.authoring?.skills??[],layout=node('div','ux-two-column'),list=node('aside','ux-resource-list'),form=node('section','ux-card'),chosen=items.find(s=>s.id===skillSelection),draft=drafts.get(draftKey('skill'))??chosen??{title:'New UX guidance',markdown:'# UX guidance\n\n- Check focus order and a visible Back route.\n- Propose changes before applying.\n'};
   const title=input(draft.title),text=node('textarea');text.rows=14;text.value=draft.markdown;
   function reset(id=''){skillSelection=id;drafts.delete(draftKey('skill'));render();}
@@ -134,7 +145,7 @@ export function mountWorkspaces(editor,flow){
   const remove=button('Delete guidance',()=>{command('guidance.remove',{id:skillSelection});reset();});remove.disabled=!chosen;
   const detach=button('Detach screen guidance',()=>command('guidance.detach',{screen:flow.selectionContext()?.screen}));detach.disabled=!raw.authoring?.guidance?.[flow.selectionContext()?.screen];
   form.append(field('Title',title),field('Guidance Markdown',text),node('p','ux-context',selectionNote()),save,apply,detach,remove,node('p','ux-limits','Applying attaches a screen snapshot. Editing or deleting reusable guidance preserves attached snapshots. No script or agent runs automatically.'));
-  const shared=button('Shared SKILL.md packages',()=>document.getElementById('skill-library-open')?.click());list.append(shared);layout.append(list,form);host.append(layout);
+  layout.append(list,form);host.append(layout);
  }
  switchTo('Canvas');return {switchTo,disclosures,setDisclosures,inputDeviceState,setInputDevice};
 }
