@@ -98,7 +98,7 @@ export const sessionCommandCatalog = [
   },
   {
     "name": "canvas.panel",
-    "ui": "Panels / Hide / Open / Help MCP / Shared Skill Library open, recover-draft or close (explicit discard/cancel for unsaved form)",
+    "ui": "Panels / Hide / Open / Help MCP / Shared Skill Library open, recover-draft, recover-revision (historicalRevision + inspected expectedRevision), or close; explicit discard/cancel for unsaved form",
     "payload": {
       "type": "object",
       "properties": {
@@ -116,8 +116,10 @@ export const sessionCommandCatalog = [
             "open"
           ]
         },
-        "operation":{"type":"string","enum":["open","recover-draft","close"]},
+        "operation":{"type":"string","enum":["open","recover-draft","recover-revision","close"]},
         "decision":{"type":"string","enum":["discard","cancel"]},
+        "historicalRevision":{"type":"number","minimum":1,"maximum":9007199254740991},
+        "expectedRevision":{"type":"number","minimum":1,"maximum":9007199254740991},
         "section":{"type":"string","enum":["operations","commands","service"]},
         "command":{"type":"string","maxLength":200},
         "expanded":{"type":"boolean"}

@@ -124,3 +124,7 @@ project data/revision and cannot select arbitrary DOM nodes. IDs may include
 imported conflict keys, so their bounded length is 22,000 characters; the
 array is limited to 100 entries. Human and MCP expansion use the same state
 map keyed by project, tab and disclosure, and session view revisions cover it.
+
+### Shared skill history recovery
+
+Use `canvas.panel` with `name: skills`, `operation: recover-revision`, `historicalRevision` and `expectedRevision` (the inspected saved head). The surrounding session command still requires its separate view revision. Open/select a skill first. A dirty form requires `decision: discard` or `cancel`; discard first preserves the current validated draft in local recovery. The same function handles the human history chooser. Reads and cancellation do not save. Recovery returns an unsaved draft based on the inspected head, and explicit Save creates a new revision. Invalid/fractional revisions, stale heads, changed forms, missing history and unavailable draft backup refuse atomically. These revision fields are invalid on other panel actions.
