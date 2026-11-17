@@ -16,13 +16,13 @@ This development adapter creates editable frames, groups, rectangles and text fr
 4. Create frames, optionally independent preset component nodes. Edit an existing label, position/size, solid fill/stroke, font size or radius. Groups/tabs retain artboard coordinates. Tab pages overlap for inspection; visibility is not a changed runtime initial tab.
 5. Select imported top-level frames and export JSON. Import it into the same unchanged TurboUX project, inspect current/incoming values and loss notes, select screens, then apply. Test Undo/Redo, Play, Save and reopen.
 
-The adapter loads Inter through Figma's font API; no font is bundled or downloaded. Font unavailability is a prerequisite failure. Original image references, material/motion and native metadata are preserved. Changed image bytes, arbitrary fonts/effects, auto-layout, rotation and component-instance binding are unsupported. Unknown IDs/type changes are reported; stale revisions are refused.
+The adapter loads Inter through Figma's font API; no font is bundled or downloaded. Font unavailability is a prerequisite failure. Original image references, material/motion and native metadata are preserved. Changed image bytes, arbitrary fonts/effects, auto-layout, rotation and component-instance binding are unsupported. Unknown IDs/type changes are reported; stale revisions are refused. Original authored stacking order is preserved; Figma layer reordering is explicitly reported as ignored. Default Figma radius/text values do not introduce new authored overrides on an unchanged return.
 
 ## SVG reference limits
 
 SVG exports screen groups, rectangles, plain text and optional grid guides. Figma can place this as vector reference but may discard IDs/metadata or outline text. A Figma-produced SVG return is NOT verified. Use the plugin scene JSON for structured return.
 
-TurboUX SVG import requires original metadata/IDs. It applies existing rectangle geometry, plain labels, six-digit solid colors, font size and radius. Deleted/omitted layers are retained; new/unmapped shapes are reference-only. Grid definitions and original grouping remain unchanged. Transforms except translate, rich text/tspan, inherited group styles, CSS, script/events, image/use/foreignObject and external resources are refused. Limits: 1 MiB, 12,000 XML elements, depth 50. No image/font bytes are embedded; portable project export preserves assets.
+TurboUX SVG import requires original metadata/IDs. It applies existing rectangle geometry, plain labels, six-digit solid colors, font size and radius. Deleted/omitted layers are retained; new/unmapped shapes are reference-only. Grid definitions and original grouping remain unchanged. Transforms except group translate, rich text/tspan, inherited group styles, CSS, script/events, image/use/foreignObject and external resources are refused. Limits: 1 MiB, 12,000 XML elements, depth 50. No image/font bytes are embedded; portable project export preserves assets.
 
 ## Pending real Figma acceptance
 

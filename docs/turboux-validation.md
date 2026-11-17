@@ -1,35 +1,23 @@
-# TurboUX verification — 16 November 2026
+# TurboUX verification - 17 November 2026
 
-This is a working preview handoff. Implementation and evidence are separate from full product V1 acceptance. The integrator owns delivery-plan status.
+The current product is a working prototype, not accepted full V1. [Feature readiness evidence](v1-readiness-review-2026-11-17.json) separates implementation, verified workflows, partial coverage and missing behavior. [Visible action parity](ux-action-parity.md) lists exact commands and unexecuted branches. The integrator owns delivery-plan status.
 
-## Implemented and observed
+## Current distribution and data boundary
 
-The isolated headless Chrome run uses a disposable browser profile, blocks outbound network requests and starts Rust hosts with separate temporary libraries. Native Chrome control was not used: app approval timed out; the first in-app browser attempt could not reach a sandbox-started loopback host. Running browser and test host together outside that network sandbox resolved reachability.
+There is one generic Rust/WebView2 application at release/TurboUX and one matching release/TurboUX.zip. Private project folders are external siblings of the source checkout. They are not bundled, linked into the generic core or required for a generic build. Historical reports describing a separate private executable or an in-repository private example are superseded. The actual private example remains self-contained and opens in the same application through portable project import or the saved-project chooser.
 
-All 17 checks in the completed browser loop passed. It covers generic launch, creation of a blank project, opening the private folder directly from the generic app, supplied input import, recomputed conflicts, Factory preset save/insert, keyboard movement/resize/delete/undo, style save/apply, skill save/attach, assistant proposal preview/apply, connected Play activation/Back/Escape, state-dependent key changes, local service Save/reopen, portable export and fresh-library import with resolved images, and a 1024-pixel viewport without document horizontal overflow. This is focused acceptance of that loop, not a blanket UI or accessibility audit.
+The reviewed 36ec281 package passes manifest hashes, generic/private exclusion, clean ZIP extraction and hidden native no--web tests. Native success covers Save/reopen/Play; startup errors cover same-library locking, port collision and missing application assets. Canonical launch reuses a verified existing same-library browser host. Native desktop rendering was inspected through an isolated hidden WebView2 test; visible double-click interaction and clean-machine WebView2 setup remain pending. Both retained review hosts and their saved data are preserved during source-only repairs.
 
-Observed defects repaired during the loop: authored macro thumbnails ignored geometry; Play text and padding did not scale with design coordinates; private authored projects opened in an empty Reference representation; normal Save needed to retain folder-selected assets in shared storage. Folder files are read directly, preserving the restrictive connection policy. Tests also required asynchronous render/save waits and selectors restricted to visible workspace controls; these were test fixes, not product claims.
+## Retained focused evidence
 
-Local evidence is under `.runtime/turboux-evidence/`: `browser-result.json`, screenshots, and `demo.turboui`. The retained test runner is `tools/browser-acceptance.mjs`; its Playwright dependency is isolated under `.runtime/browser-check/` and is not part of the application distribution.
+The prior 17-scenario browser loop established open/edit/Factory/Styles/Skills/Inputs/Play/Save/portable reopening. It is not acceptance of every UI branch. Subsequent focused runners cover named session actions, recovery, inactive-tab Save, saved chooser cancellation/stale fetches, Factory races, all 15 built-in presets, input disclosures/queries/device filtering, artboard snapping, animation preview, documentation, shared skill drafts and monitor redaction. Exact scope is recorded in the action matrix; existing passing evidence is not a new whole-suite rerun.
 
-## Focused checks
+The SVG browser/MCP run proves equal exports, geometry/text/style review and apply/cancel, Undo/Redo, Save/reopen/Play, and atomic refusal of executable/external SVG with no outbound requests. Adapter API fixtures check editable hierarchy/coordinates, asset references, authored stacking/default preservation and supported style changes. An own-SVG roundtrip or fixture pass is not a real Figma session. No authenticated Figma editor is currently exposed to the implementation worker; live plugin installation/export/style-edit/import remains pending.
 
-- `npm run typecheck`.
-- `node --test tests/input-domain.test.js tests/assets.test.js tests/layer-edit.test.js`.
-- `node --test tests/service.test.js` (temporary loopback service; network sandbox initially denied the connection, then the approved local run passed).
-- `cargo test --manifest-path rust-host/Cargo.toml --lib --locked` (five embedded domain, storage, migration and portable-asset tests).
-- `cargo build --manifest-path desktop-host/Cargo.toml --locked`.
-- Both generated HTML entries and packaged Rust preview archives; all manifest hashes and generic/private exclusions passed. The extracted generic executable created a blank project with no private folder present; the extracted private executable opened the editable flow and rendered MVP artwork in Play.
-- Real Rust MCP input resolver parity, unchanged revision for read commands, and refusal to forge human decisions.
+## Current bounded repairs
 
-## Private project boundary
+Layer Group and Save preset no longer depend on native prompt dialogs. Their in-app inputs preserve the existing group/preset validation boundary and refuse stale project/selection context. Group Undo/Redo, Save/reopen and actual MCP equality have focused browser evidence. SVG transforms on non-group elements are refused rather than silently ignored. Scene parse errors and Apply failures show visible feedback; malformed JSON and unsupported SVG leave the current project unchanged. Original Figma stacking/default styles are preserved and unsupported Figma reordering is reported.
 
-Original private captures remain under `local-examples/current-game/`. The new working project, project presets, keyboard profile and `references/` are ignored. Archive member paths were checked before copying the supplied ZIP. Original reference HTML and ZIP files were not modified, and bundled conversion scripts were not executed. Reference reports are excluded from distribution archives. The private working project uses only relative `assets/` references; the portable loop copied all 31 dependencies into a fresh library.
+## Remaining acceptance limits
 
-The supplied input inventory has 218 actions, 60 contexts and 45 Game Input States. The reference's own source report defines GIS as Game Input State and describes a highest-priority state stack. The preview explicitly links active states per screen and does not claim that subsystem's runtime lifecycle. The editable demo adds proposed simulation actions/contexts/states, so its counts are intentionally larger.
-
-The supplied conflict cache has 67 rows. Recalculation finds all 67 state/key pairs and 349 total state/key pairs, with 902 classified findings: 54 priority-shadowed, 293 same-priority, 4 both-fire, 286 trigger-overlap and 265 semantics-unknown. Multiple findings can describe one key. The additional pairs come from conservative static collisions across the full mapping tables, including trigger variants and analog/modifier cases; they are not 902 confirmed engine bugs. Complex semantics are not guessed.
-
-## Remaining limits
-
-The rewards example is an editable four-screen interpretation, with static sample score/currency values and retained private artwork, not a recreation of every production detail. The original captured flow remains available separately. Physical controller behavior, arbitrary engine triggers/modifiers, real Figma roundtrip, live Unreal behavior, clean-machine installer/WebView2 acceptance and signing are not verified. No Unreal write, external AI generation or public publication was performed. Project skills attach guidance snapshots; they do not automatically execute an agent. Native IDs, saved storage keys and old protocol names are retained for compatibility.
+Physical controllers, native UE trigger/modifier/runtime semantics, every grid/property/compound/3D combination, complete supplied palette coverage, live 3D gesture/camera parity, external Google acquisition parity and some other legacy native dialog flows remain partial or missing. External builder integration exchanges proposals; it does not pretend to execute an absent agent. No native engine writes, arbitrary .fig import, arbitrary SVG fidelity or full component/auto-layout roundtrip is promised.
