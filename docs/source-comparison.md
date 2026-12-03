@@ -9,4 +9,4 @@ The local archives were read as design references. The generic example uses new 
 
 The generic workbench uses pressable prompt rows in place of a controller silhouette. Capture alignment is authored per screen, and the example contains one illustrated Pause frame. Debug jumps use explicit paths and can bypass guards. Use normal traversal when reviewing authored behavior.
 
-Visual and runtime validation remain pending. See the [checklist](validation.md).
+Visual and runtime validation remain pending. See [verification and limits](turboux-validation.md).

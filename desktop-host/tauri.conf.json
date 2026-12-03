@@ -31,7 +31,7 @@
       "../assets/": "app/assets/",
       "../skills/": "app/skills/",
       "../adapters/figma/": "adapters/figma/",
-      "../docs/rust-preview.md": "README.md"
+      "../docs/turboux-guide.md": "README.md"
     }
   }
 }

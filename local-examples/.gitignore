@@ -1,1 +1,3 @@
-# SAMPLE example is intentionally included only in this private repository.
+# Private project folders stay local. Keep them out of this repository.
+*
+!.gitignore

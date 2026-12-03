@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/FloStyle/TurboUX/security/advisories/new
+    about: Keep sensitive vulnerability details out of public issues.

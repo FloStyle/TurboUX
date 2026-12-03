@@ -1,6 +1,6 @@
 # TurboUI design
 
-Authority: docs/product-spec.md (approved consolidated 2026-11-10 specification). Mode: Operate.
+Authority: the owner-approved product specification (kept private). Mode: Operate.
 
 Primary visual reference: AcmeAI/ComfyUI 8784540f — image-rich canvas, charcoal shell, understated project tabs and simple left panel. Miro informs handles and contextual manipulation. BrickLink informs searchable categorized visual presets. No AI/GPU/account ornaments copied.
 
@@ -10,7 +10,7 @@ Typography: system sans, 13px primary chrome, 11–12px secondary labels, 16px p
 
 Interaction and representation are independent. Captures are locked references; missing rectangles remain Unplaced. Authored design-unit geometry persists independently of macro frame positions. Private baked thumbnails are evidence, never claimed as reconstructed shaders. Imported fonts/native animations remain unresolved where not supplied.
 
-Implementation and visual acceptance are separate in docs/delivery-plan.json. Current shell and expanded palette require actual browser review at normal and smaller desktop widths. CUA browser surface was unavailable during this source batch.
+Implementation and visual acceptance are tracked separately. Current shell and expanded palette require actual browser review at normal and smaller desktop widths. CUA browser surface was unavailable during this source batch.
 
 ## Grid factory
 Contextual left-rail factory, ordinary compact fields and named presets. Artboard SVG guides stay separate from macro dots and game controls. Neutral low-opacity lines, zoom-aware minor density, no permanent additional toolbar. The annotated 15×5 unit is known; starter safe-area/zone/card dimensions are authored proposals.

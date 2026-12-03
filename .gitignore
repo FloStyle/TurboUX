@@ -21,3 +21,16 @@ local-examples/*/working-project.json
 local-examples/*/project-presets.json
 
 adapters/figma/manifest.local.json
+
+# Local configuration, credentials and private material
+.agent/
+.local/
+artifacts/
+*.pem
+*.key
+access.key
+tools/private-markers.local.json
+.vs/
+.idea/
+Thumbs.db
+desktop.ini

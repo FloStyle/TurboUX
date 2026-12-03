@@ -1,6 +1,6 @@
 # TurboUX verification - 17 November 2026
 
-The current product is a working prototype, not accepted full V1. [Feature readiness evidence](v1-readiness-review-2026-11-17.json) separates implementation, verified workflows, partial coverage and missing behavior. [Visible action parity](ux-action-parity.md) lists exact commands and unexecuted branches. The integrator owns delivery-plan status.
+The current product is a working prototype, not accepted full V1. [Feature readiness evidence](v1-readiness-review-2026-11-17.json) separates implementation, verified workflows, partial coverage and missing behavior. The integrator owns delivery-plan status.
 
 ## Current distribution and data boundary
 

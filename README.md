@@ -38,4 +38,16 @@ python tools/package-rust.py
 
 `package-rust.py` writes only `release/TurboUX.zip` and the matching `release/TurboUX` application. The former Node packager delegates to this same release packager. Generic HTML packaging works without any project folder. Old distributions are archival evidence, not alternate current applications.
 
-See [verification and limits](docs/turboux-validation.md), [input command parity](docs/parity.md), and [shared command boundary](docs/command-boundary.md). The older Node host remains a development reference; the Rust host supplies portable binary assets. Do not run two hosts against one data root.
+See [verification and limits](docs/turboux-validation.md), and [input command parity](docs/parity.md). The older Node host remains a development reference; the Rust host supplies portable binary assets. Do not run two hosts against one data root.
+
+## Feedback and security
+
+Use the [feedback form](https://github.com/FloStyle/TurboUX/issues/new?template=feedback.md) for a bug, an improvement or a new feature. See [Contributing](CONTRIBUTING.md). Report vulnerabilities privately through [SECURITY.md](SECURITY.md).
+
+## Branches
+
+`main` holds active development. `stable` will hold accepted releases. See the [Git workflow](docs/git-workflow.md).
+
+## License
+
+TurboUX source is under the [Mozilla Public License 2.0](LICENSE). Bundled fonts, icons and vendored libraries keep their own licenses, listed under `assets/`.

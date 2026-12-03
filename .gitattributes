@@ -1,0 +1,8 @@
+# Keep bytes as authored: generated bundles are compared byte for byte.
+# Mark binary files so Git never converts or diffs them as text.
+*.ttf binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
+*.turboui binary

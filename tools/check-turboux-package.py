@@ -18,7 +18,7 @@ with zipfile.ZipFile(path) as archive:
         assert not any(part in {'local-examples', '.runtime', 'node_modules', 'access.key'} for part in Path(name).parts)
         data = archive.read(name)
         assert data == (release / 'TurboUX' / name).read_bytes(), name
-        assert not any(marker in data for marker in [b'SAMPLE', b'current-game', b'SAMPLE_Main']), name
+        assert not any(marker in data for marker in private_markers.markers()), name
     for entry in manifest:
         assert hashlib.sha256(archive.read(entry['path'])).hexdigest() == entry['sha256'], entry['path']
 report = {'package': str(path), 'files': len(names), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),

@@ -16,7 +16,7 @@ Typechecking, the Node persistence/MCP regression, package manifest/hash checks,
 
 ## Remaining limits
 
-See `ux-action-parity.md` for the action-level matrix. Advanced live 3D gestures, camera capture, external download parity, some compound/property combinations and physical gamepad coverage remain incomplete or unverified. The Inputs device selector is exposed through `workspace.subview` with a validated device ID and current tab. Legacy native-dialog workflows outside saved-project opening still need embedded-browser review. Complex engine triggers/modifiers remain unknown. The retained project recreation uses simplified score/reward layouts and manual progression rather than backend or engine execution.
+Advanced live 3D gestures, camera capture, external download parity, some compound/property combinations and physical gamepad coverage remain incomplete or unverified. The Inputs device selector is exposed through `workspace.subview` with a validated device ID and current tab. Legacy native-dialog workflows outside saved-project opening still need embedded-browser review. Complex engine triggers/modifiers remain unknown. The retained project recreation uses simplified score/reward layouts and manual progression rather than backend or engine execution.
 
 Legacy private project files were copied and hash-verified outside the generic working tree before removal. Git history still contains historical private material: this checkout's Git directory is not a public export. Public release requires a separate clean-history audit. Original saves and review data remain preserved; migration does not silently merge conflicting libraries or retire the previous live session.
 

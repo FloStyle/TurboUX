@@ -25,7 +25,7 @@ Full-shell captures are generated under ignored `.runtime/ux-review/`: `generic-
 
 Property forms now produce explicit `model.batch` edits (`project.fields`, `screen.fields`, control/action/setting upsert/remove and ordering). This replaces opaque full-project replacement for ordinary form edits. The finished batch is validated once, allowing a route and its caller to change atomically. Undo/Redo use validated `history.restore`. Scene import, exports and static Play simulation have named shared commands. Play keys use the same input resolver as the browser. Unsupported engine trigger/modifier semantics remain unknown.
 
-See [the action parity inventory](ux-action-parity.md) for implemented paths and gaps. A command in the catalog is not proof that every matching UI field has been exercised.
+A command in the catalog is not proof that every matching UI field has been exercised.
 
 ## Repairs found by the broader review
 
@@ -47,7 +47,7 @@ an unfocused destination, a single toggle change, and keyboard movement plus
 Enter. Typecheck and the service/MCP regression also pass. This is a focused
 interaction repair, not an expansion of the parity acceptance claim below.
 
-The [action inventory](ux-action-parity.md) records implemented paths, exercised subsets and residual gaps. The bridge deliberately remains limited to 14 names. Guide search/section selection, clipboard/monitor convenience actions, browser recovery, legacy local artboard preferences and live animation/3D gestures still lack named parity. Custom component combinations, builder dirty-draft/compound/3D combinations, every property/grid/3D field and physical gamepad behavior remain incompletely tested. These are not covered by catalog counts or the passing working-loop scenarios.
+The bridge deliberately remains limited to 14 names. Guide search/section selection, clipboard/monitor convenience actions, browser recovery, legacy local artboard preferences and live animation/3D gestures still lack named parity. Custom component combinations, builder dirty-draft/compound/3D combinations, every property/grid/3D field and physical gamepad behavior remain incompletely tested. These are not covered by catalog counts or the passing working-loop scenarios.
 
 Generic source staging without the private folder produces byte-identical HTML. Generic ZIP manifest/hash and private-marker checks and extracted generic/private launches are recorded by the package checks. Portable projects reopen with 31 verified assets in a fresh library. Existing tracked private project history is still not public-ready; see [migration handoff](public-migration-handoff.md). No relocation or publication was performed. This is a reviewable bounded candidate, not demo, complete parity, or V1 acceptance.
 

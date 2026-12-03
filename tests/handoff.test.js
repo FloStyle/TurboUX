@@ -9,4 +9,4 @@ test('handoff preserves authored geometry, hierarchy and behavior without claimi
  const before=JSON.stringify(working),report=exportHandoff({working,revision:7});
  assert.equal(report.revision,7);assert.deepEqual(report.screens[0].groups,screen.groups);assert.deepEqual(report.screens[0].widgets[0].geometry,control.box);assert.equal(report.screens[0].widgets[0].parent,'group.one');assert.equal(report.screens[0].widgets[0].native.confidence,'unresolved');assert.deepEqual(report.actions,working.actions);assert.equal(JSON.stringify(working),before);
 });
-test('shared presets cannot shadow bundled components',()=>{for(const id of ['button','glass-card','sample-hero_card'])assert.throws(()=>validatePreset({id,name:'Custom',type:'button'}),/reserved/);assert.equal(validatePreset({id:'team-card',name:'Custom',type:'button'}).id,'team-card');});
+test('shared presets cannot shadow bundled components',()=>{for(const id of ['button','glass-card','private-hero_card'])assert.throws(()=>validatePreset({id,name:'Custom',type:'button'}),/reserved/);assert.equal(validatePreset({id:'team-card',name:'Custom',type:'button'}).id,'team-card');});

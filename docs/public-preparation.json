@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "visibility": "private",
+  "publication_authorized": false,
+  "route": "retained-sanitized-history",
+  "tasks": [
+    {"id": "history-sanitize", "status": "done", "note": "History rewritten with git-filter-repo; private paths, names and addresses removed."},
+    {"id": "public-files", "status": "done", "note": "LICENSE, SECURITY, CONTRIBUTING, AGENTS, templates and workflow added."},
+    {"id": "tree-scan", "status": "pending", "note": "Run tools/check-public-tree.py on a clean checkout."},
+    {"id": "content-review", "status": "pending", "note": "Owner review of remaining docs, assets and vendored bundles."},
+    {"id": "generated-rebuild", "status": "pending", "note": "Rebuild generated files and compare bytes."},
+    {"id": "offline-gate", "status": "pending", "note": "npm ci, typecheck and service tests."},
+    {"id": "license-decision", "status": "pending", "note": "Confirm MPL-2.0, copied from TurboMCP."},
+    {"id": "github-controls", "status": "pending", "note": "Branch protection, vulnerability reporting, Actions permissions."},
+    {"id": "owner-authorization", "status": "pending", "note": "Explicit owner approval before visibility change."}
+  ]
+}

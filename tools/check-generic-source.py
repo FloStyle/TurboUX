@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import private_markers
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,7 @@ assert not (stage / 'local-examples').exists()
 subprocess.run([sys.executable, '-X', 'utf8', str(stage / 'tools/package.py')], cwd=stage, check=True)
 generated = (stage / 'index.html').read_bytes()
 assert generated == (root / 'index.html').read_bytes(), 'Generic build differs without private directory'
-assert not any(marker in generated for marker in [b'SAMPLE', b'current-game', b'SAMPLE_Main'])
+assert not any(marker in generated for marker in private_markers.markers())
 report = {'privateDirectoryPresent': False, 'sameGenericOutput': True, 'sha256': hashlib.sha256(generated).hexdigest()}
 (root / '.runtime/ux-review/generic-source-result.json').write_text(json.dumps(report, indent=2), encoding='utf8')
 print(json.dumps(report, indent=2))
