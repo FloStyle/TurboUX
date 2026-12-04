@@ -1087,9 +1087,18 @@ mod tests {
     fn file_times_truncate_as_node_does() {
         use std::time::Duration;
         // Values printed by Node: new Date(sec * 1e3 + nsec / 1e6).getTime().
-        assert_eq!(mtime_ms(Duration::new(1_752_135_566, 768_900_000)), 1_752_135_566_768);
-        assert_eq!(mtime_ms(Duration::new(1_752_135_566, 768_999_900)), 1_752_135_566_769);
-        assert_eq!(mtime_ms(Duration::new(1_741_774_073, 981_624_900)), 1_741_774_073_981);
+        assert_eq!(
+            mtime_ms(Duration::new(1_752_135_566, 768_900_000)),
+            1_752_135_566_768
+        );
+        assert_eq!(
+            mtime_ms(Duration::new(1_752_135_566, 768_999_900)),
+            1_752_135_566_769
+        );
+        assert_eq!(
+            mtime_ms(Duration::new(1_741_774_073, 981_624_900)),
+            1_741_774_073_981
+        );
         assert_eq!(mtime_ms(Duration::new(1, 500_000)), 1_000);
         assert_eq!(mtime_ms(Duration::ZERO), 0);
     }
