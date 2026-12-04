@@ -17,7 +17,13 @@ use crate::tree::{arr_at, num, str_at, truthy};
 /// Evidence levels.
 pub const EVIDENCE: [&str; 6] = ["E0", "E1", "E2", "E3", "E4", "E5"];
 /// Provenance values.
-pub const PROVENANCE: [&str; 5] = ["game", "authored", "ai-placeholder", "ai-accepted", "unknown"];
+pub const PROVENANCE: [&str; 5] = [
+    "game",
+    "authored",
+    "ai-placeholder",
+    "ai-accepted",
+    "unknown",
+];
 
 /// The last contract of a screen (`loadContracts`).
 #[derive(Clone, Debug, PartialEq)]
@@ -148,7 +154,6 @@ pub fn latest_revision(latest: &Json, depth: u8) -> Option<Json> {
         return None;
     }
     match latest {
-        Json::Null => None,
         Json::Number(_) => Some(latest.clone()),
         Json::String(s) => {
             let start = s.find(|c: char| c.is_ascii_digit())?;
@@ -190,7 +195,13 @@ fn js_key(v: &Json) -> String {
         Json::Number(_) => crate::tree::text(v),
         Json::Array(items) => items
             .iter()
-            .map(|x| if x.is_null() { String::new() } else { js_key(x) })
+            .map(|x| {
+                if x.is_null() {
+                    String::new()
+                } else {
+                    js_key(x)
+                }
+            })
             .collect::<Vec<_>>()
             .join(","),
         Json::Object(_) => "[object Object]".to_owned(),
@@ -298,7 +309,9 @@ pub fn build(input: &TrackerInput<'_>) -> Tracker {
     }
     let mut key_screens: HashMap<&str, Vec<&str>> = HashMap::new();
     for (st, key) in input.state_keys {
-        let Some(sc) = state_screen.get(st) else { continue };
+        let Some(sc) = state_screen.get(st) else {
+            continue;
+        };
         let list = key_screens.entry(key.as_str()).or_default();
         if !list.contains(&sc.as_str()) {
             list.push(sc.as_str());
@@ -330,8 +343,12 @@ pub fn build(input: &TrackerInput<'_>) -> Tracker {
         .iter()
         .enumerate()
         .map(|(index, s)| {
-            let st = status_screens.get(s.id.as_str()).filter(|v| truthy(Some(v)));
-            let list = screen_states.get(s.id.as_str()).map_or(&[][..], Vec::as_slice);
+            let st = status_screens
+                .get(s.id.as_str())
+                .filter(|v| truthy(Some(v)));
+            let list = screen_states
+                .get(s.id.as_str())
+                .map_or(&[][..], Vec::as_slice);
             let default_state = match &s.default {
                 Some(d) if list.iter().any(|x| x == d.as_str()) => Some(d.as_str().to_owned()),
                 _ => list.first().cloned(),
@@ -378,7 +395,10 @@ pub fn build(input: &TrackerInput<'_>) -> Tracker {
                 pattern,
                 default_state,
                 golden: obj! { "failed" => failed, "errors" => errors },
-                contract: contracts.iter().find(|c| c.screen == s.id.as_str()).map(|c| (*c).clone()),
+                contract: contracts
+                    .iter()
+                    .find(|c| c.screen == s.id.as_str())
+                    .map(|c| (*c).clone()),
                 lint,
                 evidence,
                 game: or_null(st.and_then(|v| v.get("game"))),
@@ -389,18 +409,28 @@ pub fn build(input: &TrackerInput<'_>) -> Tracker {
         .collect();
     for s in &screens {
         if s.evidence.is_none() {
-            warnings.push(format!("screen \"{}\" has no evidence level in status.json", s.id));
+            warnings.push(format!(
+                "screen \"{}\" has no evidence level in status.json",
+                s.id
+            ));
         }
     }
 
     let mut evidence = ObjectMap::new();
     for e in EVIDENCE {
-        let n = screens.iter().filter(|s| s.evidence.as_deref() == Some(e)).count();
+        let n = screens
+            .iter()
+            .filter(|s| s.evidence.as_deref() == Some(e))
+            .count();
         evidence.insert(e.into(), Json::from(n as u64));
     }
     let mut game = ObjectMap::new();
     for s in &screens {
-        let k = if truthy(Some(&s.game)) { js_key(&s.game) } else { "none".to_owned() };
+        let k = if truthy(Some(&s.game)) {
+            js_key(&s.game)
+        } else {
+            "none".to_owned()
+        };
         let n = game.get(k.as_str()).and_then(Json::as_u64).unwrap_or(0) + 1;
         game.insert(k.into(), Json::from(n));
     }
@@ -415,14 +445,25 @@ pub fn build(input: &TrackerInput<'_>) -> Tracker {
         })
         .unwrap_or_default();
     for p in PROVENANCE {
-        let n = rules.iter().filter(|r| str_at(r, "provenance") == Some(p)).count();
+        let n = rules
+            .iter()
+            .filter(|r| str_at(r, "provenance") == Some(p))
+            .count();
         provenance_rules.insert(p.into(), Json::from(n as u64));
     }
     let open = screens
         .iter()
-        .map(|s| s.issue_states.iter().filter(|x| *x != "fixed" && *x != "closed").count() as u64)
+        .map(|s| {
+            s.issue_states
+                .iter()
+                .filter(|x| *x != "fixed" && *x != "closed")
+                .count() as u64
+        })
         .sum::<u64>();
-    let total = screens.iter().map(|s| s.issue_states.len() as u64).sum::<u64>();
+    let total = screens
+        .iter()
+        .map(|s| s.issue_states.len() as u64)
+        .sum::<u64>();
     let lint = findings.map(|list| {
         let mut c = [0u64; 3];
         let mut fresh = 0u64;
@@ -476,9 +517,18 @@ mod tests {
         assert_eq!(norm_id("list.item[12].label[3]"), "list.item[*].label[*]");
         assert_eq!(norm_id("a[x]"), "a[x]");
         assert_eq!(norm_id("a[1"), "a[1");
-        assert_eq!(latest_revision(&obj! { "revision" => 3u64 }, 0), Some(Json::from(3u64)));
-        assert_eq!(latest_revision(&Json::from("rev-12"), 0), Some(Json::from(12u64)));
-        assert_eq!(latest_revision(&obj! { "rev" => obj! { "latest" => "x" } }, 0), None);
+        assert_eq!(
+            latest_revision(&obj! { "revision" => 3u64 }, 0),
+            Some(Json::from(3u64))
+        );
+        assert_eq!(
+            latest_revision(&Json::from("rev-12"), 0),
+            Some(Json::from(12u64))
+        );
+        assert_eq!(
+            latest_revision(&obj! { "rev" => obj! { "latest" => "x" } }, 0),
+            None
+        );
         assert_eq!(latest_revision(&Json::Bool(true), 0), None);
     }
 }

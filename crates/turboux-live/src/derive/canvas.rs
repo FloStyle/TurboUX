@@ -121,7 +121,9 @@ pub fn cut(s: &str, n: usize) -> String {
     }
     let trimmed = turboux_core::json::js_trim(&out).len();
     // trimEnd only: the start has no space after the collapse.
-    let mut end = out.trim_end_matches(turboux_core::json::is_js_space).to_owned();
+    let mut end = out
+        .trim_end_matches(turboux_core::json::is_js_space)
+        .to_owned();
     if trimmed == 0 {
         end.clear();
     }
@@ -199,10 +201,17 @@ pub fn seed_layout(
         return Vec::new();
     }
     let ids: HashSet<&str> = screens.iter().map(|(id, _)| id.as_str()).collect();
-    let mut next: HashMap<&str, Vec<&str>> = screens.iter().map(|(id, _)| (id.as_str(), Vec::new())).collect();
+    let mut next: HashMap<&str, Vec<&str>> = screens
+        .iter()
+        .map(|(id, _)| (id.as_str(), Vec::new()))
+        .collect();
     for pass in [false, true] {
         for (from, to, kind) in edges {
-            if *kind == pass && ids.contains(from.as_str()) && ids.contains(to.as_str()) && from != to {
+            if *kind == pass
+                && ids.contains(from.as_str())
+                && ids.contains(to.as_str())
+                && from != to
+            {
                 if let Some(list) = next.get_mut(from.as_str()) {
                     list.push(to.as_str());
                 }
@@ -216,7 +225,12 @@ pub fn seed_layout(
         Some(s) if ids.contains(s) => s,
         _ => first,
     };
-    fn visit<'a>(id: &str, rank: &mut HashMap<&'a str, usize>, queue: &mut std::collections::VecDeque<&'a str>, owner: &HashSet<&'a str>) {
+    fn visit<'a>(
+        id: &str,
+        rank: &mut HashMap<&'a str, usize>,
+        queue: &mut std::collections::VecDeque<&'a str>,
+        owner: &HashSet<&'a str>,
+    ) {
         if let Some(k) = owner.get(id) {
             if !rank.contains_key(k) {
                 let n = rank.len();
@@ -235,7 +249,11 @@ pub fn seed_layout(
         visit(id, &mut rank, &mut queue, &ids);
     }
     let mut order: Vec<&str> = Vec::new();
-    for g in groups.iter().map(String::as_str).chain(screens.iter().map(|(_, g)| g.as_str())) {
+    for g in groups
+        .iter()
+        .map(String::as_str)
+        .chain(screens.iter().map(|(_, g)| g.as_str()))
+    {
         if !order.contains(&g) {
             order.push(g);
         }
@@ -274,10 +292,17 @@ pub fn seed_layout(
                 let mut rows = n.min(min_rows.max(n.div_ceil(max_columns)));
                 let columns = n.div_ceil(rows.max(1));
                 rows = n.div_ceil(columns.max(1));
-                Block { lane: i, rows, columns, x: 0.0, y: 0.0 }
+                Block {
+                    lane: i,
+                    rows,
+                    columns,
+                    x: 0.0,
+                    y: 0.0,
+                }
             })
             .collect();
-        let (mut x, mut y, mut used, mut shelf, mut width) = (0.0f64, 0.0f64, 0usize, 0usize, 0.0f64);
+        let (mut x, mut y, mut used, mut shelf, mut width) =
+            (0.0f64, 0.0f64, 0usize, 0usize, 0.0f64);
         for b in &mut blocks {
             if used > 0 && used + b.columns > max_columns {
                 y += block_h(shelf) + o.lane_gap_y;
@@ -307,7 +332,9 @@ pub fn seed_layout(
     }
     let mut out = Vec::with_capacity(screens.len());
     for b in best.map(|(b, _)| b).unwrap_or_default() {
-        let Some((_, ids)) = lanes.get(b.lane) else { continue };
+        let Some((_, ids)) = lanes.get(b.lane) else {
+            continue;
+        };
         for (index, id) in ids.iter().enumerate() {
             let col = index % b.columns.max(1);
             let row = index / b.columns.max(1);
@@ -347,7 +374,10 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
         return Err("flow.json has no screens".to_owned());
     }
     if screens.len() > 60 {
-        return Err(format!("flow.json has {} screens; the canvas schema allows 60", screens.len()));
+        return Err(format!(
+            "flow.json has {} screens; the canvas schema allows 60",
+            screens.len()
+        ));
     }
     let mut ids = HashSet::new();
     for s in screens {
@@ -356,15 +386,27 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
     let group_of = |s: &Json| as_text(s.get("group"));
     let flow_groups = arr_at(input.flow, "groups");
     let mut group_order: Vec<String> = Vec::new();
-    for g in flow_groups.iter().map(|g| as_text(g.get("id"))).chain(screens.iter().map(group_of)) {
+    for g in flow_groups
+        .iter()
+        .map(|g| as_text(g.get("id")))
+        .chain(screens.iter().map(group_of))
+    {
         if !group_order.contains(&g) {
             group_order.push(g);
         }
     }
-    let rank = |s: &Json| group_order.iter().position(|g| *g == group_of(s)).unwrap_or(usize::MAX);
+    let rank = |s: &Json| {
+        group_order
+            .iter()
+            .position(|g| *g == group_of(s))
+            .unwrap_or(usize::MAX)
+    };
     let mut ordered: Vec<&Json> = screens.iter().collect();
     ordered.sort_by_key(|s| rank(s));
-    let first_id = screens.first().map(|s| as_text(s.get("id"))).unwrap_or_default();
+    let first_id = screens
+        .first()
+        .map(|s| as_text(s.get("id")))
+        .unwrap_or_default();
     let start = match str_at(input.flow, "start") {
         Some(s) if ids.contains(s) => s.to_owned(),
         _ => first_id,
@@ -373,7 +415,11 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
         .iter()
         .map(|g| {
             let id = as_text(g.get("id"));
-            let title = if truthy(g.get("title")) { as_text(g.get("title")) } else { id.clone() };
+            let title = if truthy(g.get("title")) {
+                as_text(g.get("title"))
+            } else {
+                id.clone()
+            };
             (id, title)
         })
         .collect();
@@ -382,7 +428,11 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
         .iter()
         .map(|s| {
             let id = as_text(s.get("id"));
-            let title = if truthy(s.get("title")) { as_text(s.get("title")) } else { id.clone() };
+            let title = if truthy(s.get("title")) {
+                as_text(s.get("title"))
+            } else {
+                id.clone()
+            };
             (id, title)
         })
         .collect();
@@ -396,13 +446,21 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
     let viewport = input.manifest.get("viewport");
     let stage = input.manifest.get("stage");
     let int_at = |v: Option<&Json>, k: &str| -> Option<f64> {
-        v.and_then(|x| x.get(k)).and_then(Json::as_f64).filter(|f| f.fract() == 0.0)
+        v.and_then(|x| x.get(k))
+            .and_then(Json::as_f64)
+            .filter(|f| f.fract() == 0.0)
     };
     let num_at = |v: Option<&Json>, k: &str| -> Option<f64> {
-        v.and_then(|x| x.get(k)).and_then(Json::as_f64).filter(|f| *f != 0.0 && !f.is_nan())
+        v.and_then(|x| x.get(k))
+            .and_then(Json::as_f64)
+            .filter(|f| *f != 0.0 && !f.is_nan())
     };
-    let width = int_at(stage, "designWidth").or_else(|| num_at(viewport, "width")).unwrap_or(1920.0);
-    let height = int_at(stage, "designHeight").or_else(|| num_at(viewport, "height")).unwrap_or(1080.0);
+    let width = int_at(stage, "designWidth")
+        .or_else(|| num_at(viewport, "width"))
+        .unwrap_or(1920.0);
+    let height = int_at(stage, "designHeight")
+        .or_else(|| num_at(viewport, "height"))
+        .unwrap_or(1080.0);
     let mut warnings = Vec::new();
 
     let mut out: Vec<Json> = Vec::with_capacity(ordered.len());
@@ -413,7 +471,11 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
                 .states
                 .iter()
                 .map(|(sid, t)| {
-                    let title = if t.is_empty() { state_title.get(sid).cloned().unwrap_or_else(|| sid.clone()) } else { t.clone() };
+                    let title = if t.is_empty() {
+                        state_title.get(sid).cloned().unwrap_or_else(|| sid.clone())
+                    } else {
+                        t.clone()
+                    };
                     (sid.clone(), title)
                 })
                 .collect(),
@@ -421,7 +483,10 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
                 .iter()
                 .map(|v| {
                     let sid = as_text(Some(v));
-                    let t = state_title.get(&sid).cloned().unwrap_or_else(|| sid.clone());
+                    let t = state_title
+                        .get(&sid)
+                        .cloned()
+                        .unwrap_or_else(|| sid.clone());
                     (sid, t)
                 })
                 .collect(),
@@ -436,11 +501,21 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
                 _ => list.first().map(|(x, _)| x.clone()),
             })
             .filter(|d| !d.is_empty());
-        let evidence_level = sum.get(id.as_str()).and_then(|x| x.evidence.clone()).filter(|e| !e.is_empty());
+        let evidence_level = sum
+            .get(id.as_str())
+            .and_then(|x| x.evidence.clone())
+            .filter(|e| !e.is_empty());
         let pats = patterns(s);
-        let pattern_text = pats.iter().map(|p| as_text(Some(p))).collect::<Vec<_>>().join(", ");
+        let pattern_text = pats
+            .iter()
+            .map(|p| as_text(Some(p)))
+            .collect::<Vec<_>>()
+            .join(", ");
         let group = group_of(s);
-        let lane_source = group_title.get(&group).cloned().unwrap_or_else(|| group.clone());
+        let lane_source = group_title
+            .get(&group)
+            .cloned()
+            .unwrap_or_else(|| group.clone());
         let mut screen = obj! {
             "id" => id.as_str(),
             "kind" => if id == start { "screen" } else { "menu" },
@@ -461,28 +536,40 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
                     .take(64)
                     .map(|(sid, t)| obj! { "id" => sid.as_str(), "title" => t.as_str() })
                     .collect();
-                set(&mut screen, "live", obj! {
-                    "project" => pid.as_str(),
-                    "screen" => id.as_str(),
-                    "defaultState" => def.as_str(),
-                    "states" => states,
-                    "pattern" => pats.iter().take(8).cloned().collect::<Vec<_>>(),
-                });
+                set(
+                    &mut screen,
+                    "live",
+                    obj! {
+                        "project" => pid.as_str(),
+                        "screen" => id.as_str(),
+                        "defaultState" => def.as_str(),
+                        "states" => states,
+                        "pattern" => pats.iter().take(8).cloned().collect::<Vec<_>>(),
+                    },
+                );
                 if input.thumbs.is_none_or(|t| t.contains(def)) {
                     let state_name = state_title.get(def).cloned().unwrap_or_else(|| def.clone());
-                    let title_or_id = if truthy(s.get("title")) { as_text(s.get("title")) } else { id.clone() };
-                    set(&mut screen, "reference", obj! {
-                        "image" => format!("{prefix}/thumb/{def}.png"),
-                        "alt" => text(Some(&Json::from(format!("{title_or_id}, state {state_name}"))), 200, &id),
-                        "width" => num(width),
-                        "height" => num(height),
-                        "evidence" => obj! {
-                            "status" => "observed",
-                            "method" => "browser-replay",
-                            "note" => text(Some(&Json::from(format!("Golden picture of state {def}, captured from the live mockup."))), 400, "Golden picture."),
+                    let title_or_id = if truthy(s.get("title")) {
+                        as_text(s.get("title"))
+                    } else {
+                        id.clone()
+                    };
+                    set(
+                        &mut screen,
+                        "reference",
+                        obj! {
+                            "image" => format!("{prefix}/thumb/{def}.png"),
+                            "alt" => text(Some(&Json::from(format!("{title_or_id}, state {state_name}"))), 200, &id),
+                            "width" => num(width),
+                            "height" => num(height),
+                            "evidence" => obj! {
+                                "status" => "observed",
+                                "method" => "browser-replay",
+                                "note" => text(Some(&Json::from(format!("Golden picture of state {def}, captured from the live mockup."))), 400, "Golden picture."),
+                            },
+                            "hotspots" => Vec::<Json>::new(),
                         },
-                        "hotspots" => Vec::<Json>::new(),
-                    });
+                    );
                 }
             }
         }
@@ -505,7 +592,11 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
                 None => "undefined".to_owned(),
                 Some(x) => as_text(Some(x)),
             };
-            warnings.push(format!("edge {at} ({} -> {}): unknown screen, skipped", shown(e.get("from")), shown(e.get("to"))));
+            warnings.push(format!(
+                "edge {at} ({} -> {}): unknown screen, skipped",
+                shown(e.get("from")),
+                shown(e.get("to"))
+            ));
             continue;
         };
         let action_id = format!("route.{at}");
@@ -515,7 +606,9 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
             "rules" => vec![obj! { "effects" => vec![obj! { "type" => "visit", "screen" => to.as_str() }] }],
         };
         actions.push(action);
-        let Some(Json::Object(screen)) = out.get_mut(fi) else { continue };
+        let Some(Json::Object(screen)) = out.get_mut(fi) else {
+            continue;
+        };
         let kind = str_at(e, "kind");
         if kind == Some("back") && !truthy(screen.get("back")) {
             screen.insert("back".into(), Json::from(action_id.as_str()));
@@ -525,14 +618,27 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
             screen.insert("pause".into(), Json::from(action_id.as_str()));
             continue;
         }
-        let count = screen.get("controls").and_then(Json::as_array).map_or(0, Vec::len);
+        let count = screen
+            .get("controls")
+            .and_then(Json::as_array)
+            .map_or(0, Vec::len);
         if count >= 40 {
-            warnings.push(format!("edge {at}: screen \"{from_id}\" has more than 40 routes; not drawn"));
+            warnings.push(format!(
+                "edge {at}: screen \"{from_id}\" has more than 40 routes; not drawn"
+            ));
             actions.pop();
             continue;
         }
-        let kind_text = if truthy(e.get("kind")) { format!("[{}] ", as_text(e.get("kind"))) } else { String::new() };
-        let via = if truthy(e.get("via")) { as_text(e.get("via")) } else { format!("To {to}") };
+        let kind_text = if truthy(e.get("kind")) {
+            format!("[{}] ", as_text(e.get("kind")))
+        } else {
+            String::new()
+        };
+        let via = if truthy(e.get("via")) {
+            as_text(e.get("via"))
+        } else {
+            format!("To {to}")
+        };
         let mut control = obj! {
             "id" => format!("{from_id}.route-{}", count + 1),
             "type" => "button",
@@ -547,14 +653,21 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
             if truthy(e.get("note")) {
                 parts.push(as_text(e.get("note")));
             }
-            set(&mut control, "detail", text(Some(&Json::from(parts.join(". "))), 400, "Route"));
+            set(
+                &mut control,
+                "detail",
+                text(Some(&Json::from(parts.join(". "))), 400, "Route"),
+            );
         }
         if let Some(Json::Array(list)) = screen.get_mut("controls") {
             list.push(control);
         }
     }
     if actions.len() > 160 {
-        return Err(format!("flow.json has {} routes; the canvas schema allows 160 actions", actions.len()));
+        return Err(format!(
+            "flow.json has {} routes; the canvas schema allows 160 actions",
+            actions.len()
+        ));
     }
     for s in &mut out {
         let first = s
@@ -581,7 +694,9 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
     if bytes > MAX_CANVAS_BYTES {
         if let Some(Json::Array(list)) = doc.as_object_mut().and_then(|m| m.get_mut("screens")) {
             for s in list {
-                if let Some(Json::Array(controls)) = s.as_object_mut().and_then(|m| m.get_mut("controls")) {
+                if let Some(Json::Array(controls)) =
+                    s.as_object_mut().and_then(|m| m.get_mut("controls"))
+                {
                     for c in controls {
                         if let Some(m) = c.as_object_mut() {
                             m.remove("detail");
@@ -593,17 +708,38 @@ pub fn build(input: &CanvasInput<'_>) -> Result<CanvasDoc, String> {
         bytes = crate::tree::text(&doc).len();
         warnings.push("control details removed: the document exceeded 256 KiB".to_owned());
         if bytes > MAX_CANVAS_BYTES {
-            return Err(format!("canvas document is {bytes} bytes; the limit is {MAX_CANVAS_BYTES}"));
+            return Err(format!(
+                "canvas document is {bytes} bytes; the limit is {MAX_CANVAS_BYTES}"
+            ));
         }
     }
-    let seed_screens: Vec<(String, String)> = screens.iter().map(|s| (as_text(s.get("id")), group_of(s))).collect();
+    let seed_screens: Vec<(String, String)> = screens
+        .iter()
+        .map(|s| (as_text(s.get("id")), group_of(s)))
+        .collect();
     let seed_edges: Vec<(String, String, bool)> = arr_at(input.flow, "edges")
         .iter()
-        .map(|e| (as_text(e.get("from")), as_text(e.get("to")), truthy(e.get("kind"))))
+        .map(|e| {
+            (
+                as_text(e.get("from")),
+                as_text(e.get("to")),
+                truthy(e.get("kind")),
+            )
+        })
         .collect();
     let seed_groups: Vec<String> = flow_groups.iter().map(|g| as_text(g.get("id"))).collect();
-    let positions = seed_layout(str_at(input.flow, "start"), &seed_screens, &seed_edges, &seed_groups);
-    Ok(CanvasDoc { doc, warnings, bytes, positions })
+    let positions = seed_layout(
+        str_at(input.flow, "start"),
+        &seed_screens,
+        &seed_edges,
+        &seed_groups,
+    );
+    Ok(CanvasDoc {
+        doc,
+        warnings,
+        bytes,
+        positions,
+    })
 }
 
 /// An empty object node.
@@ -628,9 +764,21 @@ mod tests {
 
     #[test]
     fn seed_layout_places_every_screen() {
-        let screens = vec![("home".to_owned(), "main".to_owned()), ("shop".to_owned(), "main".to_owned()), ("pop".to_owned(), "popups".to_owned())];
-        let edges = vec![("home".to_owned(), "shop".to_owned(), false), ("shop".to_owned(), "pop".to_owned(), false)];
-        let p = seed_layout(Some("home"), &screens, &edges, &["main".to_owned(), "popups".to_owned()]);
+        let screens = vec![
+            ("home".to_owned(), "main".to_owned()),
+            ("shop".to_owned(), "main".to_owned()),
+            ("pop".to_owned(), "popups".to_owned()),
+        ];
+        let edges = vec![
+            ("home".to_owned(), "shop".to_owned(), false),
+            ("shop".to_owned(), "pop".to_owned(), false),
+        ];
+        let p = seed_layout(
+            Some("home"),
+            &screens,
+            &edges,
+            &["main".to_owned(), "popups".to_owned()],
+        );
         assert_eq!(p.len(), 3);
         assert_eq!(p.first().map(|x| x.0.as_str()), Some("home"));
     }

@@ -26,10 +26,10 @@ use turboux_core::model::service::{JobArgs, JobStatus, JobType};
 use turboux_core::validate::now_iso;
 
 use crate::error::{ApiError, ApiResult};
-use turboux_core::storage::ProjectStore as _;
 use crate::obj;
 use crate::project::Project;
 use crate::tree::{arr_at, set, str_at};
+use turboux_core::storage::ProjectStore as _;
 
 /// Log lines kept per job.
 pub const MAX_LOG: usize = 200;
@@ -74,7 +74,12 @@ impl LogSink {
 /// `cancel` becomes true.
 pub trait ToolRunner: Send + Sync + fmt::Debug {
     /// Runs the command.
-    fn run<'a>(&'a self, args: &'a [String], log: LogSink, cancel: watch::Receiver<bool>) -> BoxFuture<'a, i32>;
+    fn run<'a>(
+        &'a self,
+        args: &'a [String],
+        log: LogSink,
+        cancel: watch::Receiver<bool>,
+    ) -> BoxFuture<'a, i32>;
 }
 
 /// A tooling command that runs in process (implemented by the Rust tooling crates; the shape
@@ -122,14 +127,22 @@ impl std::io::Write for LineWriter {
 }
 
 impl ToolRunner for ToolSet {
-    fn run<'a>(&'a self, args: &'a [String], log: LogSink, cancel: watch::Receiver<bool>) -> BoxFuture<'a, i32> {
+    fn run<'a>(
+        &'a self,
+        args: &'a [String],
+        log: LogSink,
+        cancel: watch::Receiver<bool>,
+    ) -> BoxFuture<'a, i32> {
         Box::pin(async move {
             let name = args.first().map_or("", String::as_str);
             if let Some(tool) = self.tools.iter().find(|t| t.name() == name).cloned() {
                 let rest: Vec<String> = args.iter().skip(1).cloned().collect();
                 let sink = log.clone();
                 let done = tokio::task::spawn_blocking(move || {
-                    let mut w = LineWriter { log: sink, partial: Vec::new() };
+                    let mut w = LineWriter {
+                        log: sink,
+                        partial: Vec::new(),
+                    };
                     let code = tool.run(&rest, &mut w);
                     if !w.partial.is_empty() {
                         let text = String::from_utf8_lossy(&w.partial).into_owned();
@@ -140,12 +153,11 @@ impl ToolRunner for ToolSet {
                 .await;
                 return done.unwrap_or(-1);
             }
-            match &self.fallback {
-                Some(f) => f.run(args, log, cancel).await,
-                None => {
-                    log.line(&format!("error: unknown command \"{name}\" (no worker)"));
-                    -1
-                }
+            if let Some(f) = &self.fallback {
+                f.run(args, log, cancel).await
+            } else {
+                log.line(&format!("error: unknown command \"{name}\" (no worker)"));
+                -1
             }
         })
     }
@@ -235,7 +247,12 @@ fn kill_tree(pid: u32) {
 }
 
 impl ToolRunner for WorkerProcess {
-    fn run<'a>(&'a self, args: &'a [String], log: LogSink, mut cancel: watch::Receiver<bool>) -> BoxFuture<'a, i32> {
+    fn run<'a>(
+        &'a self,
+        args: &'a [String],
+        log: LogSink,
+        mut cancel: watch::Receiver<bool>,
+    ) -> BoxFuture<'a, i32> {
         Box::pin(async move {
             let mut cmd = tokio::process::Command::new(&self.program);
             cmd.args(&self.prefix)
@@ -257,8 +274,14 @@ impl ToolRunner for WorkerProcess {
                     return -1;
                 }
             };
-            let out = child.stdout.take().map(|s| tokio::spawn(pump(s, log.clone())));
-            let err = child.stderr.take().map(|s| tokio::spawn(pump(s, log.clone())));
+            let out = child
+                .stdout
+                .take()
+                .map(|s| tokio::spawn(pump(s, log.clone())));
+            let err = child
+                .stderr
+                .take()
+                .map(|s| tokio::spawn(pump(s, log.clone())));
             let pid = child.id();
             let code = tokio::select! {
                 status = child.wait() => status.ok().and_then(|s| s.code()).unwrap_or(-1),
@@ -306,7 +329,8 @@ fn collect_line(c: Collect, line: &str) -> Option<String> {
 
 // `^FAIL (\S+)`: the word must start right after the one space.
 fn r_starts_non_space(line: &str, prefix: &str, word: &str) -> bool {
-    line.get(prefix.len()..).is_some_and(|r| r.starts_with(word))
+    line.get(prefix.len()..)
+        .is_some_and(|r| r.starts_with(word))
 }
 
 /// What decides the end of a step after its exit code.
@@ -394,7 +418,9 @@ pub fn plain(path: &Path) -> String {
     let s = path.to_string_lossy();
     match s.strip_prefix(r"\\?\") {
         Some(rest) if rest.as_bytes().get(1) == Some(&b':') => rest.to_owned(),
-        Some(rest) => rest.strip_prefix("UNC\\").map_or_else(|| s.to_string(), |u| format!(r"\\{u}")),
+        Some(rest) => rest
+            .strip_prefix("UNC\\")
+            .map_or_else(|| s.to_string(), |u| format!(r"\\{u}")),
         None => s.into_owned(),
     }
 }
@@ -409,18 +435,26 @@ pub fn browser_ports() -> ApiResult<Vec<String>> {
             .or_else(|| std::env::var(old).ok().filter(|v| !v.is_empty()));
         match v {
             None => Ok(fallback),
-            Some(v) => v
-                .parse::<u16>()
-                .ok()
-                .filter(|n| *n >= 1024)
-                .ok_or_else(|| ApiError::status(500, format!("{name} must be a port number (1024..65535)"))),
+            Some(v) => v.parse::<u16>().ok().filter(|n| *n >= 1024).ok_or_else(|| {
+                ApiError::status(500, format!("{name} must be a port number (1024..65535)"))
+            }),
         }
     }
     Ok(vec![
         "--http-port".to_owned(),
-        port("TURBOUX_GOLDEN_HTTP_PORT", "TURBOUI_GOLDEN_HTTP_PORT", GOLDEN_HTTP_PORT)?.to_string(),
+        port(
+            "TURBOUX_GOLDEN_HTTP_PORT",
+            "TURBOUI_GOLDEN_HTTP_PORT",
+            GOLDEN_HTTP_PORT,
+        )?
+        .to_string(),
         "--cdp-port".to_owned(),
-        port("TURBOUX_GOLDEN_CDP_PORT", "TURBOUI_GOLDEN_CDP_PORT", GOLDEN_CDP_PORT)?.to_string(),
+        port(
+            "TURBOUX_GOLDEN_CDP_PORT",
+            "TURBOUI_GOLDEN_CDP_PORT",
+            GOLDEN_CDP_PORT,
+        )?
+        .to_string(),
     ])
 }
 
@@ -428,11 +462,15 @@ pub fn browser_ports() -> ApiResult<Vec<String>> {
 pub fn page_file_name(manifest: &Json, id: &str) -> String {
     let src = manifest.get("source");
     let raw = src
-        .and_then(|s| str_at(s, "path").filter(|p| !p.is_empty()).or_else(|| str_at(s, "file")))
+        .and_then(|s| {
+            str_at(s, "path")
+                .filter(|p| !p.is_empty())
+                .or_else(|| str_at(s, "file"))
+        })
         .unwrap_or("");
     let base = raw.rsplit(['/', '\\']).next().unwrap_or("");
     let lower = base.to_ascii_lowercase();
-    if turboux_core::validate::is_safe_name(base) && (lower.ends_with(".html") || lower.ends_with(".htm")) {
+    if turboux_core::validate::is_safe_name(base) && crate::tree::is_html_name(&lower) {
         base.to_owned()
     } else {
         format!("{id}.html")
@@ -440,7 +478,12 @@ pub fn page_file_name(manifest: &Json, id: &str) -> String {
 }
 
 fn tool(args: Vec<String>) -> Step {
-    Step::Tool { args, ok: None, collect: None, after: After::Code }
+    Step::Tool {
+        args,
+        ok: None,
+        collect: None,
+        after: After::Code,
+    }
 }
 
 fn s(v: &str) -> String {
@@ -468,7 +511,13 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
             out.report = Some("lint");
             let mut a = vec![s("lint"), s("--project"), dir.clone()];
             a.extend(g());
-            a.extend([s("--json"), lint.clone(), s("--report"), plain(&report.join("lint.html")), s("--quiet")]);
+            a.extend([
+                s("--json"),
+                lint.clone(),
+                s("--report"),
+                plain(&report.join("lint.html")),
+                s("--quiet"),
+            ]);
             vec![tool(a)]
         }
         JobArgs::Flow => {
@@ -485,12 +534,23 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
             if p.exists(".turboux/lint/findings.json") {
                 a.extend([s("--lint"), lint.clone()]);
             }
-            a.extend([s("--out"), plain(&report.join("tracker.html")), s("--json"), plain(&report.join("tracker.json"))]);
+            a.extend([
+                s("--out"),
+                plain(&report.join("tracker.html")),
+                s("--json"),
+                plain(&report.join("tracker.json")),
+            ]);
             vec![tool(a)]
         }
         JobArgs::Freeze { screen, note } => {
             out.screen = Some(screen.as_str().to_owned());
-            let mut a = vec![s("freeze"), s("--project"), dir.clone(), s("--screen"), screen.as_str().to_owned()];
+            let mut a = vec![
+                s("freeze"),
+                s("--project"),
+                dir.clone(),
+                s("--screen"),
+                screen.as_str().to_owned(),
+            ];
             a.extend(g());
             if let Some(n) = note {
                 a.extend([s("--note"), n.clone()]);
@@ -499,7 +559,14 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
         }
         JobArgs::Export { lite } => {
             let file = format!("{id}{}", if *lite { ".lite.html" } else { ".html" });
-            let mut a = vec![s("build"), s("--project"), dir.clone(), s("--single"), s("--out"), plain(&work.join("share").join(&file))];
+            let mut a = vec![
+                s("build"),
+                s("--project"),
+                dir.clone(),
+                s("--single"),
+                s("--out"),
+                plain(&work.join("share").join(&file)),
+            ];
             if *lite {
                 a.push(s("--lite"));
             }
@@ -509,15 +576,28 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
         JobArgs::Golden { only } => {
             out.golden = true;
             let mut capture = vec![
-                s("golden"), s("capture"), s("--project"), dir.clone(), s("--file"),
-                plain(&work.join("golden-build").join("index.html")), s("--out"), golden.clone(),
+                s("golden"),
+                s("capture"),
+                s("--project"),
+                dir.clone(),
+                s("--file"),
+                plain(&work.join("golden-build").join("index.html")),
+                s("--out"),
+                golden.clone(),
             ];
             capture.extend(browser_ports()?);
             if let Some(o) = only {
                 capture.extend([s("--only"), o.clone()]);
             }
             vec![
-                tool(vec![s("build"), s("--project"), dir.clone(), s("--out"), golden_build.clone(), s("--no-overrides")]),
+                tool(vec![
+                    s("build"),
+                    s("--project"),
+                    dir.clone(),
+                    s("--out"),
+                    golden_build.clone(),
+                    s("--no-overrides"),
+                ]),
                 tool(capture),
             ]
         }
@@ -536,36 +616,80 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
         }
         JobArgs::ProvenanceFill => {
             out.api = Some("provenance");
-            vec![tool(vec![s("provenance"), s("fill"), s("--project"), dir.clone()])]
+            vec![tool(vec![
+                s("provenance"),
+                s("fill"),
+                s("--project"),
+                dir.clone(),
+            ])]
         }
         JobArgs::UnrealIndex => {
             out.api = Some("bindings");
             out.index = true;
-            vec![tool(vec![s("unreal"), s("index"), s("--project"), dir.clone()])]
+            vec![tool(vec![
+                s("unreal"),
+                s("index"),
+                s("--project"),
+                dir.clone(),
+            ])]
         }
         JobArgs::Kit => {
             let file = format!("{id}.kit.html");
-            let a = vec![s("kit"), s("--project"), dir.clone(), s("--out"), plain(&work.join("kit").join(&file))];
+            let a = vec![
+                s("kit"),
+                s("--project"),
+                dir.clone(),
+                s("--out"),
+                plain(&work.join("kit").join(&file)),
+            ];
             out.kit = Some(file);
             vec![tool(a)]
         }
         JobArgs::PublishPage => {
             let file = page_file_name(&p.manifest()?.tree, id);
-            let a = vec![s("build"), s("--project"), dir.clone(), s("--exact"), s("--out"), plain(&work.join("page").join(&file))];
+            let a = vec![
+                s("build"),
+                s("--project"),
+                dir.clone(),
+                s("--exact"),
+                s("--out"),
+                plain(&work.join("page").join(&file)),
+            ];
             out.page = Some(file);
             vec![tool(a)]
         }
         JobArgs::IntakeCheck { name } => {
             out.intake = Some(name.as_str().to_owned());
-            let mut a = vec![s("intake"), s("check"), s("--project"), dir.clone(), s("--name"), name.as_str().to_owned()];
+            let mut a = vec![
+                s("intake"),
+                s("check"),
+                s("--project"),
+                dir.clone(),
+                s("--name"),
+                name.as_str().to_owned(),
+            ];
             a.extend(browser_ports()?);
             vec![tool(a)]
         }
-        JobArgs::ConceptDiff { screen, concept, propose } => {
-            let diff = root.join("concepts").join(screen.as_str()).join(concept.as_str()).join("diff.json");
+        JobArgs::ConceptDiff {
+            screen,
+            concept,
+            propose,
+        } => {
+            let diff = root
+                .join("concepts")
+                .join(screen.as_str())
+                .join(concept.as_str())
+                .join("diff.json");
             let mut a = vec![
-                s("concept"), s("diff"), s("--project"), dir.clone(), s("--screen"), screen.as_str().to_owned(),
-                s("--concept"), concept.as_str().to_owned(),
+                s("concept"),
+                s("diff"),
+                s("--project"),
+                dir.clone(),
+                s("--screen"),
+                screen.as_str().to_owned(),
+                s("--concept"),
+                concept.as_str().to_owned(),
             ];
             a.extend(g());
             a.extend([s("--json"), plain(&diff)]);
@@ -578,10 +702,20 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
             vec![tool(a)]
         }
         JobArgs::OverridesVerify { records, close } => {
-            let joined: Vec<&str> = records.iter().map(|r| r.as_str()).collect();
+            let joined: Vec<&str> = records
+                .iter()
+                .map(turboux_core::ids::RecordId::as_str)
+                .collect();
             let folder: String = joined.join("_").chars().take(60).collect();
             let verify = work.join("verify").join(folder).join("verify.json");
-            let mut a = vec![s("overrides"), s("verify"), s("--project"), dir.clone(), s("--records"), joined.join(",")];
+            let mut a = vec![
+                s("overrides"),
+                s("verify"),
+                s("--project"),
+                dir.clone(),
+                s("--records"),
+                joined.join(","),
+            ];
             a.extend(g());
             a.extend(browser_ports()?);
             if *close {
@@ -590,7 +724,12 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
             out.records = Some(joined.iter().map(|x| (*x).to_owned()).collect());
             out.api = Some("overrides");
             out.verify = Some(verify.clone());
-            vec![Step::Tool { args: a, ok: Some(vec![0, 1]), collect: None, after: After::Verdict(verify) }]
+            vec![Step::Tool {
+                args: a,
+                ok: Some(vec![0, 1]),
+                collect: None,
+                after: After::Verdict(verify),
+            }]
         }
         JobArgs::Sync => {
             let m = p.manifest()?;
@@ -605,24 +744,55 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
             let copy = folder.join(page_file_name(&m.tree, id));
             let sync_golden = folder.join("golden");
             let mut capture = vec![
-                s("golden"), s("capture"), s("--project"), dir.clone(), s("--file"),
-                plain(&work.join("golden-build").join("index.html")), s("--out"), plain(&sync_golden),
+                s("golden"),
+                s("capture"),
+                s("--project"),
+                dir.clone(),
+                s("--file"),
+                plain(&work.join("golden-build").join("index.html")),
+                s("--out"),
+                plain(&sync_golden),
             ];
             capture.extend(browser_ports()?);
             out.report = Some("sync");
             out.sync = Some(stamp);
             vec![
-                Step::CopySource { src, dest: copy.clone(), folder },
+                Step::CopySource {
+                    src,
+                    dest: copy.clone(),
+                    folder,
+                },
                 Step::Tool {
-                    args: vec![s("split"), s("--from"), plain(&copy), s("--project"), dir.clone(), s("--no-assets")],
+                    args: vec![
+                        s("split"),
+                        s("--from"),
+                        plain(&copy),
+                        s("--project"),
+                        dir.clone(),
+                        s("--no-assets"),
+                    ],
                     ok: Some(vec![0, 1]),
                     collect: Some(Collect::Conflicts),
                     after: After::SplitConflicts,
                 },
-                tool(vec![s("build"), s("--project"), dir.clone(), s("--out"), golden_build.clone(), s("--no-overrides")]),
+                tool(vec![
+                    s("build"),
+                    s("--project"),
+                    dir.clone(),
+                    s("--out"),
+                    golden_build.clone(),
+                    s("--no-overrides"),
+                ]),
                 tool(capture),
                 Step::Tool {
-                    args: vec![s("golden"), s("compare"), golden.clone(), plain(&sync_golden), s("--report"), plain(&report.join("sync.html"))],
+                    args: vec![
+                        s("golden"),
+                        s("compare"),
+                        golden.clone(),
+                        plain(&sync_golden),
+                        s("--report"),
+                        plain(&report.join("sync.html")),
+                    ],
                     ok: Some(vec![0, 1]),
                     collect: Some(Collect::FailStates),
                     after: After::Code,
@@ -630,7 +800,11 @@ pub fn plan(p: &Project, args: &JobArgs) -> ApiResult<Plan> {
             ]
         }
     };
-    Ok(Plan { steps, ok_codes, outputs: out })
+    Ok(Plan {
+        steps,
+        ok_codes,
+        outputs: out,
+    })
 }
 
 /// A job: its facts, its log and its result.
@@ -704,7 +878,7 @@ pub struct JobEvent {
 /// The job registry of the service: one running job per project, a bounded history.
 pub struct Jobs {
     runner: Option<Arc<dyn ToolRunner>>,
-    jobs: Mutex<Vec<JobRef>>,
+    history: Mutex<Vec<JobRef>>,
     running: Mutex<HashMap<String, JobRef>>,
     closed: watch::Sender<bool>,
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
@@ -713,7 +887,9 @@ pub struct Jobs {
 
 impl fmt::Debug for Jobs {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Jobs").field("runner", &self.runner).finish_non_exhaustive()
+        f.debug_struct("Jobs")
+            .field("runner", &self.runner)
+            .finish_non_exhaustive()
     }
 }
 
@@ -730,18 +906,33 @@ pub struct Exporter {
 
 /// Every exporter of the service (`SPEC_TURBOUX2` 10.1 exporter seam).
 pub const EXPORTERS: [Exporter; 3] = [
-    Exporter { job: JobType::Export, link: "share", title: "Single HTML file" },
-    Exporter { job: JobType::Kit, link: "kit", title: "One-shot kit" },
-    Exporter { job: JobType::PublishPage, link: "page", title: "Exact page" },
+    Exporter {
+        job: JobType::Export,
+        link: "share",
+        title: "Single HTML file",
+    },
+    Exporter {
+        job: JobType::Kit,
+        link: "kit",
+        title: "One-shot kit",
+    },
+    Exporter {
+        job: JobType::PublishPage,
+        link: "page",
+        title: "Exact page",
+    },
 ];
 
 impl Jobs {
     /// A registry with a runner (`None`: jobs answer "worker not available") and a callback for
     /// job state changes.
-    pub fn new(runner: Option<Arc<dyn ToolRunner>>, notify: impl Fn(JobEvent) + Send + Sync + 'static) -> Self {
+    pub fn new(
+        runner: Option<Arc<dyn ToolRunner>>,
+        notify: impl Fn(JobEvent) + Send + Sync + 'static,
+    ) -> Self {
         Jobs {
             runner,
-            jobs: Mutex::new(Vec::new()),
+            history: Mutex::new(Vec::new()),
             running: Mutex::new(HashMap::new()),
             closed: watch::channel(false).0,
             tasks: Mutex::new(Vec::new()),
@@ -761,12 +952,14 @@ impl Jobs {
 
     /// The running job of a project, as `GET /jobs/<id>` gives it, or `null`.
     pub fn running(&self, project: &str) -> Json {
-        lock(&self.running).get(project).map_or(Json::Null, |j| lock(j).view())
+        lock(&self.running)
+            .get(project)
+            .map_or(Json::Null, |j| lock(j).view())
     }
 
     /// One job of a project, or `None`.
     pub fn get(&self, project: &str, job: &str) -> Option<Json> {
-        lock(&self.jobs)
+        lock(&self.history)
             .iter()
             .find(|j| {
                 let j = lock(j);
@@ -777,7 +970,7 @@ impl Jobs {
 
     /// The newest job of a project in memory (running or ended), or `None`.
     pub fn latest(&self, project: &str) -> Option<Json> {
-        let jobs = lock(&self.jobs);
+        let jobs = lock(&self.history);
         let mut best: Option<JobRef> = None;
         for j in jobs.iter() {
             let g = lock(j);
@@ -795,7 +988,10 @@ impl Jobs {
 
     /// The last job per type (`.turboux/jobs.json`), or `{}`.
     pub fn last(p: &Project) -> Json {
-        match p.read_tree(".turboux/jobs.json", turboux_core::validate::MAX_SERVICE_FILE) {
+        match p.read_tree(
+            ".turboux/jobs.json",
+            turboux_core::validate::MAX_SERVICE_FILE,
+        ) {
             Ok(Some(t @ Json::Object(_))) => t,
             _ => Json::Object(ObjectMap::new()),
         }
@@ -817,13 +1013,22 @@ impl Jobs {
         let pid = p.id.as_str().to_owned();
         if let Some(j) = lock(&self.running).get(&pid) {
             let j = lock(j);
-            return Err(ApiError::status(409, format!("Job {} ({}) is still running for this project", j.id, j.kind.as_str())));
+            return Err(ApiError::status(
+                409,
+                format!(
+                    "Job {} ({}) is still running for this project",
+                    j.id,
+                    j.kind.as_str()
+                ),
+            ));
         }
         let args = check()?;
         let plan = plan(&p, &args)?;
         let runner = self.runner.clone();
         if runner.is_none() && plan.steps.iter().any(|s| matches!(s, Step::Tool { .. })) {
-            return Err(ApiError::Unavailable("worker not available: start the server with a worker to run jobs".to_owned()));
+            return Err(ApiError::Unavailable(
+                "worker not available: start the server with a worker to run jobs".to_owned(),
+            ));
         }
         let uuid = uuid::Uuid::new_v4().simple().to_string();
         let job_id = format!("job-{}", uuid.get(..8).unwrap_or(&uuid));
@@ -845,20 +1050,32 @@ impl Jobs {
         {
             let mut running = lock(&self.running);
             if running.contains_key(&pid) {
-                return Err(ApiError::status(409, "A job is still running for this project"));
+                return Err(ApiError::status(
+                    409,
+                    "A job is still running for this project",
+                ));
             }
             running.insert(pid.clone(), job.clone());
         }
         {
-            let mut jobs = lock(&self.jobs);
+            let mut jobs = lock(&self.history);
             jobs.push(job.clone());
             while jobs.len() > MAX_JOBS {
-                let Some(pos) = jobs.iter().position(|j| lock(j).status != JobStatus::Running) else { break };
+                let Some(pos) = jobs
+                    .iter()
+                    .position(|j| lock(j).status != JobStatus::Running)
+                else {
+                    break;
+                };
                 jobs.remove(pos);
             }
         }
         let given_text = crate::tree::text(&Json::Object(given));
-        let _ = p.store.append_journal(&actor, "job.start", &format!("{} {job_id} {given_text}", kind.as_str()));
+        let _ = p.store.append_journal(
+            &actor,
+            "job.start",
+            &format!("{} {job_id} {given_text}", kind.as_str()),
+        );
         let view = lock(&job).view();
         self.emit(&pid, &job);
         let me = self.clone();
@@ -881,10 +1098,19 @@ impl Jobs {
             "finished" => j.finished.clone(),
         };
         drop(j);
-        (self.notify)(JobEvent { project: project.to_owned(), data });
+        (self.notify)(JobEvent {
+            project: project.to_owned(),
+            data,
+        });
     }
 
-    async fn run_step(&self, p: &Project, job: &JobRef, step: &Step, runner: Option<&Arc<dyn ToolRunner>>) -> i32 {
+    async fn run_step(
+        &self,
+        p: &Project,
+        job: &JobRef,
+        step: &Step,
+        runner: Option<&Arc<dyn ToolRunner>>,
+    ) -> i32 {
         match step {
             Step::CopySource { src, dest, folder } => {
                 let (src, dest, folder) = (src.clone(), dest.clone(), folder.clone());
@@ -896,7 +1122,9 @@ impl Jobs {
                     }
                     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
                     std::fs::copy(&src, &dest).map_err(|e| e.to_string())?;
-                    let rel = dest.strip_prefix(&root).map_or_else(|_| plain(&dest), |r| r.to_string_lossy().into_owned());
+                    let rel = dest
+                        .strip_prefix(&root)
+                        .map_or_else(|_| plain(&dest), |r| r.to_string_lossy().into_owned());
                     Ok(format!("copied {} bytes to {rel}", st.len()))
                 })
                 .await;
@@ -915,7 +1143,13 @@ impl Jobs {
             Step::Tool { args, collect, .. } => {
                 let shown: Vec<String> = args
                     .iter()
-                    .map(|a| if a.chars().any(char::is_whitespace) { crate::tree::text(&Json::from(a.as_str())) } else { a.clone() })
+                    .map(|a| {
+                        if a.chars().any(char::is_whitespace) {
+                            crate::tree::text(&Json::from(a.as_str()))
+                        } else {
+                            a.clone()
+                        }
+                    })
                     .collect();
                 lock(job).push(&format!("$ tux {}", shown.join(" ")), None);
                 let Some(runner) = runner else { return -1 };
@@ -927,7 +1161,14 @@ impl Jobs {
         }
     }
 
-    async fn execute(&self, p: Arc<Project>, job: JobRef, plan: Plan, runner: Option<Arc<dyn ToolRunner>>, actor: String) {
+    async fn execute(
+        &self,
+        p: Arc<Project>,
+        job: JobRef,
+        plan: Plan,
+        runner: Option<Arc<dyn ToolRunner>>,
+        actor: String,
+    ) {
         let mut code = 0;
         let mut ok = true;
         let before = split_parts(&p);
@@ -967,11 +1208,17 @@ impl Jobs {
             }
         }
         let closed = *self.closed.borrow();
-        let status = if !closed && ok { JobStatus::Done } else { JobStatus::Failed };
+        let status = if !closed && ok {
+            JobStatus::Done
+        } else {
+            JobStatus::Failed
+        };
         let p2 = p.clone();
         let job2 = job.clone();
         let outputs = plan.outputs.clone();
-        let result = tokio::task::spawn_blocking(move || job_result(&p2, &job2, &outputs, code, &before)).await;
+        let result =
+            tokio::task::spawn_blocking(move || job_result(&p2, &job2, &outputs, code, &before))
+                .await;
         let finished = now_iso();
         {
             let mut j = lock(&job);
@@ -1016,7 +1263,8 @@ fn fresh_since(file: &Path, started: &str) -> bool {
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .is_some_and(|d| {
-            let iso = turboux_core::validate::iso_from_millis(u64::try_from(d.as_millis()).unwrap_or(0));
+            let iso =
+                turboux_core::validate::iso_from_millis(u64::try_from(d.as_millis()).unwrap_or(0));
             iso.as_str() >= started
         })
 }
@@ -1030,12 +1278,21 @@ fn split_parts(p: &Project) -> Vec<(String, Json)> {
         .map(|s| arr_at(s, "parts"))
         .unwrap_or_default()
         .iter()
-        .filter_map(|x| str_at(x, "file").map(|f| (f.to_owned(), x.get("sha256").cloned().unwrap_or(Json::Null))))
+        .filter_map(|x| {
+            str_at(x, "file")
+                .map(|f| (f.to_owned(), x.get("sha256").cloned().unwrap_or(Json::Null)))
+        })
         .collect()
 }
 
 #[allow(clippy::too_many_lines)]
-fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(String, Json)]) -> ApiResult<Json> {
+fn job_result(
+    p: &Project,
+    job: &JobRef,
+    out: &Outputs,
+    code: i32,
+    before: &[(String, Json)],
+) -> ApiResult<Json> {
     let id = p.id.as_str();
     let base = format!("/live/{id}");
     let (kind, started) = {
@@ -1049,7 +1306,10 @@ fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(St
         }
     }
     if kind == JobType::Lint {
-        let doc = p.read_tree(".turboux/lint/findings.json", turboux_core::validate::MAX_TOOL_FILE)?;
+        let doc = p.read_tree(
+            ".turboux/lint/findings.json",
+            turboux_core::validate::MAX_TOOL_FILE,
+        )?;
         let fresh = doc.as_ref().and_then(|d| d.get("date")).map(|d| match d {
             Json::String(s) => s.to_string(),
             other => crate::tree::text(other),
@@ -1058,18 +1318,29 @@ fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(St
             (Some(doc), Some(date)) if date >= started => {
                 let f = arr_at(&doc, "findings");
                 fn sev(x: &Json) -> Option<&str> {
-                    if str_at(x, "status") == Some("exception") { Some("info") } else { str_at(x, "severity") }
+                    if str_at(x, "status") == Some("exception") {
+                        Some("info")
+                    } else {
+                        str_at(x, "severity")
+                    }
                 }
                 let count = |want: &str| f.iter().filter(|x| sev(x) == Some(want)).count();
-                let new = doc.get("ratchet").filter(|r| crate::tree::truthy(Some(r))).map_or(Json::Null, |r| r.get("new").cloned().unwrap_or(Json::Null));
-                set(&mut r, "findings", obj! {
-                    "total" => f.len(),
-                    "error" => count("error"),
-                    "warning" => count("warning"),
-                    "info" => count("info"),
-                    "exceptions" => f.iter().filter(|x| str_at(x, "status") == Some("exception")).count(),
-                    "new" => new,
-                });
+                let new = doc
+                    .get("ratchet")
+                    .filter(|r| crate::tree::truthy(Some(r)))
+                    .map_or(Json::Null, |r| r.get("new").cloned().unwrap_or(Json::Null));
+                set(
+                    &mut r,
+                    "findings",
+                    obj! {
+                        "total" => f.len(),
+                        "error" => count("error"),
+                        "warning" => count("warning"),
+                        "info" => count("info"),
+                        "exceptions" => f.iter().filter(|x| str_at(x, "status") == Some("exception")).count(),
+                        "new" => new,
+                    },
+                );
             }
             _ => return Err(ApiError::bad("lint wrote no findings file")),
         }
@@ -1081,12 +1352,23 @@ fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(St
         }
     }
     if let Some(screen) = &out.screen {
-        let latest = p.read_service(&format!("screens/{screen}/latest.json")).ok().flatten();
+        let latest = p
+            .read_service(&format!("screens/{screen}/latest.json"))
+            .ok()
+            .flatten();
         set(&mut r, "screen", screen.as_str());
-        set(&mut r, "revision", latest.and_then(|l| l.get("revision").cloned()).unwrap_or(Json::Null));
+        set(
+            &mut r,
+            "revision",
+            latest
+                .and_then(|l| l.get("revision").cloned())
+                .unwrap_or(Json::Null),
+        );
     }
     if out.golden {
-        if let Ok(Some(idx)) = p.read_tree("golden/index.json", turboux_core::validate::MAX_TOOL_FILE) {
+        if let Ok(Some(idx)) =
+            p.read_tree("golden/index.json", turboux_core::validate::MAX_TOOL_FILE)
+        {
             if let Some(summary) = idx.get("summary").filter(|v| crate::tree::truthy(Some(v))) {
                 set(&mut r, "summary", summary.clone());
             }
@@ -1097,7 +1379,11 @@ fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(St
     }
     if out.index {
         if let Some(st) = p.stamp(".turboux/unreal-index.json") {
-            set(&mut r, "index", obj! { "bytes" => st.len, "modified" => turboux_core::validate::iso_from_millis(st.millis()) });
+            set(
+                &mut r,
+                "index",
+                obj! { "bytes" => st.len, "modified" => turboux_core::validate::iso_from_millis(st.millis()) },
+            );
         }
     }
     if let Some(file) = &out.kit {
@@ -1107,10 +1393,13 @@ fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(St
         }
     }
     if let Some(file) = &out.page {
-        if let Some(bytes) = p.read_bytes(&format!(".turboux/page/{file}"), turboux_core::validate::MAX_SOURCE_PAGE)? {
+        if let Some(bytes) = p.read_bytes(
+            &format!(".turboux/page/{file}"),
+            turboux_core::validate::MAX_SOURCE_PAGE,
+        )? {
             use sha2::Digest;
             let digest = sha2::Sha256::digest(&bytes);
-            let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+            let hex = crate::tree::hex(&digest);
             set(&mut r, "page", format!("{base}/page/{file}"));
             set(&mut r, "bytes", bytes.len());
             set(&mut r, "sha256", hex);
@@ -1138,12 +1427,27 @@ fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(St
     if let Some(verify) = &out.verify {
         if fresh_since(verify, &started) {
             if let Ok(bytes) = std::fs::read(verify) {
-                if let Ok(v) = json::parse(&bytes, turboux_core::validate::MAX_TOOL_FILE, "verify.json") {
-                    let field = |k: &str, d: Json| v.get(k).filter(|x| crate::tree::truthy(Some(x))).cloned().unwrap_or(d);
+                if let Ok(v) =
+                    json::parse(&bytes, turboux_core::validate::MAX_TOOL_FILE, "verify.json")
+                {
+                    let field = |k: &str, d: Json| {
+                        v.get(k)
+                            .filter(|x| crate::tree::truthy(Some(x)))
+                            .cloned()
+                            .unwrap_or(d)
+                    };
                     set(&mut r, "ok", v.get("ok") == Some(&Json::Bool(true)));
                     set(&mut r, "affected", arr_at(&v, "affected").len());
-                    set(&mut r, "mismatches", field("mismatches", Json::Array(Vec::new())));
-                    set(&mut r, "regressions", field("regressions", Json::Array(Vec::new())));
+                    set(
+                        &mut r,
+                        "mismatches",
+                        field("mismatches", Json::Array(Vec::new())),
+                    );
+                    set(
+                        &mut r,
+                        "regressions",
+                        field("regressions", Json::Array(Vec::new())),
+                    );
                     set(&mut r, "ab", field("ab", Json::Null));
                     set(&mut r, "regression", field("regression", Json::Null));
                 }
@@ -1186,7 +1490,11 @@ fn job_result(p: &Project, job: &JobRef, out: &Outputs, code: i32, before: &[(St
 fn record_last(p: &Project, job: &JobRef, actor: &str) {
     let (kind, entry, summary) = {
         let j = lock(job);
-        let exit = j.result.as_ref().and_then(|r| r.get("exitCode")).map_or_else(|| "undefined".to_owned(), crate::tree::text);
+        let exit = j
+            .result
+            .as_ref()
+            .and_then(|r| r.get("exitCode"))
+            .map_or_else(|| "undefined".to_owned(), crate::tree::text);
         (
             j.kind,
             obj! {
@@ -1196,16 +1504,32 @@ fn record_last(p: &Project, job: &JobRef, actor: &str) {
                 "finished" => j.finished.clone(),
                 "result" => j.result.clone(),
             },
-            format!("{} {} {} (exit {exit})", j.kind.as_str(), j.id, j.status.as_str()),
+            format!(
+                "{} {} {} (exit {exit})",
+                j.kind.as_str(),
+                j.id,
+                j.status.as_str()
+            ),
         )
     };
     let mut last = Jobs::last(p);
     set(&mut last, kind.as_str(), entry);
-    let style = JsonStyle { layout: Layout::Indent(1), ascii: true, newline: false };
+    let style = JsonStyle {
+        layout: Layout::Indent(1),
+        ascii: true,
+        newline: false,
+    };
     let text = json::to_string(&last, style);
     if let Ok(rel) = turboux_core::storage::ProjectPath::new(".turboux/jobs.json") {
         use turboux_core::storage::ProjectStore;
-        if p.store.write_blob(&rel, text.as_bytes(), turboux_core::validate::MAX_SERVICE_FILE).is_ok() {
+        if p.store
+            .write_blob(
+                &rel,
+                text.as_bytes(),
+                turboux_core::validate::MAX_SERVICE_FILE,
+            )
+            .is_ok()
+        {
             let _ = p.store.append_journal(actor, "job.end", &summary);
         }
     }
@@ -1217,7 +1541,10 @@ mod tests {
 
     #[test]
     fn command_lines_split_without_a_shell() {
-        assert_eq!(split_command(r#"node "C:/a b/tux.mjs" --x"#), vec!["node", "C:/a b/tux.mjs", "--x"]);
+        assert_eq!(
+            split_command(r#"node "C:/a b/tux.mjs" --x"#),
+            vec!["node", "C:/a b/tux.mjs", "--x"]
+        );
         assert_eq!(split_command("  node   tux.mjs "), vec!["node", "tux.mjs"]);
         assert_eq!(split_command(r#""" x"#), vec!["", "x"]);
         assert!(split_command("   ").is_empty());
@@ -1225,10 +1552,19 @@ mod tests {
 
     #[test]
     fn collected_lines_follow_the_patterns() {
-        assert_eq!(collect_line(Collect::FailStates, "FAIL shop.main  geometry"), Some("shop.main".to_owned()));
+        assert_eq!(
+            collect_line(Collect::FailStates, "FAIL shop.main  geometry"),
+            Some("shop.main".to_owned())
+        );
         assert_eq!(collect_line(Collect::FailStates, "FAIL  x"), None);
         assert_eq!(collect_line(Collect::FailStates, "ok   home.main"), None);
-        assert_eq!(collect_line(Collect::Conflicts, "  conflict  modules/01_main.js  (changed)"), Some("modules/01_main.js".to_owned()));
+        assert_eq!(
+            collect_line(
+                Collect::Conflicts,
+                "  conflict  modules/01_main.js  (changed)"
+            ),
+            Some("modules/01_main.js".to_owned())
+        );
         assert_eq!(collect_line(Collect::Conflicts, "conflicts 2"), None);
     }
 

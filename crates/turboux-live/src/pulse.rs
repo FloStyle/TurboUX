@@ -152,7 +152,10 @@ impl Pulse {
                 let cache = lock(&self.cache);
                 let old = cache.get(&id);
                 for (_, rel, st) in &stamps {
-                    if let Some(hit) = old.and_then(|e| e.files.get(rel)).filter(|f| f.stamp == *st) {
+                    if let Some(hit) = old
+                        .and_then(|e| e.files.get(rel))
+                        .filter(|f| f.stamp == *st)
+                    {
                         fresh.insert(rel.clone(), hit.clone());
                     }
                 }
@@ -163,7 +166,14 @@ impl Pulse {
                 }
                 reads += 1;
                 let rev = rev_of_file(p, &rel);
-                fresh.insert(rel, FileRev { kind, stamp: st, rev });
+                fresh.insert(
+                    rel,
+                    FileRev {
+                        kind,
+                        stamp: st,
+                        rev,
+                    },
+                );
             }
             let mut cache = lock(&self.cache);
             let e = cache.entry(id.clone()).or_default();
@@ -177,9 +187,13 @@ impl Pulse {
         let by_kind = KINDS
             .iter()
             .map(|k| {
-                let sum = e
-                    .map(|e| e.files.values().filter(|f| f.kind == *k).map(|f| f.rev).sum())
-                    .unwrap_or(0);
+                let sum = e.map_or(0, |e| {
+                    e.files
+                        .values()
+                        .filter(|f| f.kind == *k)
+                        .map(|f| f.rev)
+                        .sum()
+                });
                 (*k, sum)
             })
             .collect();

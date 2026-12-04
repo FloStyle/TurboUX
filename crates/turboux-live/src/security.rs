@@ -114,9 +114,14 @@ pub async fn read_body(body: Body, declared: Option<u64>, limit: usize) -> ApiRe
         drain(&mut stream, 0).await;
         return Err(too_large());
     }
-    let mut out: Vec<u8> = Vec::with_capacity(declared.map_or(0, |n| usize::try_from(n).unwrap_or(0)).min(limit));
+    let mut out: Vec<u8> = Vec::with_capacity(
+        declared
+            .map_or(0, |n| usize::try_from(n).unwrap_or(0))
+            .min(limit),
+    );
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|e| ApiError::bad(format!("Request body could not be read: {e}")))?;
+        let chunk =
+            chunk.map_err(|e| ApiError::bad(format!("Request body could not be read: {e}")))?;
         if out.len() + chunk.len() > limit {
             let seen = (out.len() + chunk.len()) as u64;
             drain(&mut stream, seen).await;
@@ -140,6 +145,7 @@ pub async fn drain(stream: &mut axum::body::BodyDataStream, mut seen: u64) {
 /// The answer of the panic guard: 500 with a JSON body; the panic text goes to the log only.
 /// Handlers must not rely on it: an input never reaches a panic (tests prove it), the guard
 /// only keeps a defect from killing the connection task silently.
+#[allow(clippy::needless_pass_by_value)] // The signature of the catch-panic layer of tower-http.
 pub fn panic_response(err: Box<dyn std::any::Any + Send + 'static>) -> Response {
     let detail = err
         .downcast_ref::<String>()
@@ -165,7 +171,10 @@ mod tests {
         assert!(p.allows(&h));
         h.insert(header::ORIGIN, HeaderValue::from_static("null"));
         assert!(!p.allows(&h), "sandboxed page");
-        h.insert(header::ORIGIN, HeaderValue::from_static("http://127.0.0.1:4431"));
+        h.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("http://127.0.0.1:4431"),
+        );
         assert!(p.allows(&h));
         h.insert("sec-fetch-site", HeaderValue::from_static("cross-site"));
         assert!(!p.allows(&h));

@@ -39,7 +39,10 @@ const CONFIG_TAG: &[u8] = b"<script id=\"tux-config\">";
 
 /// Media type of a file name (`MIME` of the reference).
 pub fn mime(name: &str) -> &'static str {
-    let ext = name.rsplit_once('.').map_or("", |(_, e)| e).to_ascii_lowercase();
+    let ext = name
+        .rsplit_once('.')
+        .map_or("", |(_, e)| e)
+        .to_ascii_lowercase();
     match ext.as_str() {
         "html" | "htm" => "text/html; charset=utf-8",
         "js" | "mjs" => "text/javascript; charset=utf-8",
@@ -88,10 +91,18 @@ pub fn percent_decode(s: &str) -> Option<String> {
 /// A file under a fixed folder of the project: `rel` is `/` separated, decoded, and must pass
 /// the path rules; the resolved file must stay inside `base` after links are followed.
 pub fn file_under(p: &Project, base: &str, rel: &str) -> Option<PathBuf> {
-    if rel.is_empty() || rel.split('/').any(|s| s.is_empty() || s == "." || s == ".." || s.contains(['\\', ':', '\0'])) {
+    if rel.is_empty()
+        || rel
+            .split('/')
+            .any(|s| s.is_empty() || s == "." || s == ".." || s.contains(['\\', ':', '\0']))
+    {
         return None;
     }
-    let joined = if base.is_empty() { rel.to_owned() } else { format!("{base}/{rel}") };
+    let joined = if base.is_empty() {
+        rel.to_owned()
+    } else {
+        format!("{base}/{rel}")
+    };
     let path = ProjectPath::new(&joined).ok()?;
     let abs = p.resolve(&path).ok()?;
     let real = std::fs::canonicalize(&abs).ok()?;
@@ -104,7 +115,10 @@ pub fn file_under(p: &Project, base: &str, rel: &str) -> Option<PathBuf> {
 }
 
 fn base_headers(h: &mut HeaderMap) {
-    h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    h.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
 }
 
@@ -114,16 +128,30 @@ fn not_found() -> ApiError {
 
 /// Sends a file with `Range` support (the browser seeks a video with it). The body streams
 /// from the file in chunks.
-pub async fn send_file(file: &Path, content_type: &str, method: &Method, headers: &HeaderMap, extra: &[(&'static str, String)]) -> ApiResult<Response> {
+pub async fn send_file(
+    file: &Path,
+    content_type: &str,
+    method: &Method,
+    headers: &HeaderMap,
+    extra: &[(&'static str, String)],
+) -> ApiResult<Response> {
     let mut f = tokio::fs::File::open(file).await.map_err(|_| not_found())?;
     let size = f.metadata().await.map_err(|_| not_found())?.len();
     let mut start = 0u64;
     let mut end = size.saturating_sub(1);
     let mut status = StatusCode::OK;
-    let range = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).and_then(|r| r.strip_prefix("bytes=")).and_then(|r| r.split_once('-'));
+    let range = headers
+        .get(header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|r| r.strip_prefix("bytes="))
+        .and_then(|r| r.split_once('-'));
     let mut res_headers = HeaderMap::new();
     base_headers(&mut res_headers);
-    res_headers.insert(header::CONTENT_TYPE, HeaderValue::from_str(content_type).unwrap_or(HeaderValue::from_static("application/octet-stream")));
+    res_headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_str(content_type)
+            .unwrap_or(HeaderValue::from_static("application/octet-stream")),
+    );
     res_headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
     for (k, v) in extra {
         if let Ok(v) = HeaderValue::from_str(v) {
@@ -160,7 +188,9 @@ pub async fn send_file(file: &Path, content_type: &str, method: &Method, headers
     let body = if *method == Method::HEAD || len == 0 {
         Body::empty()
     } else {
-        f.seek(std::io::SeekFrom::Start(start)).await.map_err(|_| not_found())?;
+        f.seek(std::io::SeekFrom::Start(start))
+            .await
+            .map_err(|_| not_found())?;
         let stream = futures_util::stream::unfold((f, len), |(mut f, left)| async move {
             if left == 0 {
                 return None;
@@ -171,7 +201,10 @@ pub async fn send_file(file: &Path, content_type: &str, method: &Method, headers
                 Ok(0) | Err(_) => None,
                 Ok(n) => {
                     buf.truncate(n);
-                    Some((Ok::<_, std::io::Error>(bytes::Bytes::from(buf)), (f, left - n as u64)))
+                    Some((
+                        Ok::<_, std::io::Error>(bytes::Bytes::from(buf)),
+                        (f, left - n as u64),
+                    ))
                 }
             }
         });
@@ -189,13 +222,23 @@ fn signature(p: &Project, tool_root: Option<&Path>) -> ApiResult<String> {
     let mut parts: Vec<String> = Vec::new();
     let add = |rel: &str, parts: &mut Vec<String>| {
         let st = p.stamp(rel);
-        parts.push(format!("{rel}:{}", st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))));
+        parts.push(format!(
+            "{rel}:{}",
+            st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))
+        ));
     };
     let rules = m.rules_dir().to_owned();
     for f in [
-        "project.json".to_owned(), m.value.shell.clone(), m.states_file().to_owned(), "flow.json".to_owned(),
-        m.provenance_file().to_owned(), "overrides.json".to_owned(), format!("{rules}/grid.json"),
-        "golden/index.json".to_owned(), "tokens/tokens.json".to_owned(), "components/components.json".to_owned(),
+        "project.json".to_owned(),
+        m.value.shell.clone(),
+        m.states_file().to_owned(),
+        "flow.json".to_owned(),
+        m.provenance_file().to_owned(),
+        "overrides.json".to_owned(),
+        format!("{rules}/grid.json"),
+        "golden/index.json".to_owned(),
+        "tokens/tokens.json".to_owned(),
+        "components/components.json".to_owned(),
     ] {
         add(&f, &mut parts);
     }
@@ -208,21 +251,38 @@ fn signature(p: &Project, tool_root: Option<&Path>) -> ApiResult<String> {
                 }
             } else {
                 let st = p.stamp(&rel);
-                parts.push(format!("{rel}:{}", st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))));
+                parts.push(format!(
+                    "{rel}:{}",
+                    st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))
+                ));
             }
         }
     }
-    for d in ["styles", "modules", "embedded", m.ids_dir(), "components/templates"] {
+    for d in [
+        "styles",
+        "modules",
+        "embedded",
+        m.ids_dir(),
+        "components/templates",
+    ] {
         walk(p, d, 0, &mut parts);
     }
     if let Some(root) = tool_root {
-        let mut files: Vec<PathBuf> = std::fs::read_dir(root.join("tux").join("runtime")).map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
+        let mut files: Vec<PathBuf> = std::fs::read_dir(root.join("tux").join("runtime"))
+            .map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect())
+            .unwrap_or_default();
         files.sort();
         files.push(root.join("tux").join("commands").join("build.mjs"));
         for f in files {
             let st = Stamp::of(&f);
-            let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            parts.push(format!("tool/{name}:{}", st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))));
+            let name = f
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            parts.push(format!(
+                "tool/{name}:{}",
+                st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))
+            ));
         }
     }
     Ok(parts.join("|"))
@@ -240,22 +300,38 @@ async fn play_page(st: &LiveState, p: Arc<Project>) -> ApiResult<(Vec<u8>, Strin
     let _one = lock.lock().await;
     let tool_root = st.inner().tool_root.clone();
     let pp = p.clone();
-    let (sig, stored, has_page) = tokio::task::spawn_blocking(move || -> ApiResult<(String, Option<String>, bool)> {
-        let sig = signature(&pp, tool_root.as_deref())?;
-        let stored = pp.read_bytes(&format!("{BUILD_DIR}/signature.txt"), 1 << 20)?.map(|b| String::from_utf8_lossy(&b).into_owned());
-        Ok((sig, stored, pp.exists(&format!("{BUILD_DIR}/index.html"))))
-    })
-    .await
-    .map_err(|_| ApiError::status(500, "build check failed"))??;
+    let (sig, stored, has_page) =
+        tokio::task::spawn_blocking(move || -> ApiResult<(String, Option<String>, bool)> {
+            let sig = signature(&pp, tool_root.as_deref())?;
+            let stored = pp
+                .read_bytes(&format!("{BUILD_DIR}/signature.txt"), 1 << 20)?
+                .map(|b| String::from_utf8_lossy(&b).into_owned());
+            Ok((sig, stored, pp.exists(&format!("{BUILD_DIR}/index.html"))))
+        })
+        .await
+        .map_err(|_| ApiError::status(500, "build check failed"))??;
     if !has_page || stored.as_deref() != Some(sig.as_str()) {
         let Some(runner) = st.inner().jobs.runner() else {
             if has_page {
                 return read_page(&p).await;
             }
-            return Err(ApiError::Unavailable("worker not available: the live page has no build yet".to_owned()));
+            return Err(ApiError::Unavailable(
+                "worker not available: the live page has no build yet".to_owned(),
+            ));
         };
-        let out = p.root().join(".turboux").join("build").join("dev").join("index.html");
-        let args = vec!["build".to_owned(), "--project".to_owned(), plain(p.root()), "--out".to_owned(), plain(&out)];
+        let out = p
+            .root()
+            .join(".turboux")
+            .join("build")
+            .join("dev")
+            .join("index.html");
+        let args = vec![
+            "build".to_owned(),
+            "--project".to_owned(),
+            plain(p.root()),
+            "--out".to_owned(),
+            plain(&out),
+        ];
         let log: Arc<std::sync::Mutex<Vec<String>>> = Arc::default();
         let l2 = log.clone();
         let sink = LogSink::new(move |line| {
@@ -267,9 +343,19 @@ async fn play_page(st: &LiveState, p: Arc<Project>) -> ApiResult<(Vec<u8>, Strin
         let run = runner.run(&args, sink, st.stop_signal());
         let code = tokio::time::timeout(BUILD_TIMEOUT, run).await.unwrap_or(-1);
         if code != 0 {
-            let lines = crate::state::lock(&log).iter().rev().take(5).rev().cloned().collect::<Vec<_>>().join(" / ");
+            let lines = crate::state::lock(&log)
+                .iter()
+                .rev()
+                .take(5)
+                .rev()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" / ");
             eprintln!("turboux-live: live page build of {} failed: {lines}", p.id);
-            return Err(ApiError::status(500, "The live page build failed: see the server log"));
+            return Err(ApiError::status(
+                500,
+                "The live page build failed: see the server log",
+            ));
         }
         let rel = ProjectPath::new(&format!("{BUILD_DIR}/signature.txt"))?;
         use turboux_core::storage::ProjectStore;
@@ -281,15 +367,22 @@ async fn play_page(st: &LiveState, p: Arc<Project>) -> ApiResult<(Vec<u8>, Strin
 async fn read_page(p: &Project) -> ApiResult<(Vec<u8>, String)> {
     let rel = ProjectPath::new(&format!("{BUILD_DIR}/index.html"))?;
     let abs = p.resolve(&rel)?;
-    let bytes = tokio::fs::read(&abs).await.map_err(|_| ApiError::status(500, "The live page build is missing"))?;
-    let date = Stamp::of(&abs).map_or_else(String::new, |s| turboux_core::validate::iso_from_millis(s.millis()));
+    let bytes = tokio::fs::read(&abs)
+        .await
+        .map_err(|_| ApiError::status(500, "The live page build is missing"))?;
+    let date = Stamp::of(&abs).map_or_else(String::new, |s| {
+        turboux_core::validate::iso_from_millis(s.millis())
+    });
     Ok((inject_service(&bytes, p.id.as_str()), date))
 }
 
 /// Adds the service base of this server right after the page config.
 pub fn inject_service(page: &[u8], id: &str) -> Vec<u8> {
     let script = format!("<script id=\"tux-service\">Object.assign(window.__TUX__=window.__TUX__||{{}},{{\"service\":{{\"base\":\"/api/live/{id}\"}}}});</script>");
-    let at = find(page, CONFIG_TAG).and_then(|start| find(page.get(start..).unwrap_or(&[]), b"</script>").map(|end| start + end + b"</script>".len()));
+    let at = find(page, CONFIG_TAG).and_then(|start| {
+        find(page.get(start..).unwrap_or(&[]), b"</script>")
+            .map(|end| start + end + b"</script>".len())
+    });
     let at = at.or_else(|| find(page, b"</head>")).unwrap_or(0);
     let mut out = Vec::with_capacity(page.len() + script.len());
     out.extend_from_slice(page.get(..at).unwrap_or(&[]));
@@ -311,7 +404,10 @@ fn with_headers(mut res: Response, extra: &[(&'static str, &str)]) -> Response {
     res
 }
 
-const SANDBOX: [(&str, &str); 2] = [("content-security-policy", "sandbox allow-scripts"), ("referrer-policy", "no-referrer")];
+const SANDBOX: [(&str, &str); 2] = [
+    ("content-security-policy", "sandbox allow-scripts"),
+    ("referrer-policy", "no-referrer"),
+];
 
 fn sandbox_extra() -> Vec<(&'static str, String)> {
     SANDBOX.iter().map(|(k, v)| (*k, (*v).to_owned())).collect()
@@ -320,15 +416,35 @@ fn sandbox_extra() -> Vec<(&'static str, String)> {
 /// Handles `/live/<id>/<rest>`. `rest` is the raw (still encoded) path after the project ID,
 /// with its leading `/`.
 #[allow(clippy::too_many_lines)]
-pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&str>, method: &Method, headers: &HeaderMap) -> ApiResult<Response> {
+pub async fn handle(
+    st: &LiveState,
+    p: Arc<Project>,
+    rest: &str,
+    query: Option<&str>,
+    method: &Method,
+    headers: &HeaderMap,
+) -> ApiResult<Response> {
     if *method != Method::GET && *method != Method::HEAD {
         return Err(ApiError::status(405, "Method not allowed"));
     }
     let id = p.id.as_str().to_owned();
-    let has = |k: &str| query.is_some_and(|q| q.split('&').any(|kv| kv.split('=').next() == Some(k)));
-    let qget = |k: &str| query.and_then(|q| q.split('&').find_map(|kv| kv.split_once('=').filter(|(a, _)| *a == k).map(|(_, v)| v.to_owned()).or_else(|| (kv == k).then(String::new))));
+    let has =
+        |k: &str| query.is_some_and(|q| q.split('&').any(|kv| kv.split('=').next() == Some(k)));
+    let qget = |k: &str| {
+        query.and_then(|q| {
+            q.split('&').find_map(|kv| {
+                kv.split_once('=')
+                    .filter(|(a, _)| *a == k)
+                    .map(|(_, v)| v.to_owned())
+                    .or_else(|| (kv == k).then(String::new))
+            })
+        })
+    };
     if rest == "/play" {
-        let loc = format!("/live/{id}/play/{}", query.map_or_else(String::new, |q| format!("?{q}")));
+        let loc = format!(
+            "/live/{id}/play/{}",
+            query.map_or_else(String::new, |q| format!("?{q}"))
+        );
         let mut res = StatusCode::MOVED_PERMANENTLY.into_response();
         base_headers(res.headers_mut());
         if let Ok(v) = HeaderValue::from_str(&loc) {
@@ -339,13 +455,23 @@ pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&
     if rest == "/play/" || rest == "/play/index.html" {
         let (page, date) = play_page(st, p.clone()).await?;
         let len = page.len();
-        let body = if *method == Method::HEAD { Body::empty() } else { Body::from(page) };
+        let body = if *method == Method::HEAD {
+            Body::empty()
+        } else {
+            Body::from(page)
+        };
         let mut res = (StatusCode::OK, body).into_response();
         let h = res.headers_mut();
         base_headers(h);
-        h.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"));
+        h.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/html; charset=utf-8"),
+        );
         h.insert(header::CONTENT_LENGTH, HeaderValue::from(len));
-        h.insert("content-security-policy", HeaderValue::from_static("frame-ancestors 'self'"));
+        h.insert(
+            "content-security-policy",
+            HeaderValue::from_static("frame-ancestors 'self'"),
+        );
         if let Ok(v) = HeaderValue::from_str(&date) {
             h.insert("x-turboux-build", v);
         }
@@ -359,7 +485,11 @@ pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&
             return Err(not_found());
         }
         let pp = p.clone();
-        let file = tokio::task::spawn_blocking(move || file_under(&pp, "", &rel)).await.ok().flatten().ok_or_else(not_found)?;
+        let file = tokio::task::spawn_blocking(move || file_under(&pp, "", &rel))
+            .await
+            .ok()
+            .flatten()
+            .ok_or_else(not_found)?;
         let ct = mime(&file.to_string_lossy());
         return send_file(&file, ct, method, headers, &[]).await;
     }
@@ -367,20 +497,34 @@ pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&
     let dec = |s: &str| percent_decode(s).ok_or_else(not_found);
     match segs.as_slice() {
         ["thumb", file] => {
-            let Some(raw) = file.strip_suffix(".png") else { return Err(not_found()) };
+            let Some(raw) = file.strip_suffix(".png") else {
+                return Err(not_found());
+            };
             let state = dec(raw)?;
             if !turboux_core::validate::is_safe_name(&state) {
                 return Err(not_found());
             }
             let pp = p.clone();
             let s2 = state.clone();
-            let png = tokio::task::spawn_blocking(move || file_under(&pp, "golden", &format!("{s2}.png"))).await.ok().flatten().ok_or_else(not_found)?;
+            let png = tokio::task::spawn_blocking(move || {
+                file_under(&pp, "golden", &format!("{s2}.png"))
+            })
+            .await
+            .ok()
+            .flatten()
+            .ok_or_else(not_found)?;
             if !has("w") {
                 return send_file(&png, "image/png", method, headers, &[]).await;
             }
-            let w: u32 = qget("w").and_then(|v| v.parse().ok()).filter(|w| THUMB_WIDTHS.contains(w)).ok_or_else(|| {
-                ApiError::bad(format!("w must be one of {}", THUMB_WIDTHS.map(|w| w.to_string()).join(", ")))
-            })?;
+            let w: u32 = qget("w")
+                .and_then(|v| v.parse().ok())
+                .filter(|w| THUMB_WIDTHS.contains(w))
+                .ok_or_else(|| {
+                    ApiError::bad(format!(
+                        "w must be one of {}",
+                        THUMB_WIDTHS.map(|w| w.to_string()).join(", ")
+                    ))
+                })?;
             let (dw, dh) = p.manifest()?.design_size();
             let h = (f64::from(w) * dh / dw).round().max(1.0);
             // The guard keeps the height in the u32 range of a thumbnail.
@@ -388,27 +532,47 @@ pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&
             let h = h.min(f64::from(crate::derive::thumb::MAX_THUMB_SIDE)) as u32;
             let _permit = st.permit(&st.inner().thumbs, "thumbnails").await?;
             let cache = p.resolve(&ProjectPath::new(".turboux/thumbs")?)?;
-            let jpg = tokio::task::spawn_blocking(move || crate::derive::thumb::cached_jpeg_thumbnail(&png, &cache, w, h, 72, MAX_PNG))
-                .await
-                .map_err(|_| ApiError::status(500, "thumbnail failed"))?
-                .map_err(|e| ApiError::status(500, e.to_string()))?;
+            let jpg = tokio::task::spawn_blocking(move || {
+                crate::derive::thumb::cached_jpeg_thumbnail(&png, &cache, w, h, 72, MAX_PNG)
+            })
+            .await
+            .map_err(|_| ApiError::status(500, "thumbnail failed"))?
+            .map_err(|e| ApiError::status(500, e.to_string()))?;
             let len = jpg.len();
-            let body = if *method == Method::HEAD { Body::empty() } else { Body::from(jpg) };
+            let body = if *method == Method::HEAD {
+                Body::empty()
+            } else {
+                Body::from(jpg)
+            };
             let mut res = (StatusCode::OK, body).into_response();
             base_headers(res.headers_mut());
-            res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("image/jpeg"));
-            res.headers_mut().insert(header::CONTENT_LENGTH, HeaderValue::from(len));
+            res.headers_mut()
+                .insert(header::CONTENT_TYPE, HeaderValue::from_static("image/jpeg"));
+            res.headers_mut()
+                .insert(header::CONTENT_LENGTH, HeaderValue::from(len));
             Ok(res)
         }
         ["share", name] => {
             let name = dec(name)?;
-            if !turboux_core::validate::is_safe_name(&name) || !name.ends_with(".html") {
+            if !turboux_core::validate::is_safe_name(&name)
+                || !crate::tree::ends_with_exact(&name, ".html")
+            {
                 return Err(not_found());
             }
             let file = blocking_under(&p, ".turboux/share", &name).await?;
-            let extra = if has("download") { vec![("content-disposition", format!("attachment; filename=\"{name}\""))] } else { Vec::new() };
+            let extra = if has("download") {
+                vec![(
+                    "content-disposition",
+                    format!("attachment; filename=\"{name}\""),
+                )]
+            } else {
+                Vec::new()
+            };
             let res = send_file(&file, "text/html; charset=utf-8", method, headers, &extra).await?;
-            Ok(with_headers(res, &[("content-security-policy", "frame-ancestors 'self'")]))
+            Ok(with_headers(
+                res,
+                &[("content-security-policy", "frame-ancestors 'self'")],
+            ))
         }
         ["intake", name, last] if last.is_empty() || *last == "index.html" => {
             let name = dec(name)?;
@@ -416,7 +580,14 @@ pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&
                 return Err(not_found());
             }
             let file = blocking_under(&p, "intake", &format!("{name}/page.html")).await?;
-            send_file(&file, "text/html; charset=utf-8", method, headers, &sandbox_extra()).await
+            send_file(
+                &file,
+                "text/html; charset=utf-8",
+                method,
+                headers,
+                &sandbox_extra(),
+            )
+            .await
         }
         ["report", "intake", name, f] => {
             let (name, f) = (dec(name)?, dec(f)?);
@@ -439,43 +610,76 @@ pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&
                 "layers.json" | "diff.json" => "application/json; charset=utf-8",
                 _ => return Err(not_found()),
             };
-            if !turboux_core::validate::is_safe_name(&screen) || !turboux_core::ids::ItemName::is_valid(&cid) {
+            if !turboux_core::validate::is_safe_name(&screen)
+                || !turboux_core::ids::ItemName::is_valid(&cid)
+            {
                 return Err(not_found());
             }
             let file = blocking_under(&p, "concepts", &format!("{screen}/{cid}/{f}")).await?;
-            send_file(&file, ct, method, headers, &[("content-security-policy", "default-src 'none'".to_owned())]).await
+            send_file(
+                &file,
+                ct,
+                method,
+                headers,
+                &[("content-security-policy", "default-src 'none'".to_owned())],
+            )
+            .await
         }
         ["template", file] => {
-            let Some(raw) = file.strip_suffix(".html") else { return Err(not_found()) };
+            let Some(raw) = file.strip_suffix(".html") else {
+                return Err(not_found());
+            };
             let cid = dec(raw)?;
             if !turboux_core::validate::is_safe_name(&cid) {
                 return Err(not_found());
             }
             let file = blocking_under(&p, "components/templates", &format!("{cid}.html")).await?;
-            send_file(&file, "text/plain; charset=utf-8", method, headers, &[("content-security-policy", "default-src 'none'".to_owned())]).await
+            send_file(
+                &file,
+                "text/plain; charset=utf-8",
+                method,
+                headers,
+                &[("content-security-policy", "default-src 'none'".to_owned())],
+            )
+            .await
         }
         [kind @ ("kit" | "page"), name] => {
             let name = dec(name)?;
             let lower = name.to_ascii_lowercase();
-            if !turboux_core::validate::is_safe_name(&name) || !(lower.ends_with(".html") || lower.ends_with(".htm")) {
+            if !turboux_core::validate::is_safe_name(&name) || !crate::tree::is_html_name(&lower) {
                 return Err(not_found());
             }
-            let base = if *kind == "kit" { ".turboux/kit" } else { ".turboux/page" };
+            let base = if *kind == "kit" {
+                ".turboux/kit"
+            } else {
+                ".turboux/page"
+            };
             let file = blocking_under(&p, base, &name).await?;
-            let mut extra = vec![("content-security-policy", "frame-ancestors 'self'".to_owned())];
+            let mut extra = vec![(
+                "content-security-policy",
+                "frame-ancestors 'self'".to_owned(),
+            )];
             if *kind == "page" || has("download") {
-                extra.push(("content-disposition", format!("attachment; filename=\"{name}\"")));
+                extra.push((
+                    "content-disposition",
+                    format!("attachment; filename=\"{name}\""),
+                ));
             }
             send_file(&file, "text/html; charset=utf-8", method, headers, &extra).await
         }
         ["report", file] => {
-            let Some(name) = file.strip_suffix(".html") else { return Err(not_found()) };
+            let Some(name) = file.strip_suffix(".html") else {
+                return Err(not_found());
+            };
             if !REPORTS.contains(&name) {
                 return Err(not_found());
             }
             let file = blocking_under(&p, ".turboux/report", &format!("{name}.html")).await?;
             let res = send_file(&file, "text/html; charset=utf-8", method, headers, &[]).await?;
-            Ok(with_headers(res, &[("content-security-policy", "frame-ancestors 'self'")]))
+            Ok(with_headers(
+                res,
+                &[("content-security-policy", "frame-ancestors 'self'")],
+            ))
         }
         _ => Err(not_found()),
     }
@@ -484,7 +688,11 @@ pub async fn handle(st: &LiveState, p: Arc<Project>, rest: &str, query: Option<&
 async fn blocking_under(p: &Arc<Project>, base: &'static str, rel: &str) -> ApiResult<PathBuf> {
     let pp = p.clone();
     let rel = rel.to_owned();
-    tokio::task::spawn_blocking(move || file_under(&pp, base, &rel)).await.ok().flatten().ok_or_else(not_found)
+    tokio::task::spawn_blocking(move || file_under(&pp, base, &rel))
+        .await
+        .ok()
+        .flatten()
+        .ok_or_else(not_found)
 }
 
 #[cfg(test)]
@@ -505,7 +713,9 @@ mod tests {
         let page = b"<html><head><script id=\"tux-config\">window.__TUX__ = {};</script><script id=\"tux-live\"></script></head>";
         let out = String::from_utf8(inject_service(page, "p")).unwrap_or_default();
         let config = out.find("tux-config").unwrap_or(0);
-        let service = out.find("\"service\":{\"base\":\"/api/live/p\"}").unwrap_or(0);
+        let service = out
+            .find("\"service\":{\"base\":\"/api/live/p\"}")
+            .unwrap_or(0);
         let live = out.find("tux-live").unwrap_or(0);
         assert!(config < service && service < live, "{out}");
     }

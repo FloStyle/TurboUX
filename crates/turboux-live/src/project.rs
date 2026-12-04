@@ -6,6 +6,7 @@
 //! read again on the next request, an unchanged one is not.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
@@ -287,7 +288,11 @@ impl Project {
             let states_tree = match self.read_tree(&states_rel, StatesFile::MAX_BYTES)? {
                 None => Vec::new(),
                 Some(Json::Array(list)) => list,
-                Some(t) => t.get("states").and_then(Json::as_array).cloned().unwrap_or_default(),
+                Some(t) => t
+                    .get("states")
+                    .and_then(Json::as_array)
+                    .cloned()
+                    .unwrap_or_default(),
             };
             let mut wrapper = ObjectMap::new();
             wrapper.insert("states".into(), Json::Array(states_tree.clone()));
@@ -319,14 +324,18 @@ impl Project {
         let entries: Vec<ListEntry> = self
             .list(&dir)?
             .into_iter()
-            .filter(|e| e.kind == EntryKind::File && e.name.ends_with(".json"))
+            .filter(|e| e.kind == EntryKind::File && crate::tree::ends_with_exact(&e.name, ".json"))
             .collect();
         let mut key = String::new();
         for e in &entries {
             let st = self.stamp(&format!("{dir}/{}", e.name));
-            key.push_str(&format!("{}:{:?}|", e.name, st.map(|s| (s.millis(), s.len))));
+            let _ = write!(key, "{}:{:?}|", e.name, st.map(|s| (s.millis(), s.len)));
         }
-        key.push_str(&format!("flow:{:?}", self.stamp("flow.json").map(|s| s.millis())));
+        let _ = write!(
+            key,
+            "flow:{:?}",
+            self.stamp("flow.json").map(|s| s.millis())
+        );
         if let Some((k, v)) = lock(&self.maps).as_ref() {
             if *k == key {
                 return Ok(v.clone());

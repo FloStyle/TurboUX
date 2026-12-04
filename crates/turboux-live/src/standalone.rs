@@ -21,8 +21,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::Router;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, ListToolsResult,
-    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
+    ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
 };
 use rmcp::service::RequestContext;
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
@@ -72,10 +72,18 @@ pub const DEFAULT_PORT: u16 = 4431;
 
 /// Parses the command line (`--flag value` or `--flag=value`). Fails with a plain message.
 pub fn parse_args(argv: &[String], cwd: &Path) -> Result<Args, String> {
-    let mut a = Args { port: DEFAULT_PORT, host: "127.0.0.1".to_owned(), ..Args::default() };
+    let mut a = Args {
+        port: DEFAULT_PORT,
+        host: "127.0.0.1".to_owned(),
+        ..Args::default()
+    };
     let abs = |v: &str| {
         let p = PathBuf::from(v);
-        if p.is_absolute() { p } else { cwd.join(p) }
+        if p.is_absolute() {
+            p
+        } else {
+            cwd.join(p)
+        }
     };
     let mut i = 0;
     while let Some(arg) = argv.get(i) {
@@ -100,13 +108,15 @@ pub fn parse_args(argv: &[String], cwd: &Path) -> Result<Args, String> {
             Some((f, v)) => (f, Some(v.to_owned())),
             None => (arg.as_str(), None),
         };
-        let value = match inline {
-            Some(v) => v,
-            None => {
-                let v = argv.get(i).cloned().ok_or_else(|| format!("{flag} needs a value"))?;
-                i += 1;
-                v
-            }
+        let value = if let Some(v) = inline {
+            v
+        } else {
+            let v = argv
+                .get(i)
+                .cloned()
+                .ok_or_else(|| format!("{flag} needs a value"))?;
+            i += 1;
+            v
         };
         match flag {
             "--project" => {
@@ -140,7 +150,14 @@ pub fn parse_args(argv: &[String], cwd: &Path) -> Result<Args, String> {
 pub fn args_json(a: &Args) -> serde_json::Value {
     let mut m = serde_json::Map::new();
     if a.given.contains(&"projects") {
-        m.insert("projects".into(), json!(a.projects.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>()));
+        m.insert(
+            "projects".into(),
+            json!(a
+                .projects
+                .iter()
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()),
+        );
     }
     if a.given.contains(&"port") {
         m.insert("port".into(), json!(a.port));
@@ -168,7 +185,10 @@ pub const MAX_RECORD: usize = 2 * 1024 * 1024;
 impl MiniStore {
     /// A store in `<data>/projects/`.
     pub fn new(data: &Path) -> Self {
-        MiniStore { dir: data.join("projects"), lock: Mutex::new(()) }
+        MiniStore {
+            dir: data.join("projects"),
+            lock: Mutex::new(()),
+        }
     }
 
     fn file(&self, id: &str) -> Result<PathBuf, String> {
@@ -179,7 +199,9 @@ impl MiniStore {
     fn read_record(&self, id: &str) -> Result<Option<Json>, String> {
         let file = self.file(id)?;
         match std::fs::read(&file) {
-            Ok(b) => json::parse(&b, MAX_RECORD + 1024, "project record").map(Some).map_err(|e| e.to_string()),
+            Ok(b) => json::parse(&b, MAX_RECORD + 1024, "project record")
+                .map(Some)
+                .map_err(|e| e.to_string()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.to_string()),
         }
@@ -189,7 +211,11 @@ impl MiniStore {
     pub fn save(&self, id: &str, expected: u64, data: Json, actor: &str) -> ApiResult<Json> {
         let _g = crate::state::lock(&self.lock);
         let current = self.read_record(id).map_err(|e| ApiError::status(400, e))?;
-        let rev = current.as_ref().and_then(|r| r.get("revision")).and_then(Json::as_u64).unwrap_or(0);
+        let rev = current
+            .as_ref()
+            .and_then(|r| r.get("revision"))
+            .and_then(Json::as_u64)
+            .unwrap_or(0);
         if rev != expected {
             return Err(ApiError::status(409, format!("Revision conflict: the project is at revision {rev}, the request expected {expected}. Reload and try again.")));
         }
@@ -214,18 +240,26 @@ impl MiniStore {
 
     /// A record, or `null`.
     pub fn read(&self, id: &str) -> ApiResult<Json> {
-        Ok(self.read_record(id).map_err(ApiError::bad)?.unwrap_or(Json::Null))
+        Ok(self
+            .read_record(id)
+            .map_err(ApiError::bad)?
+            .unwrap_or(Json::Null))
     }
 
     /// Summaries of the saved records.
     pub fn list(&self) -> Json {
         let mut out = Vec::new();
         let mut names: Vec<String> = std::fs::read_dir(&self.dir)
-            .map(|r| r.filter_map(|e| e.ok()?.file_name().into_string().ok()).collect())
+            .map(|r| {
+                r.filter_map(|e| e.ok()?.file_name().into_string().ok())
+                    .collect()
+            })
             .unwrap_or_default();
         names.sort();
         for n in names.iter().take(500) {
-            let Some(id) = n.strip_suffix(".json") else { continue };
+            let Some(id) = n.strip_suffix(".json") else {
+                continue;
+            };
             if let Ok(Some(r)) = self.read_record(id) {
                 out.push(obj! { "id" => id, "revision" => r.get("revision").cloned(), "updated" => r.get("updated").cloned() });
             }
@@ -257,13 +291,23 @@ struct Host {
 
 async fn guard(State(h): State<Host>, request: Request, next: Next) -> Response {
     if !h.policy.allows(request.headers()) {
-        return json_response(StatusCode::FORBIDDEN, &obj! { "error" => "Host/origin rejected", "code" => "forbidden" });
+        return json_response(
+            StatusCode::FORBIDDEN,
+            &obj! { "error" => "Host/origin rejected", "code" => "forbidden" },
+        );
     }
     if request.uri().path() == "/mcp" || request.uri().path().starts_with("/mcp/") {
-        let auth = request.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).unwrap_or("");
+        let auth = request
+            .headers()
+            .get(header::AUTHORIZATION)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
         let want = format!("Bearer {}", h.token);
         if !constant_time_eq(auth.as_bytes(), want.as_bytes()) {
-            return json_response(StatusCode::UNAUTHORIZED, &obj! { "error" => "Bearer authorization required", "code" => "unauthorized" });
+            return json_response(
+                StatusCode::UNAUTHORIZED,
+                &obj! { "error" => "Bearer authorization required", "code" => "unauthorized" },
+            );
         }
     }
     next.run(request).await
@@ -278,7 +322,9 @@ fn session_user(h: &Host, request_headers: &axum::http::HeaderMap) -> Option<Use
 }
 
 async fn projects_save(State(h): State<Host>, request: Request) -> Response {
-    let Some(user) = session_user(&h, request.headers()) else { return ApiError::Unauthorized.into_response() };
+    let Some(user) = session_user(&h, request.headers()) else {
+        return ApiError::Unauthorized.into_response();
+    };
     if let Err(e) = user.require(Role::Editor) {
         return e.into_response();
     }
@@ -290,8 +336,16 @@ async fn projects_save(State(h): State<Host>, request: Request) -> Response {
     let r = crate::http::blocking(move || {
         let body = crate::http::parse_object(&bytes, MAX_RECORD)?;
         let id = tree::str_at(&body, "id").unwrap_or("").to_owned();
-        let expected = body.get("expectedRevision").and_then(Json::as_u64).ok_or_else(|| ApiError::bad("Expected revision required"))?;
-        store.save(&id, expected, body.get("data").cloned().unwrap_or(Json::Null), "human")
+        let expected = body
+            .get("expectedRevision")
+            .and_then(Json::as_u64)
+            .ok_or_else(|| ApiError::bad("Expected revision required"))?;
+        store.save(
+            &id,
+            expected,
+            body.get("data").cloned().unwrap_or(Json::Null),
+            "human",
+        )
     })
     .await;
     match r {
@@ -322,41 +376,73 @@ async fn projects_read(State(h): State<Host>, request: Request) -> Response {
 async fn app_file(State(h): State<Host>, request: Request) -> Response {
     if request.uri().path().starts_with("/api/") {
         // An unknown API route still needs the key first, as in the reference.
-        return if session_user(&h, request.headers()).is_some() { ApiError::NotFound } else { ApiError::Unauthorized }.into_response();
+        return if session_user(&h, request.headers()).is_some() {
+            ApiError::NotFound
+        } else {
+            ApiError::Unauthorized
+        }
+        .into_response();
     }
-    let Some(root) = h.app_root.clone() else { return ApiError::NotFound.into_response() };
+    let Some(root) = h.app_root.clone() else {
+        return ApiError::NotFound.into_response();
+    };
     if request.method() != Method::GET && request.method() != Method::HEAD {
         return ApiError::status(405, "Method not allowed").into_response();
     }
     let path = request.uri().path().trim_start_matches('/').to_owned();
-    let rel = if path.is_empty() { "index.html".to_owned() } else { path };
-    let ok_chars = rel.bytes().all(|b| b.is_ascii_alphanumeric() || b"_./-".contains(&b));
+    let rel = if path.is_empty() {
+        "index.html".to_owned()
+    } else {
+        path
+    };
+    let ok_chars = rel
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"_./-".contains(&b));
     let parts: Vec<&str> = rel.split('/').collect();
     let allowed = rel == "index.html"
         || (rel.starts_with("assets/") && parts.len() > 1)
         || (rel.starts_with("local-examples/") && parts.len() == 3 && rel.ends_with("/index.html"))
         || (rel.starts_with("local-examples/") && parts.get(2) == Some(&"assets"));
-    if !ok_chars || !allowed || parts.iter().any(|p| p.is_empty() || *p == "." || *p == "..") {
+    if !ok_chars
+        || !allowed
+        || parts
+            .iter()
+            .any(|p| p.is_empty() || *p == "." || *p == "..")
+    {
         return ApiError::NotFound.into_response();
     }
     let file = root.join(&rel);
-    let Ok(real) = std::fs::canonicalize(&file) else { return ApiError::NotFound.into_response() };
-    let Ok(real_root) = std::fs::canonicalize(root.as_path()) else { return ApiError::NotFound.into_response() };
+    let Ok(real) = std::fs::canonicalize(&file) else {
+        return ApiError::NotFound.into_response();
+    };
+    let Ok(real_root) = std::fs::canonicalize(root.as_path()) else {
+        return ApiError::NotFound.into_response();
+    };
     if !real.starts_with(&real_root) || !real.is_file() {
         return ApiError::NotFound.into_response();
     }
-    let Ok(mut bytes) = tokio::fs::read(&real).await else { return ApiError::NotFound.into_response() };
+    let Ok(mut bytes) = tokio::fs::read(&real).await else {
+        return ApiError::NotFound.into_response();
+    };
     let ct = crate::statics::mime(&rel);
-    if rel.ends_with(".html") {
+    if crate::tree::ends_with_exact(&rel, ".html") {
         // The application page talks to its own server only.
-        bytes = String::from_utf8_lossy(&bytes).replace("connect-src 'none'", "connect-src 'self'").into_bytes();
+        bytes = String::from_utf8_lossy(&bytes)
+            .replace("connect-src 'none'", "connect-src 'self'")
+            .into_bytes();
     }
     let mut res = (StatusCode::OK, Body::from(bytes)).into_response();
     let hd = res.headers_mut();
     hd.insert(header::CONTENT_TYPE, HeaderValue::from_static(ct));
     hd.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    hd.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
-    hd.insert("content-security-policy", HeaderValue::from_static("frame-ancestors 'none'"));
+    hd.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    hd.insert(
+        "content-security-policy",
+        HeaderValue::from_static("frame-ancestors 'none'"),
+    );
     res
 }
 
@@ -371,8 +457,18 @@ fn mini_inspect_tool() -> Tool {
         serde_json::Value::Object(m) => m,
         _ => serde_json::Map::new(),
     };
-    let mut t = Tool::new("turboui_inspect", "Read the saved canvas projects of this server (standalone live server: projects only).", Arc::new(map));
-    t.annotations = Some(rmcp::model::ToolAnnotations::from_raw(None, Some(true), Some(false), Some(true), Some(false)));
+    let mut t = Tool::new(
+        "turboui_inspect",
+        "Read the saved canvas projects of this server (standalone live server: projects only).",
+        Arc::new(map),
+    );
+    t.annotations = Some(rmcp::model::ToolAnnotations::from_raw(
+        None,
+        Some(true),
+        Some(false),
+        Some(true),
+        Some(false),
+    ));
     t
 }
 
@@ -387,21 +483,33 @@ impl ServerHandler for Mcp {
         all_tools().into_iter().find(|t| t.name == name)
     }
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_server_info(Implementation::new("turboux-live", "0.1.0"))
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("turboux-live", "0.1.0"))
     }
-    async fn list_tools(&self, _: Option<PaginatedRequestParams>, _: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
-        let mut r = ListToolsResult::default();
-        r.tools = all_tools();
-        Ok(r)
+    async fn list_tools(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        Ok(ListToolsResult {
+            tools: all_tools(),
+            ..ListToolsResult::default()
+        })
     }
-    async fn call_tool(&self, request: CallToolRequestParams, _: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        _: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
         let user = User {
             id: "mcp".to_owned(),
             name: crate::mcp::MCP_ACTOR.to_owned(),
             roles: vec![Role::Viewer, Role::Commenter, Role::Editor, Role::Owner],
         };
         let args = serde_json::Value::Object(request.arguments.unwrap_or_default());
-        if let Some(r) = crate::mcp::call_tool(&self.0.live, &user, &request.name, args.clone()).await {
+        if let Some(r) =
+            crate::mcp::call_tool(&self.0.live, &user, &request.name, args.clone()).await
+        {
             return Ok(r.into());
         }
         if request.name == "turboui_inspect" {
@@ -412,7 +520,9 @@ impl ServerHandler for Mcp {
                 None => Ok(store.list()),
             })
             .await;
-            return Ok(match r.and_then(|v| serde_json::to_value(&v).map_err(|e| ApiError::status(500, e.to_string()))) {
+            return Ok(match r.and_then(|v| {
+                serde_json::to_value(&v).map_err(|e| ApiError::status(500, e.to_string()))
+            }) {
                 Ok(v) => CallToolResult::structured(json!({ "data": v })),
                 Err(e) => CallToolResult::error(vec![ContentBlock::text(e.client_message())]),
             }
@@ -452,10 +562,16 @@ fn token_of(args: &Args, data: &Path) -> Result<String, String> {
     let file = data.join("access.key");
     match std::fs::symlink_metadata(&file) {
         Ok(m) if m.file_type().is_symlink() => Err("Key symlink refused".to_owned()),
-        Ok(_) => std::fs::read_to_string(&file).map(|s| s.trim().to_owned()).map_err(|e| e.to_string()),
+        Ok(_) => std::fs::read_to_string(&file)
+            .map(|s| s.trim().to_owned())
+            .map_err(|e| e.to_string()),
         Err(_) => {
             std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
-            let t = format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple());
+            let t = format!(
+                "{}{}",
+                uuid::Uuid::new_v4().simple(),
+                uuid::Uuid::new_v4().simple()
+            );
             std::fs::write(&file, &t).map_err(|e| e.to_string())?;
             Ok(t)
         }
@@ -468,14 +584,20 @@ pub async fn start(args: &Args) -> Result<Running, String> {
         return Err("--host needs the name or address that clients use; a wildcard address cannot pass the Host check".to_owned());
     }
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
-    let data = args.data_root.clone().unwrap_or_else(|| cwd.join(".runtime-live"));
+    let data = args
+        .data_root
+        .clone()
+        .unwrap_or_else(|| cwd.join(".runtime-live"));
     let token = token_of(args, &data)?;
     let key = Arc::new(LocalKey::generate());
     let store = Arc::new(MiniStore::new(&data));
     let tool_root = args.app_root.clone();
     let runner: Option<Arc<dyn ToolRunner>> = match &args.worker {
         None => None,
-        Some(line) => Some(Arc::new(WorkerProcess::from_command_line(line, tool_root.clone().unwrap_or_else(|| cwd.clone()))?)),
+        Some(line) => Some(Arc::new(WorkerProcess::from_command_line(
+            line,
+            tool_root.clone().unwrap_or_else(|| cwd.clone()),
+        )?)),
     };
     let live = LiveState::new(LiveConfig {
         projects: args.projects.clone(),
@@ -485,12 +607,28 @@ pub async fn start(args: &Args) -> Result<Running, String> {
         tool_root,
         limits: crate::Limits::default(),
     })?;
-    let bind_host = if args.host == "localhost" { "127.0.0.1" } else { args.host.trim_start_matches('[').trim_end_matches(']') };
-    let addrs: Vec<SocketAddr> = tokio::net::lookup_host((bind_host, args.port)).await.map_err(|e| format!("{}: {e}", args.host))?.collect();
-    let addr = addrs.first().copied().ok_or_else(|| format!("{}: no address", args.host))?;
-    let listener = tokio::net::TcpListener::bind(addr).await.map_err(|e| e.to_string())?;
+    let bind_host = if args.host == "localhost" {
+        "127.0.0.1"
+    } else {
+        args.host.trim_start_matches('[').trim_end_matches(']')
+    };
+    let addrs: Vec<SocketAddr> = tokio::net::lookup_host((bind_host, args.port))
+        .await
+        .map_err(|e| format!("{}: {e}", args.host))?
+        .collect();
+    let addr = addrs
+        .first()
+        .copied()
+        .ok_or_else(|| format!("{}: no address", args.host))?;
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
-    let host_text = if args.host.contains(':') && !args.host.starts_with('[') { format!("[{}]", args.host) } else { args.host.clone() };
+    let host_text = if args.host.contains(':') && !args.host.starts_with('[') {
+        format!("[{}]", args.host)
+    } else {
+        args.host.clone()
+    };
     let origin = format!("http://{host_text}:{port}");
     let host = Host {
         live: live.clone(),
@@ -504,7 +642,11 @@ pub async fn start(args: &Args) -> Result<Running, String> {
     let factory = host.clone();
     let mut mcp_config = StreamableHttpServerConfig::default();
     mcp_config.allowed_hosts = vec![format!("{host_text}:{port}"), host_text.clone()];
-    let mcp = StreamableHttpService::new(move || Ok(Mcp(factory.clone())), LocalSessionManager::default().into(), mcp_config);
+    let mcp = StreamableHttpService::new(
+        move || Ok(Mcp(factory.clone())),
+        LocalSessionManager::default().into(),
+        mcp_config,
+    );
     let app = Router::new()
         .route("/api/session", get(session))
         .route("/api/projects/save", post(projects_save))
@@ -523,10 +665,20 @@ pub async fn start(args: &Args) -> Result<Running, String> {
             // Event streams end first, so the graceful stop does not wait for them.
             live2.shutdown(Duration::from_secs(5)).await;
         };
-        axum::serve(listener, app).with_graceful_shutdown(signal).await.map_err(|e| e.to_string())
+        axum::serve(listener, app)
+            .with_graceful_shutdown(signal)
+            .await
+            .map_err(|e| e.to_string())
     });
     let _ = host.origin;
-    Ok(Running { origin, key: key.key().to_owned(), token, live, stop, task })
+    Ok(Running {
+        origin,
+        key: key.key().to_owned(),
+        token,
+        live,
+        stop,
+        task,
+    })
 }
 
 /// Runs the binary: parses the arguments, starts the server, prints the origin, waits for
@@ -539,7 +691,11 @@ pub async fn main_with(argv: Vec<String>) -> Result<(), String> {
         return Ok(());
     }
     let running = start(&args).await?;
-    println!("TurboUX live {} (projects: {})", running.origin, running.live.project_ids().join(", "));
+    println!(
+        "TurboUX live {} (projects: {})",
+        running.origin,
+        running.live.project_ids().join(", ")
+    );
     let (tx, mut rx) = tokio::sync::mpsc::channel::<()>(2);
     if args.stop_on_stdin_eof {
         let tx2 = tx.clone();
@@ -568,11 +724,29 @@ mod tests {
     #[test]
     fn arguments_follow_the_reference_cli() {
         let cwd = Path::new("/w");
-        let a = parse_args(&s(&["--project", "a", "--project=b", "--port", "4439", "--host", "pc.local"]), cwd).unwrap_or_default();
+        let a = parse_args(
+            &s(&[
+                "--project",
+                "a",
+                "--project=b",
+                "--port",
+                "4439",
+                "--host",
+                "pc.local",
+            ]),
+            cwd,
+        )
+        .unwrap_or_default();
         assert_eq!(a.projects, vec![cwd.join("a"), cwd.join("b")]);
         assert_eq!((a.port, a.host.as_str()), (4439, "pc.local"));
-        assert!(parse_args(&s(&["--port", "x"]), cwd).unwrap_err().contains("port"));
-        assert!(parse_args(&s(&["--eval", "x"]), cwd).unwrap_err().contains("Unknown argument"));
-        assert!(parse_args(&s(&["--project"]), cwd).unwrap_err().contains("needs a value"));
+        assert!(parse_args(&s(&["--port", "x"]), cwd)
+            .unwrap_err()
+            .contains("port"));
+        assert!(parse_args(&s(&["--eval", "x"]), cwd)
+            .unwrap_err()
+            .contains("Unknown argument"));
+        assert!(parse_args(&s(&["--project"]), cwd)
+            .unwrap_err()
+            .contains("needs a value"));
     }
 }

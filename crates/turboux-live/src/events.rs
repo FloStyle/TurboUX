@@ -48,7 +48,11 @@ pub struct Event {
 impl Event {
     /// The event in the wire format: `event: <name>` and one `data:` line.
     pub fn frame(&self) -> Bytes {
-        Bytes::from(format!("event: {}\ndata: {}\n\n", self.name, crate::tree::text(&self.data)))
+        Bytes::from(format!(
+            "event: {}\ndata: {}\n\n",
+            self.name,
+            crate::tree::text(&self.data)
+        ))
     }
 }
 
@@ -139,7 +143,10 @@ pub fn stream(
 ) -> impl futures_util::Stream<Item = Result<Bytes, Infallible>> + Send + 'static {
     let (tx, out) = tokio::sync::mpsc::channel::<Bytes>(4);
     tokio::spawn(async move {
-        let first = Event { name: "hello", data: hello };
+        let first = Event {
+            name: "hello",
+            data: hello,
+        };
         let mut last_revisions: Option<Json> = first.data.get("revisions").cloned();
         if tx.send(first.frame()).await.is_err() {
             return;
@@ -195,7 +202,11 @@ mod tests {
     use crate::identity::Role;
 
     fn user() -> User {
-        User { id: "u".into(), name: "U".into(), roles: vec![Role::Viewer] }
+        User {
+            id: "u".into(),
+            name: "U".into(),
+            roles: vec![Role::Viewer],
+        }
     }
 
     #[test]
@@ -224,8 +235,17 @@ mod tests {
         let hub = Hub::default();
         let mut rx = hub.subscribe("p");
         for i in 0..(QUEUE as u64 * 3) {
-            hub.publish("p", Event { name: "revision", data: obj! { "n" => i } });
+            hub.publish(
+                "p",
+                Event {
+                    name: "revision",
+                    data: obj! { "n" => i },
+                },
+            );
         }
-        assert!(matches!(rx.try_recv(), Err(broadcast::error::TryRecvError::Lagged(_))));
+        assert!(matches!(
+            rx.try_recv(),
+            Err(broadcast::error::TryRecvError::Lagged(_))
+        ));
     }
 }

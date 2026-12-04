@@ -32,7 +32,9 @@ type Q = Query<HashMap<String, String>>;
 
 /// Runs file work on a blocking thread. A panic there becomes a 500 (it never reaches the
 /// connection task).
-pub async fn blocking<T: Send + 'static>(f: impl FnOnce() -> ApiResult<T> + Send + 'static) -> ApiResult<T> {
+pub async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> ApiResult<T> + Send + 'static,
+) -> ApiResult<T> {
     match tokio::task::spawn_blocking(f).await {
         Ok(r) => r,
         Err(e) => {
@@ -67,24 +69,56 @@ pub fn router(state: LiveState) -> Router {
         .route("/api/live/projects", method_fallback(get(projects)))
         .route("/api/live/{id}/summary", method_fallback(get(summary)))
         .route("/api/live/{id}/canvas", method_fallback(get(canvas)))
-        .route("/api/live/{id}/contracts", method_fallback(get(contracts_list)))
-        .route("/api/live/{id}/contracts/{screen}", method_fallback(get(contract_latest)))
-        .route("/api/live/{id}/contracts/{screen}/{rev}", method_fallback(get(contract_rev)))
+        .route(
+            "/api/live/{id}/contracts",
+            method_fallback(get(contracts_list)),
+        )
+        .route(
+            "/api/live/{id}/contracts/{screen}",
+            method_fallback(get(contract_latest)),
+        )
+        .route(
+            "/api/live/{id}/contracts/{screen}/{rev}",
+            method_fallback(get(contract_rev)),
+        )
         .route("/api/live/{id}/scene/{screen}", method_fallback(get(scene)))
-        .route("/api/live/{id}/spec/{screen}", method_fallback(get(spec_read).post(spec_write)))
-        .route("/api/live/{id}/concepts/{screen}", method_fallback(get(concepts_screen)))
-        .route("/api/live/{id}/concepts/{screen}/{cid}/image", method_fallback(put(concept_image)))
-        .route("/api/live/{id}/intake/{name}", method_fallback(get(intake_one)))
-        .route("/api/live/{id}/intake/{name}/page", method_fallback(put(intake_page)))
+        .route(
+            "/api/live/{id}/spec/{screen}",
+            method_fallback(get(spec_read).post(spec_write)),
+        )
+        .route(
+            "/api/live/{id}/concepts/{screen}",
+            method_fallback(get(concepts_screen)),
+        )
+        .route(
+            "/api/live/{id}/concepts/{screen}/{cid}/image",
+            method_fallback(put(concept_image)),
+        )
+        .route(
+            "/api/live/{id}/intake/{name}",
+            method_fallback(get(intake_one)),
+        )
+        .route(
+            "/api/live/{id}/intake/{name}/page",
+            method_fallback(put(intake_page)),
+        )
         .route("/api/live/{id}/jobs/{job}", method_fallback(get(job_one)))
         .route("/api/live/{id}/events", method_fallback(get(events_stream)))
-        .route("/api/live/{id}/events/ticket", method_fallback(post(events_ticket)))
-        .route("/api/live/{id}/{kind}", method_fallback(get(read_kind).post(write_kind)))
+        .route(
+            "/api/live/{id}/events/ticket",
+            method_fallback(post(events_ticket)),
+        )
+        .route(
+            "/api/live/{id}/{kind}",
+            method_fallback(get(read_kind).post(write_kind)),
+        )
         .route("/api/live", any(api_not_found))
         .route("/live/{id}", any(static_route))
         .route("/live/{id}/{*rest}", any(static_route))
         .layer(axum::middleware::from_fn(crate::security::response_headers))
-        .layer(tower_http::catch_panic::CatchPanicLayer::custom(crate::security::panic_response))
+        .layer(tower_http::catch_panic::CatchPanicLayer::custom(
+            crate::security::panic_response,
+        ))
         .with_state(state)
 }
 
@@ -103,7 +137,11 @@ async fn projects(State(st): State<LiveState>, AuthUser(user): AuthUser) -> Resp
     reply(blocking(move || views::projects(&st)).await)
 }
 
-async fn summary(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(id): Path<String>) -> Response {
+async fn summary(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path(id): Path<String>,
+) -> Response {
     let run = async {
         viewer(&user)?;
         let p = st.project(&id)?;
@@ -114,7 +152,12 @@ async fn summary(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(id)
     reply(run.await)
 }
 
-async fn canvas(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(id): Path<String>, Query(q): Q) -> Response {
+async fn canvas(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path(id): Path<String>,
+    Query(q): Q,
+) -> Response {
     let run = async {
         viewer(&user)?;
         let p = st.project(&id)?;
@@ -132,7 +175,10 @@ fn contract_reply(r: ApiResult<ContractAnswer>) -> Response {
         Ok(ContractAnswer::Text(t)) => {
             let mut res = (StatusCode::OK, t).into_response();
             let h = res.headers_mut();
-            h.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/markdown; charset=utf-8"));
+            h.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("text/markdown; charset=utf-8"),
+            );
             h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
             res
         }
@@ -147,7 +193,12 @@ fn parse_rev(raw: &str) -> ApiResult<u64> {
     raw.parse().map_err(|_| ApiError::bad("Bad revision"))
 }
 
-async fn contracts_list(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(id): Path<String>, Query(q): Q) -> Response {
+async fn contracts_list(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path(id): Path<String>,
+    Query(q): Q,
+) -> Response {
     let pack = q.contains_key("pack");
     contract_reply(
         async {
@@ -159,7 +210,12 @@ async fn contracts_list(State(st): State<LiveState>, AuthUser(user): AuthUser, P
     )
 }
 
-async fn contract_latest(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, screen)): Path<(String, String)>, Query(q): Q) -> Response {
+async fn contract_latest(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, screen)): Path<(String, String)>,
+    Query(q): Q,
+) -> Response {
     let pack = q.contains_key("pack");
     contract_reply(
         async {
@@ -171,7 +227,12 @@ async fn contract_latest(State(st): State<LiveState>, AuthUser(user): AuthUser, 
     )
 }
 
-async fn contract_rev(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, screen, rev)): Path<(String, String, String)>, Query(q): Q) -> Response {
+async fn contract_rev(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, screen, rev)): Path<(String, String, String)>,
+    Query(q): Q,
+) -> Response {
     let pack = q.contains_key("pack");
     contract_reply(
         async {
@@ -184,7 +245,12 @@ async fn contract_rev(State(st): State<LiveState>, AuthUser(user): AuthUser, Pat
     )
 }
 
-async fn scene(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, screen)): Path<(String, String)>, Query(q): Q) -> Response {
+async fn scene(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, screen)): Path<(String, String)>,
+    Query(q): Q,
+) -> Response {
     reply(
         async {
             viewer(&user)?;
@@ -197,7 +263,11 @@ async fn scene(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, 
     )
 }
 
-async fn spec_read(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, screen)): Path<(String, String)>) -> Response {
+async fn spec_read(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, screen)): Path<(String, String)>,
+) -> Response {
     reply(
         async {
             viewer(&user)?;
@@ -208,7 +278,11 @@ async fn spec_read(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((
     )
 }
 
-async fn concepts_screen(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, screen)): Path<(String, String)>) -> Response {
+async fn concepts_screen(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, screen)): Path<(String, String)>,
+) -> Response {
     reply(
         async {
             viewer(&user)?;
@@ -219,7 +293,11 @@ async fn concepts_screen(State(st): State<LiveState>, AuthUser(user): AuthUser, 
     )
 }
 
-async fn intake_one(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, name)): Path<(String, String)>) -> Response {
+async fn intake_one(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, name)): Path<(String, String)>,
+) -> Response {
     reply(
         async {
             viewer(&user)?;
@@ -230,18 +308,29 @@ async fn intake_one(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(
     )
 }
 
-async fn job_one(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, job)): Path<(String, String)>) -> Response {
+async fn job_one(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, job)): Path<(String, String)>,
+) -> Response {
     reply(
         async {
             viewer(&user)?;
             st.project(&id)?;
-            st.jobs().get(&id, &job).ok_or_else(|| ApiError::status(404, "Unknown job"))
+            st.jobs()
+                .get(&id, &job)
+                .ok_or_else(|| ApiError::status(404, "Unknown job"))
         }
         .await,
     )
 }
 
-async fn read_kind(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, kind)): Path<(String, String)>, Query(q): Q) -> Response {
+async fn read_kind(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, kind)): Path<(String, String)>,
+    Query(q): Q,
+) -> Response {
     reply(
         async {
             viewer(&user)?;
@@ -249,7 +338,9 @@ async fn read_kind(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((
             let s2 = st.clone();
             match kind.as_str() {
                 "lint" => blocking(move || views::lint(&p)).await,
-                k if views::FILE_KINDS.contains(&k) => blocking(move || views::file_view(&p, &kind)).await,
+                k if views::FILE_KINDS.contains(&k) => {
+                    blocking(move || views::file_view(&p, &kind)).await
+                }
                 "tokens" => blocking(move || views::tokens_view(&p)).await,
                 "components" => blocking(move || views::components_view(&p)).await,
                 "bindings" => {
@@ -277,7 +368,8 @@ async fn read_kind(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((
 /// A JSON object body: empty means `{}`; anything else than an object is a 400.
 pub fn parse_object(bytes: &[u8], limit: usize) -> ApiResult<Json> {
     let text = if bytes.is_empty() { &b"{}"[..] } else { bytes };
-    let v = json::parse(text, limit, "request body").map_err(|_| ApiError::bad("Request body is not JSON"))?;
+    let v = json::parse(text, limit, "request body")
+        .map_err(|_| ApiError::bad("Request body is not JSON"))?;
     match v {
         Json::Object(_) => Ok(v),
         _ => Err(ApiError::bad("Request body must be a JSON object")),
@@ -285,7 +377,10 @@ pub fn parse_object(bytes: &[u8], limit: usize) -> ApiResult<Json> {
 }
 
 fn declared_len(headers: &HeaderMap) -> Option<u64> {
-    headers.get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok())
+    headers
+        .get(header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse().ok())
 }
 
 /// The actor of the journal line: `author`, else `reviewer`, else the author of the first
@@ -304,17 +399,28 @@ fn body_actor(st: &LiveState, user: &User, body: &Json) -> ApiResult<String> {
     journal_actor(st.identity_provider().as_ref(), user, pick)
 }
 
-async fn write_kind(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, kind)): Path<(String, String)>, headers: HeaderMap, body: Body) -> Response {
+async fn write_kind(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, kind)): Path<(String, String)>,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     reply(
         async {
             let role = match kind.as_str() {
                 "feedback" | "presence" => Role::Commenter,
-                "provenance" | "tracker" | "overrides" | "jobs" | "tokens" | "bindings" | "decisions" | "concepts" => Role::Editor,
+                "provenance" | "tracker" | "overrides" | "jobs" | "tokens" | "bindings"
+                | "decisions" | "concepts" => Role::Editor,
                 _ => return Err(ApiError::NotFound),
             };
             user.require(role)?;
             let p = st.project(&id)?;
-            let limit = if kind == "concepts" { MAX_CONCEPT_BODY } else { MAX_BODY };
+            let limit = if kind == "concepts" {
+                MAX_CONCEPT_BODY
+            } else {
+                MAX_BODY
+            };
             let bytes = read_body(body, declared_len(&headers), limit).await?;
             let body = parse_object(&bytes, limit)?;
             let actor = body_actor(&st, &user, &body)?;
@@ -338,7 +444,13 @@ async fn write_kind(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(
     )
 }
 
-async fn spec_write(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, screen)): Path<(String, String)>, headers: HeaderMap, body: Body) -> Response {
+async fn spec_write(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, screen)): Path<(String, String)>,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     reply(
         async {
             user.require(Role::Editor)?;
@@ -357,7 +469,9 @@ async fn spec_write(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(
 fn expected_from(q: &HashMap<String, String>) -> ApiResult<Option<u64>> {
     match q.get("expectedRevision") {
         None => Ok(None),
-        Some(v) if !v.is_empty() && v.len() <= 9 && v.bytes().all(|b| b.is_ascii_digit()) => Ok(v.parse().ok()),
+        Some(v) if !v.is_empty() && v.len() <= 9 && v.bytes().all(|b| b.is_ascii_digit()) => {
+            Ok(v.parse().ok())
+        }
         Some(_) => Err(ApiError::bad("expectedRevision must be an integer")),
     }
 }
@@ -377,12 +491,22 @@ async fn stage(p: &Project, body: Body, declared: Option<u64>, limit: usize) -> 
         drain(&mut stream, 0).await;
         return Err(too_large());
     }
-    let rel = ProjectPath::new(&format!(".turboux/uploads/{}.part", uuid::Uuid::new_v4().simple()))?;
+    let rel = ProjectPath::new(&format!(
+        ".turboux/uploads/{}.part",
+        uuid::Uuid::new_v4().simple()
+    ))?;
     let path = p.resolve(&rel)?;
     if let Some(parent) = path.parent() {
-        tokio::fs::create_dir_all(parent).await.map_err(|e| ApiError::from(turboux_core::CoreError::io("create folder", parent, e)))?;
+        tokio::fs::create_dir_all(parent)
+            .await
+            .map_err(|e| ApiError::from(turboux_core::CoreError::io("create folder", parent, e)))?;
     }
-    let mut staged = Staged { path: path.clone(), len: 0, head: Vec::new(), sha256: String::new() };
+    let mut staged = Staged {
+        path: path.clone(),
+        len: 0,
+        head: Vec::new(),
+        sha256: String::new(),
+    };
     let mut file = tokio::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -391,7 +515,8 @@ async fn stage(p: &Project, body: Body, declared: Option<u64>, limit: usize) -> 
         .map_err(|e| ApiError::from(turboux_core::CoreError::io("create", &path, e)))?;
     let mut hash = sha2::Sha256::new();
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|e| ApiError::bad(format!("Request body could not be read: {e}")))?;
+        let chunk =
+            chunk.map_err(|e| ApiError::bad(format!("Request body could not be read: {e}")))?;
         if staged.len + chunk.len() as u64 > limit as u64 {
             drop(file);
             let seen = staged.len + chunk.len() as u64;
@@ -403,17 +528,30 @@ async fn stage(p: &Project, body: Body, declared: Option<u64>, limit: usize) -> 
             staged.head.extend(chunk.iter().take(want));
         }
         hash.update(&chunk);
-        tokio::io::AsyncWriteExt::write_all(&mut file, &chunk).await.map_err(|e| ApiError::from(turboux_core::CoreError::io("write", &path, e)))?;
+        tokio::io::AsyncWriteExt::write_all(&mut file, &chunk)
+            .await
+            .map_err(|e| ApiError::from(turboux_core::CoreError::io("write", &path, e)))?;
         staged.len += chunk.len() as u64;
     }
-    tokio::io::AsyncWriteExt::flush(&mut file).await.map_err(|e| ApiError::from(turboux_core::CoreError::io("write", &path, e)))?;
-    file.sync_all().await.map_err(|e| ApiError::from(turboux_core::CoreError::io("flush", &path, e)))?;
+    tokio::io::AsyncWriteExt::flush(&mut file)
+        .await
+        .map_err(|e| ApiError::from(turboux_core::CoreError::io("write", &path, e)))?;
+    file.sync_all()
+        .await
+        .map_err(|e| ApiError::from(turboux_core::CoreError::io("flush", &path, e)))?;
     drop(file);
-    staged.sha256 = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    staged.sha256 = crate::tree::hex(&hash.finalize());
     Ok(staged)
 }
 
-async fn concept_image(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, screen, cid)): Path<(String, String, String)>, Query(q): Q, headers: HeaderMap, body: Body) -> Response {
+async fn concept_image(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, screen, cid)): Path<(String, String, String)>,
+    Query(q): Q,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     reply(
         async {
             user.require(Role::Editor)?;
@@ -422,33 +560,63 @@ async fn concept_image(State(st): State<LiveState>, AuthUser(user): AuthUser, Pa
             let expected = expected_from(&q)?;
             let _permit = st.permit(&st.inner().uploads, "uploads").await?;
             let staged = stage(&p, body, declared_len(&headers), MAX_IMAGE).await?;
-            let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_owned);
+            let ct = headers
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_owned);
             let s2 = st.clone();
-            blocking(move || writes::concept_image(&s2, &p, &user, &screen, &cid, &staged, ct.as_deref(), expected, &actor)).await
+            blocking(move || {
+                writes::concept_image(
+                    &s2,
+                    &p,
+                    &user,
+                    &screen,
+                    &cid,
+                    &staged,
+                    ct.as_deref(),
+                    expected,
+                    &actor,
+                )
+            })
+            .await
         }
         .await,
     )
 }
 
-async fn intake_page(State(st): State<LiveState>, AuthUser(user): AuthUser, Path((id, name)): Path<(String, String)>, Query(q): Q, headers: HeaderMap, body: Body) -> Response {
+async fn intake_page(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path((id, name)): Path<(String, String)>,
+    Query(q): Q,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     reply(
         async {
             user.require(Role::Editor)?;
             let p = st.project(&id)?;
             let actor = upload_actor(&st, &user, &q)?;
             let expected = expected_from(&q)?;
-            let ct = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok());
+            let ct = headers
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok());
             turboux_core::validate::bodies::html_upload(ct, b"x")?;
             let _permit = st.permit(&st.inner().uploads, "uploads").await?;
             let staged = stage(&p, body, declared_len(&headers), MAX_PAGE).await?;
             let s2 = st.clone();
-            blocking(move || writes::intake_page(&s2, &p, &user, &name, &staged, expected, &actor)).await
+            blocking(move || writes::intake_page(&s2, &p, &user, &name, &staged, expected, &actor))
+                .await
         }
         .await,
     )
 }
 
-async fn events_ticket(State(st): State<LiveState>, AuthUser(user): AuthUser, Path(id): Path<String>) -> Response {
+async fn events_ticket(
+    State(st): State<LiveState>,
+    AuthUser(user): AuthUser,
+    Path(id): Path<String>,
+) -> Response {
     reply(
         async {
             viewer(&user)?;
@@ -456,7 +624,7 @@ async fn events_ticket(State(st): State<LiveState>, AuthUser(user): AuthUser, Pa
             let t = st.hub().ticket(&id, user);
             Ok(obj! {
                 "ticket" => t.as_str(),
-                "expiresIn" => events::TICKET_TTL.as_millis() as u64,
+                "expiresIn" => u64::try_from(events::TICKET_TTL.as_millis()).unwrap_or(u64::MAX),
                 "url" => format!("/api/live/{id}/events?ticket={t}"),
             })
         }
@@ -464,7 +632,12 @@ async fn events_ticket(State(st): State<LiveState>, AuthUser(user): AuthUser, Pa
     )
 }
 
-async fn events_stream(State(st): State<LiveState>, Path(id): Path<String>, Query(q): Q, headers: HeaderMap) -> Response {
+async fn events_stream(
+    State(st): State<LiveState>,
+    Path(id): Path<String>,
+    Query(q): Q,
+    headers: HeaderMap,
+) -> Response {
     let run = async {
         let user = match q.get("ticket") {
             Some(t) => st.hub().redeem(&id, t),
@@ -488,7 +661,10 @@ async fn events_stream(State(st): State<LiveState>, Path(id): Path<String>, Quer
         let stream = events::stream(rx, hello, poll, st.stop_signal());
         let mut res = Response::new(Body::from_stream(stream));
         let h = res.headers_mut();
-        h.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/event-stream"));
+        h.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/event-stream"),
+        );
         h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
         h.insert("x-accel-buffering", HeaderValue::from_static("no"));
         Ok(res)

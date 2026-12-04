@@ -166,6 +166,33 @@ pub fn page(items: &[Json], offset: usize, limit: usize) -> Json {
     }
 }
 
+/// Lower-case hexadecimal text of bytes.
+pub fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        for nibble in [b >> 4, b & 15] {
+            out.push(char::from(
+                DIGITS.get(usize::from(nibble)).copied().unwrap_or(b'0'),
+            ));
+        }
+    }
+    out
+}
+
+/// True when a name ends with a suffix, compared byte for byte (the reference compares file
+/// extensions with `endsWith`, case-sensitive).
+pub fn ends_with_exact(name: &str, suffix: &str) -> bool {
+    name.as_bytes().ends_with(suffix.as_bytes())
+}
+
+/// True when a name ends with `.html` or `.htm`, in any case.
+pub fn is_html_name(name: &str) -> bool {
+    std::path::Path::new(name)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("html") || e.eq_ignore_ascii_case("htm"))
+}
+
 /// The compact text of a tree, with the number text of JavaScript.
 pub fn text(v: &Json) -> String {
     turboux_core::json::to_string(v, turboux_core::json::JsonStyle::COMPACT)
@@ -180,7 +207,10 @@ mod tests {
         assert_eq!(text(&num(11.0)), "11");
         assert_eq!(text(&num(0.5)), "0.5");
         assert_eq!(text(&num(f64::NAN)), "null");
-        assert_eq!(text(&obj! { "a" => 1u64, "b" => Some("x"), "c" => None::<&str> }), r#"{"a":1,"b":"x","c":null}"#);
+        assert_eq!(
+            text(&obj! { "a" => 1u64, "b" => Some("x"), "c" => None::<&str> }),
+            r#"{"a":1,"b":"x","c":null}"#
+        );
     }
 
     #[test]
@@ -189,14 +219,26 @@ mod tests {
         let out = spread_with(&doc, "revision", 4u64);
         assert_eq!(text(&out), r#"{"version":1,"revision":4,"groups":{}}"#);
         let out = spread_with(&doc, "exists", true);
-        assert_eq!(text(&out), r#"{"version":1,"revision":3,"groups":{},"exists":true}"#);
+        assert_eq!(
+            text(&out),
+            r#"{"version":1,"revision":3,"groups":{},"exists":true}"#
+        );
     }
 
     #[test]
     fn pages_are_bounded() {
         let items: Vec<Json> = (0..5u64).map(Json::from).collect();
-        assert_eq!(text(&page(&items, 0, 2)), r#"{"items":[0,1],"total_count":5,"has_more":true,"next_offset":2}"#);
-        assert_eq!(text(&page(&items, 4, 2)), r#"{"items":[4],"total_count":5,"has_more":false,"next_offset":null}"#);
-        assert_eq!(text(&page(&items, usize::MAX, 2)), r#"{"items":[],"total_count":5,"has_more":false,"next_offset":null}"#);
+        assert_eq!(
+            text(&page(&items, 0, 2)),
+            r#"{"items":[0,1],"total_count":5,"has_more":true,"next_offset":2}"#
+        );
+        assert_eq!(
+            text(&page(&items, 4, 2)),
+            r#"{"items":[4],"total_count":5,"has_more":false,"next_offset":null}"#
+        );
+        assert_eq!(
+            text(&page(&items, usize::MAX, 2)),
+            r#"{"items":[],"total_count":5,"has_more":false,"next_offset":null}"#
+        );
     }
 }

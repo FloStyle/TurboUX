@@ -111,11 +111,7 @@ pub fn comment_key(c: &Json) -> String {
     ]
     .join("|");
     let digest = crate::derive::thumb::sha1(&[key.as_bytes()]);
-    let mut hex = String::with_capacity(16);
-    for b in digest.iter().take(8) {
-        hex.push_str(&format!("{b:02x}"));
-    }
-    hex
+    crate::tree::hex(digest.get(..8).unwrap_or(&[]))
 }
 
 /// Merges every valid file: one comment can be in several exports; the copy of the newest
@@ -132,7 +128,12 @@ pub fn merge(files: &[FeedbackFile]) -> Vec<Json> {
         let when = str_at(doc, "exportedAt")
             .and_then(parse_date_millis)
             .unwrap_or(0.0);
-        for c in doc.get("comments").and_then(Json::as_array).into_iter().flatten() {
+        for c in doc
+            .get("comments")
+            .and_then(Json::as_array)
+            .into_iter()
+            .flatten()
+        {
             let author = if truthy(c.get("author")) {
                 join_part(c.get("author"))
             } else if truthy(doc.get("author")) {
@@ -143,11 +144,17 @@ pub fn merge(files: &[FeedbackFile]) -> Vec<Json> {
             let key = if truthy(c.get("uid")) {
                 join_part(c.get("uid"))
             } else {
-                [author.clone(), join_part(c.get("createdAt")), join_part(c.get("text"))].join("|")
+                [
+                    author.clone(),
+                    join_part(c.get("createdAt")),
+                    join_part(c.get("text")),
+                ]
+                .join("|")
             };
             let replace = by_key.get(&key).is_none_or(|(prev, _)| when >= *prev);
             if replace {
-                let merged = spread_with(&spread_with(c, "author", author), "file", f.file.as_str());
+                let merged =
+                    spread_with(&spread_with(c, "author", author), "file", f.file.as_str());
                 if !by_key.contains_key(&key) {
                     order.push(key.clone());
                 }
@@ -216,12 +223,9 @@ pub fn parse_date_millis(s: &str) -> Option<f64> {
                 i = end;
             }
         }
-        match b.get(i) {
-            Some(b'+' | b'-') => {
-                let sign = if b.get(i) == Some(&b'-') { -1 } else { 1 };
-                offset_min = sign * (n(i + 1, 2)? * 60 + n(i + 4, 2)?);
-            }
-            _ => {}
+        if let Some(b'+' | b'-') = b.get(i) {
+            let sign = if b.get(i) == Some(&b'-') { -1 } else { 1 };
+            offset_min = sign * (n(i + 1, 2)? * 60 + n(i + 4, 2)?);
         }
     }
     // Days from civil (Howard Hinnant), valid for the years 0 to 9999 of the date rule.
@@ -247,9 +251,18 @@ mod tests {
     #[test]
     fn dates_parse_like_date_parse() {
         assert_eq!(parse_date_millis("1970-01-01T00:00:00Z"), Some(0.0));
-        assert_eq!(parse_date_millis("2026-12-01T10:00:00Z"), Some(1_796_119_200_000.0));
-        assert_eq!(parse_date_millis("2026-12-01T10:00:00.5Z"), Some(1_796_119_200_500.0));
-        assert_eq!(parse_date_millis("2026-12-01T12:00:00+02:00"), Some(1_796_119_200_000.0));
+        assert_eq!(
+            parse_date_millis("2026-12-01T10:00:00Z"),
+            Some(1_796_119_200_000.0)
+        );
+        assert_eq!(
+            parse_date_millis("2026-12-01T10:00:00.5Z"),
+            Some(1_796_119_200_500.0)
+        );
+        assert_eq!(
+            parse_date_millis("2026-12-01T12:00:00+02:00"),
+            Some(1_796_119_200_000.0)
+        );
         assert_eq!(parse_date_millis("2026-12-01"), Some(1_796_083_200_000.0));
         assert_eq!(parse_date_millis("yesterday"), None);
     }
@@ -259,12 +272,23 @@ mod tests {
         let c = |status: &str| obj! { "n" => 1u64, "elementId" => "a", "idSource" => "map", "stateKey" => "s", "text" => "t", "status" => status, "createdAt" => "2026-01-01T00:00:00Z" };
         let f = |name: &str, date: &str, status: &str| FeedbackFile {
             file: name.to_owned(),
-            doc: Some(obj! { "format" => "turboux-feedback", "version" => 1u64, "project" => "p", "author" => "Ana", "exportedAt" => date, "comments" => vec![c(status)] }),
+            doc: Some(
+                obj! { "format" => "turboux-feedback", "version" => 1u64, "project" => "p", "author" => "Ana", "exportedAt" => date, "comments" => vec![c(status)] },
+            ),
         };
-        let merged = merge(&[f("a.json", "2026-01-02T00:00:00Z", "done"), f("b.json", "2026-01-01T00:00:00Z", "open")]);
+        let merged = merge(&[
+            f("a.json", "2026-01-02T00:00:00Z", "done"),
+            f("b.json", "2026-01-01T00:00:00Z", "open"),
+        ]);
         assert_eq!(merged.len(), 1);
-        assert_eq!(merged.first().and_then(|c| str_at(c, "status")), Some("done"));
-        assert_eq!(merged.first().and_then(|c| str_at(c, "author")), Some("Ana"));
+        assert_eq!(
+            merged.first().and_then(|c| str_at(c, "status")),
+            Some("done")
+        );
+        assert_eq!(
+            merged.first().and_then(|c| str_at(c, "author")),
+            Some("Ana")
+        );
         let key = comment_key(merged.first().unwrap_or(&Json::Null));
         assert_eq!(key.len(), 16);
         assert_eq!(comment_key(&obj! { "uid" => "c-1" }), "c-1");
@@ -272,9 +296,17 @@ mod tests {
 
     #[test]
     fn hostile_files_are_skipped() {
-        for doc in [Json::Null, obj! { "comments" => "x" }, obj! { "format" => "turboux-feedback", "version" => 1u64, "project" => "p", "comments" => vec![Json::from(3u64)] }] {
+        for doc in [
+            Json::Null,
+            obj! { "comments" => "x" },
+            obj! { "format" => "turboux-feedback", "version" => 1u64, "project" => "p", "comments" => vec![Json::from(3u64)] },
+        ] {
             assert!(!validate(&doc).is_empty());
-            assert!(merge(&[FeedbackFile { file: "x.json".into(), doc: Some(doc) }]).is_empty());
+            assert!(merge(&[FeedbackFile {
+                file: "x.json".into(),
+                doc: Some(doc)
+            }])
+            .is_empty());
         }
     }
 }

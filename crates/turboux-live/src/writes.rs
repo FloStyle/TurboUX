@@ -29,6 +29,9 @@ use crate::state::LiveState;
 use crate::tree::{arr_at, set, spread_with, str_at, truthy};
 use crate::views;
 
+/// Entries of one part of a bindings patch (`None`: remove).
+type BindingPart = (&'static str, Vec<(String, Option<Json>)>);
+
 /// Facts of one write.
 #[derive(Debug)]
 pub struct WriteSpec<'a> {
@@ -75,22 +78,24 @@ pub fn mutate(
         max_bytes: MAX_SERVICE_FILE,
     };
     let mut failure: Option<ApiError> = None;
-    let outcome = p.store.update(&path, &request, &mut |current: Option<Json>| {
-        let mut doc = current.unwrap_or_else(empty);
-        match change(&mut doc) {
-            Ok((summary, side)) => {
-                let mut c = Change::doc(doc, summary);
-                c.blobs = side.blobs;
-                c.remove = side.remove;
-                c.moves = side.moves;
-                Ok(c)
+    let outcome = p
+        .store
+        .update(&path, &request, &mut |current: Option<Json>| {
+            let mut doc = current.unwrap_or_else(empty);
+            match change(&mut doc) {
+                Ok((summary, side)) => {
+                    let mut c = Change::doc(doc, summary);
+                    c.blobs = side.blobs;
+                    c.remove = side.remove;
+                    c.moves = side.moves;
+                    Ok(c)
+                }
+                Err(e) => {
+                    failure = Some(e);
+                    Err(CoreError::LimitReached("change refused".to_owned()))
+                }
             }
-            Err(e) => {
-                failure = Some(e);
-                Err(CoreError::LimitReached("change refused".to_owned()))
-            }
-        }
-    });
+        });
     let outcome = match outcome {
         Ok(o) => o,
         Err(CoreError::TooLarge { what, .. }) if what.ends_with("after the change") => {
@@ -131,13 +136,21 @@ fn audit(st: &LiveState, p: &Project, user: &User, spec: &WriteSpec<'_>, summary
     };
     let mut text = json::to_string(&line, JsonStyle::JOURNAL);
     text.push('\n');
-    let Ok(rel) = ProjectPath::new(".turboux/audit.jsonl") else { return };
-    let Ok(path) = p.store.resolve(&rel) else { return };
+    let Ok(rel) = ProjectPath::new(".turboux/audit.jsonl") else {
+        return;
+    };
+    let Ok(path) = p.store.resolve(&rel) else {
+        return;
+    };
     let _guard = crate::state::lock(&st.inner().audit);
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(&path) {
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(&path)
+    {
         use std::io::Write;
         let _ = f.write_all(text.as_bytes());
     }
@@ -179,7 +192,10 @@ fn object_mut(doc: &mut Json, key: &str) -> ObjectMap {
 }
 
 fn array_mut(doc: &Json, key: &str) -> Vec<Json> {
-    doc.get(key).and_then(Json::as_array).cloned().unwrap_or_default()
+    doc.get(key)
+        .and_then(Json::as_array)
+        .cloned()
+        .unwrap_or_default()
 }
 
 fn short(s: &str, n: usize) -> String {
@@ -210,12 +226,21 @@ pub fn feedback(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiRes
             + 1
     };
     if b.action == FeedbackAction::Add {
-        let c = b.comment.as_ref().ok_or_else(|| ApiError::bad("comment must be an object"))?;
+        let c = b
+            .comment
+            .as_ref()
+            .ok_or_else(|| ApiError::bad("comment must be an object"))?;
         let checked = bodies::new_comment(c)?;
         let uid = format!("c-{}", uuid::Uuid::new_v4());
         let element = checked.element_id.clone();
         let mut checked = Some(checked);
-        let spec = WriteSpec { kind: "feedback", rel: "feedback/comments.json".to_owned(), expected: None, actor: &author, op: "feedback.add" };
+        let spec = WriteSpec {
+            kind: "feedback",
+            rel: "feedback/comments.json".to_owned(),
+            expected: None,
+            actor: &author,
+            op: "feedback.add",
+        };
         let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
             let mut comments = array_mut(doc, "comments");
             if comments.len() >= validate::MAX_COMMENTS {
@@ -223,16 +248,21 @@ pub fn feedback(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiRes
             }
             let now = now_iso();
             let n = next_n(doc);
-            let Some(c) = checked.take() else { return Err(ApiError::bad("comment already written")) };
+            let Some(c) = checked.take() else {
+                return Err(ApiError::bad("comment already written"));
+            };
             let record = bodies::build_comment(c, n, &now, &author, &uid);
             comments.push(tree_of(&record)?);
             set(doc, "comments", comments);
             set(doc, "exportedAt", now);
             Ok((format!("add {uid} on {element}"), Side::default()))
         })?;
-        return Ok(obj! { "revision" => revision, "summary" => summary, "commentId" => uid.as_str() });
+        return Ok(
+            obj! { "revision" => revision, "summary" => summary, "commentId" => uid.as_str() },
+        );
     }
-    let comment_id = validate::text_field(b.comment_id.as_deref(), "commentId", 80, true)?.unwrap_or_default();
+    let comment_id =
+        validate::text_field(b.comment_id.as_deref(), "commentId", 80, true)?.unwrap_or_default();
     let merged = views::feedback_view(p)?;
     let target = arr_at(&merged, "comments")
         .iter()
@@ -250,7 +280,9 @@ pub fn feedback(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiRes
     };
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         let mut comments = array_mut(doc, "comments");
-        let i = comments.iter().position(|c| crate::derive::feedback::comment_key(c) == comment_id);
+        let i = comments
+            .iter()
+            .position(|c| crate::derive::feedback::comment_key(c) == comment_id);
         let now = now_iso();
         if action == FeedbackAction::Delete {
             let Some(i) = i else {
@@ -258,28 +290,29 @@ pub fn feedback(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiRes
             };
             comments.remove(i);
         } else {
-            let status = if action == FeedbackAction::Resolve { "done" } else { "open" };
-            let at = match i {
-                Some(i) => {
-                    if let Some(c) = comments.get_mut(i) {
-                        set(c, "status", status);
-                    }
-                    i
+            let status = if action == FeedbackAction::Resolve {
+                "done"
+            } else {
+                "open"
+            };
+            let at = if let Some(i) = i {
+                if let Some(c) = comments.get_mut(i) {
+                    set(c, "status", status);
                 }
-                None => {
-                    // The imported comment is copied with its identity fields: the newest file wins the merge.
-                    let mut copy = target.clone();
-                    if let Json::Object(m) = &mut copy {
-                        for k in ["id", "editable", "file"] {
-                            m.remove(k);
-                        }
+                i
+            } else {
+                // The imported comment is copied with its identity fields: the newest file wins the merge.
+                let mut copy = target.clone();
+                if let Json::Object(m) = &mut copy {
+                    for k in ["id", "editable", "file"] {
+                        m.remove(k);
                     }
-                    let n = next_n(doc);
-                    set(&mut copy, "n", n);
-                    set(&mut copy, "status", status);
-                    comments.push(copy);
-                    comments.len() - 1
                 }
+                let n = next_n(doc);
+                set(&mut copy, "n", n);
+                set(&mut copy, "status", status);
+                comments.push(copy);
+                comments.len() - 1
             };
             if let Some(c) = comments.get_mut(at) {
                 set(c, "updatedAt", now.as_str());
@@ -307,7 +340,10 @@ pub fn provenance(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiR
         .map(|c| arr_at(c, "values"))
         .unwrap_or_default()
         .iter()
-        .filter_map(|v| v.as_str().and_then(turboux_core::model::records::ProvenanceValue::from_text))
+        .filter_map(|v| {
+            v.as_str()
+                .and_then(turboux_core::model::records::ProvenanceValue::from_text)
+        })
         .collect();
     let allowed = if file_values.is_empty() {
         turboux_core::model::records::ProvenanceValue::ALL.to_vec()
@@ -315,10 +351,20 @@ pub fn provenance(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiR
         file_values
     };
     let checked = bodies::provenance(&b, &allowed)?;
-    let op = if checked.targets.len() > 1 { "provenance.bulk" } else { "provenance.set" };
+    let op = if checked.targets.len() > 1 {
+        "provenance.bulk"
+    } else {
+        "provenance.set"
+    };
     let reviewer = checked.reviewer.clone();
     let value = checked.provenance.as_str();
-    let spec = WriteSpec { kind: "provenance", rel, expected: Some(b.expected_revision.get()), actor: &reviewer, op };
+    let spec = WriteSpec {
+        kind: "provenance",
+        rel,
+        expected: Some(b.expected_revision.get()),
+        actor: &reviewer,
+        op,
+    };
     let empty = || {
         obj! {
             "version" => 1u64,
@@ -336,19 +382,29 @@ pub fn provenance(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiR
                 bodies::CheckedTarget::Element(v) => ("elements", "selector", v),
             };
             let mut list = array_mut(doc, kind);
-            let pos = list.iter().position(|r| str_at(r, field) == Some(v.as_str()));
-            let i = match pos {
-                Some(i) => i,
-                None => {
-                    if list.len() >= validate::MAX_PROVENANCE_RECORDS {
-                        return Err(ApiError::bad("Provenance record limit reached"));
-                    }
-                    list.push(obj! { field => v.as_str() });
-                    list.len() - 1
+            let pos = list
+                .iter()
+                .position(|r| str_at(r, field) == Some(v.as_str()));
+            let i = if let Some(i) = pos {
+                i
+            } else {
+                if list.len() >= validate::MAX_PROVENANCE_RECORDS {
+                    return Err(ApiError::bad("Provenance record limit reached"));
                 }
+                list.push(obj! { field => v.as_str() });
+                list.len() - 1
             };
             let Some(rec) = list.get_mut(i) else { continue };
-            let before = rec.get("provenance").filter(|x| truthy(Some(x))).map_or_else(|| "none".to_owned(), |x| x.as_str().map_or_else(|| crate::tree::text(x), str::to_owned));
+            let before = rec
+                .get("provenance")
+                .filter(|x| truthy(Some(x)))
+                .map_or_else(
+                    || "none".to_owned(),
+                    |x| {
+                        x.as_str()
+                            .map_or_else(|| crate::tree::text(x), str::to_owned)
+                    },
+                );
             set(rec, "provenance", value);
             set(rec, "note", checked.note.as_str());
             set(rec, "reviewer", checked.reviewer.as_str());
@@ -357,7 +413,10 @@ pub fn provenance(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiR
             set(doc, kind, list);
         }
         let summary = if lines.len() > 1 {
-            short(&format!("{} targets -> {value}: {}", lines.len(), lines.join("; ")), 1000)
+            short(
+                &format!("{} targets -> {value}: {}", lines.len(), lines.join("; ")),
+                1000,
+            )
         } else {
             lines.first().cloned().unwrap_or_default()
         };
@@ -367,7 +426,13 @@ pub fn provenance(st: &LiveState, p: &Project, user: &User, body: &Json) -> ApiR
 }
 
 /// `POST /tracker`: a patch of one screen.
-pub fn tracker(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn tracker(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let b: TrackerBody = typed(body, "request body")?;
     let screen = views::flow_screen(p, b.screen.as_str(), "screen")?;
     let patch = bodies::tracker_patch(&b.patch)?;
@@ -375,8 +440,17 @@ pub fn tracker(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &st
     if let Some(raw) = body.get("patch") {
         json::reorder_like(&mut patch_tree, raw);
     }
-    let keys: Vec<String> = patch_tree.as_object().map(|m| m.keys().map(ToString::to_string).collect()).unwrap_or_default();
-    let spec = WriteSpec { kind: "tracker", rel: "tracker/status.json".to_owned(), expected: Some(b.expected_revision.get()), actor, op: "tracker.patch" };
+    let keys: Vec<String> = patch_tree
+        .as_object()
+        .map(|m| m.keys().map(ToString::to_string).collect())
+        .unwrap_or_default();
+    let spec = WriteSpec {
+        kind: "tracker",
+        rel: "tracker/status.json".to_owned(),
+        expected: Some(b.expected_revision.get()),
+        actor,
+        op: "tracker.patch",
+    };
     let empty = || obj! { "version" => 1u64, "screens" => obj! {} };
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         let mut screens = object_mut(doc, "screens");
@@ -417,20 +491,34 @@ fn component_ids(p: &Project) -> ApiResult<HashSet<String>> {
 
 /// `POST /overrides`: upsert, remove and status changes, through the record validator.
 #[allow(clippy::too_many_lines)]
-pub fn overrides(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn overrides(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let b: OverridesBody = typed(body, "request body")?;
     bodies::overrides_body(&b)?;
     let upsert = b.upsert.clone().unwrap_or_default();
     let remove = b.remove.clone().unwrap_or_default();
     let changes = b.status.clone().unwrap_or_default();
     let has_insert = upsert.iter().any(|u| str_at(u, "op") == Some("insert"));
-    let components = if has_insert { Some(component_ids(p)?) } else { None };
+    let components = if has_insert {
+        Some(component_ids(p)?)
+    } else {
+        None
+    };
     let now = now_iso();
     let mut records0: Vec<OverrideRecord> = Vec::with_capacity(upsert.len());
     let mut bad = Vec::new();
     for (i, u) in upsert.iter().enumerate() {
         let nonce = uuid::Uuid::new_v4().simple().to_string();
-        let ctx = validate::overrides::RecordContext { now: &now, nonce: &nonce, components: components.as_ref() };
+        let ctx = validate::overrides::RecordContext {
+            now: &now,
+            nonce: &nonce,
+            components: components.as_ref(),
+        };
         match validate::overrides::normalize_record(u, &ctx) {
             Ok(r) => records0.push(r),
             Err(errs) => bad.push(format!("upsert[{i}]: {}", errs.join("; "))),
@@ -440,7 +528,13 @@ pub fn overrides(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &
         return Err(ApiError::bad(short(&bad.join("; "), 1000)));
     }
     let ids: Vec<String> = records0.iter().map(|r| r.id.as_str().to_owned()).collect();
-    let spec = WriteSpec { kind: "overrides", rel: "overrides.json".to_owned(), expected: Some(b.expected_revision.get()), actor, op: "overrides.update" };
+    let spec = WriteSpec {
+        kind: "overrides",
+        rel: "overrides.json".to_owned(),
+        expected: Some(b.expected_revision.get()),
+        actor,
+        op: "overrides.update",
+    };
     let empty = views::empty_overrides;
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         let records = views::override_list(doc);
@@ -452,11 +546,22 @@ pub fn overrides(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &
             .filter(|x| !known.contains(x))
             .collect();
         if !missing.is_empty() {
-            return Err(ApiError::status(404, short(&format!("Unknown override record: {}", missing.join(", ")), 300 + 30)));
+            return Err(ApiError::status(
+                404,
+                short(
+                    &format!("Unknown override record: {}", missing.join(", ")),
+                    300 + 30,
+                ),
+            ));
         }
         let mut status_records = Vec::with_capacity(changes.len());
         for c in &changes {
-            let Some(found) = records.iter().find(|r| str_at(r, "id") == Some(c.id.as_str())) else { continue };
+            let Some(found) = records
+                .iter()
+                .find(|r| str_at(r, "id") == Some(c.id.as_str()))
+            else {
+                continue;
+            };
             let mut rec = spread_with(found, "status", c.status.as_str());
             let note = validate::text_field(c.note.as_deref(), "note", validate::MAX_TEXT, false)?;
             match note {
@@ -468,7 +573,11 @@ pub fn overrides(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &
                 }
                 None => {}
             }
-            let ctx = validate::overrides::RecordContext { now: &now, nonce: "", components: None };
+            let ctx = validate::overrides::RecordContext {
+                now: &now,
+                nonce: "",
+                components: None,
+            };
             match validate::overrides::normalize_record(&rec, &ctx) {
                 Ok(r) => status_records.push(r),
                 Err(errs) => return Err(ApiError::bad(short(&errs.join("; "), 1000))),
@@ -480,7 +589,8 @@ pub fn overrides(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &
         }
         let mut upserts = records0.clone();
         upserts.extend(status_records);
-        validate::overrides::apply_write(&mut list, upserts, &remove).map_err(|e| ApiError::bad(e.to_string()))?;
+        validate::overrides::apply_write(&mut list, upserts, &remove)
+            .map_err(|e| ApiError::bad(e.to_string()))?;
         let version = doc.get("version").cloned().unwrap_or(Json::from(1u64));
         if let Json::Object(m) = doc {
             m.retain(|k, _| k.as_ref() == "format" || k.as_ref() == "version");
@@ -492,15 +602,38 @@ pub fn overrides(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &
         }
         set(doc, "records", out);
         let mut parts = vec![
-            format!("upsert {}", if ids.is_empty() { "-".to_owned() } else { ids.join(", ") }),
-            format!("remove {}", if remove.is_empty() { "-".to_owned() } else { remove.join(", ") }),
+            format!(
+                "upsert {}",
+                if ids.is_empty() {
+                    "-".to_owned()
+                } else {
+                    ids.join(", ")
+                }
+            ),
+            format!(
+                "remove {}",
+                if remove.is_empty() {
+                    "-".to_owned()
+                } else {
+                    remove.join(", ")
+                }
+            ),
         ];
         if !changes.is_empty() {
             let shown: Vec<String> = changes
                 .iter()
                 .map(|c| {
-                    let note = c.note.as_deref().map(turboux_core::json::js_trim).filter(|n| !n.is_empty());
-                    format!("{}={}{}", c.id, c.status.as_str(), note.map_or_else(String::new, |n| format!(" ({})", short(n, 80))))
+                    let note = c
+                        .note
+                        .as_deref()
+                        .map(turboux_core::json::js_trim)
+                        .filter(|n| !n.is_empty());
+                    format!(
+                        "{}={}{}",
+                        c.id,
+                        c.status.as_str(),
+                        note.map_or_else(String::new, |n| format!(" ({})", short(n, 80)))
+                    )
                 })
                 .collect();
             parts.push(format!("status {}", shown.join(", ")));
@@ -514,12 +647,30 @@ pub fn overrides(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &
 // jobs
 
 /// The facts of a project that the job argument check needs.
-fn job_context_sets(p: &Project) -> ApiResult<(HashSet<String>, HashSet<String>, HashSet<String>, HashSet<String>, bool, bool)> {
+fn job_context_sets(
+    p: &Project,
+) -> ApiResult<(
+    HashSet<String>,
+    HashSet<String>,
+    HashSet<String>,
+    HashSet<String>,
+    bool,
+    bool,
+)> {
     let flow = p.flow()?;
     let screens: HashSet<String> = flow.screen_ids().into_iter().map(str::to_owned).collect();
-    let doc = p.read_service("overrides.json")?.unwrap_or_else(views::empty_overrides);
-    let override_ids: HashSet<String> = views::override_list(&doc).iter().filter_map(|r| str_at(r, "id").map(str::to_owned)).collect();
-    let intake: HashSet<String> = p.sub_dirs("intake").into_iter().filter(|n| p.exists(&format!("intake/{n}/page.html"))).collect();
+    let doc = p
+        .read_service("overrides.json")?
+        .unwrap_or_else(views::empty_overrides);
+    let override_ids: HashSet<String> = views::override_list(&doc)
+        .iter()
+        .filter_map(|r| str_at(r, "id").map(str::to_owned))
+        .collect();
+    let intake: HashSet<String> = p
+        .sub_dirs("intake")
+        .into_iter()
+        .filter(|n| p.exists(&format!("intake/{n}/page.html")))
+        .collect();
     let mut concepts = HashSet::new();
     for s in p.sub_dirs("concepts") {
         for c in p.sub_dirs(&format!("concepts/{s}")) {
@@ -529,22 +680,41 @@ fn job_context_sets(p: &Project) -> ApiResult<(HashSet<String>, HashSet<String>,
         }
     }
     let m = p.manifest()?;
-    let game = m.tree.get("game").and_then(|g| str_at(g, "root")).is_some_and(|r| !r.is_empty());
-    let source = m.tree.get("source").and_then(|s| str_at(s, "path")).is_some_and(|s| {
-        let lower = s.to_ascii_lowercase();
-        std::path::Path::new(s).is_absolute() && (lower.ends_with(".html") || lower.ends_with(".htm"))
-    });
+    let game = m
+        .tree
+        .get("game")
+        .and_then(|g| str_at(g, "root"))
+        .is_some_and(|r| !r.is_empty());
+    let source = m
+        .tree
+        .get("source")
+        .and_then(|s| str_at(s, "path"))
+        .is_some_and(|s| {
+            let lower = s.to_ascii_lowercase();
+            std::path::Path::new(s).is_absolute() && crate::tree::is_html_name(&lower)
+        });
     Ok((screens, override_ids, intake, concepts, game, source))
 }
 
 /// `POST /jobs`: starts one background job. Reply `{ jobId, status }`.
-pub fn start_job(st: &LiveState, p: std::sync::Arc<Project>, user: &User, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn start_job(
+    st: &LiveState,
+    p: std::sync::Arc<Project>,
+    user: &User,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let b: JobStartBody = typed(body, "request body")?;
     let needs_owner = matches!(
         b.kind,
-        turboux_core::model::service::JobType::Sync | turboux_core::model::service::JobType::PublishPage
+        turboux_core::model::service::JobType::Sync
+            | turboux_core::model::service::JobType::PublishPage
     );
-    user.require(if needs_owner { crate::identity::Role::Owner } else { crate::identity::Role::Editor })?;
+    user.require(if needs_owner {
+        crate::identity::Role::Owner
+    } else {
+        crate::identity::Role::Editor
+    })?;
     let pp = p.clone();
     let kind = b.kind;
     let args = b.args.clone();
@@ -561,35 +731,62 @@ pub fn start_job(st: &LiveState, p: std::sync::Arc<Project>, user: &User, body: 
         validate::jobs::job_args(kind, &args, &ctx).map_err(ApiError::from)
     };
     let view = st.jobs().start(p, kind, b.args, check, actor.to_owned())?;
-    Ok(obj! { "jobId" => view.get("jobId").cloned().unwrap_or(Json::Null), "status" => view.get("status").cloned().unwrap_or(Json::Null) })
+    Ok(
+        obj! { "jobId" => view.get("jobId").cloned().unwrap_or(Json::Null), "status" => view.get("status").cloned().unwrap_or(Json::Null) },
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
 // design data
 
 /// `POST /tokens`: rename a token.
-pub fn tokens(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn tokens(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let b: TokenRenameBody = typed(body, "request body")?;
     let (from, to) = bodies::token_rename(&b)?;
     if !p.exists("tokens/tokens.json") {
-        return Err(ApiError::status(404, "No token registry yet: run the tokens job first"));
+        return Err(ApiError::status(
+            404,
+            "No token registry yet: run the tokens job first",
+        ));
     }
-    let spec = WriteSpec { kind: "tokens", rel: "tokens/tokens.json".to_owned(), expected: Some(b.expected_revision.get()), actor, op: "tokens.rename" };
+    let spec = WriteSpec {
+        kind: "tokens",
+        rel: "tokens/tokens.json".to_owned(),
+        expected: Some(b.expected_revision.get()),
+        actor,
+        op: "tokens.rename",
+    };
     let empty = || obj! { "version" => 1u64, "groups" => obj! {}, "near" => Vec::<Json>::new() };
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         let mut groups = object_mut(doc, "groups");
         let mut hit: Option<(String, usize)> = None;
         for (g, items) in groups.iter() {
-            for (i, t) in items.as_array().map_or(&[][..], Vec::as_slice).iter().enumerate() {
+            for (i, t) in items
+                .as_array()
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .enumerate()
+            {
                 if str_at(t, "name") == Some(to.as_str()) && from != to {
-                    return Err(ApiError::status(409, format!("token {to} already exists in group {g}")));
+                    return Err(ApiError::status(
+                        409,
+                        format!("token {to} already exists in group {g}"),
+                    ));
                 }
                 if str_at(t, "name") == Some(from.as_str()) {
                     hit = Some((g.to_string(), i));
                 }
             }
         }
-        let Some((g, i)) = hit else { return Err(ApiError::status(404, format!("Unknown token {from}"))) };
+        let Some((g, i)) = hit else {
+            return Err(ApiError::status(404, format!("Unknown token {from}")));
+        };
         if let Some(Json::Array(items)) = groups.get_mut(g.as_str()) {
             if let Some(t) = items.get_mut(i) {
                 set(t, "name", to.as_str());
@@ -611,15 +808,49 @@ pub fn tokens(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &str
 }
 
 /// `POST /bindings`: patch semantics; `null` removes an entry.
-pub fn bindings(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn bindings(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let b: BindingsBody = typed(body, "request body")?;
     let flow = p.flow()?;
     let patch = bodies::bindings(&b, &|id| flow.has_screen(id))?;
-    let mut parts: Vec<(&str, Vec<(String, Option<Json>)>)> = Vec::new();
-    parts.push(("screens", patch.screens.iter().map(|(k, v)| Ok((k.as_str().to_owned(), v.as_ref().map(tree_of).transpose()?))).collect::<ApiResult<_>>()?));
-    parts.push(("elements", patch.elements.iter().map(|(k, v)| Ok((k.as_str().to_owned(), v.as_ref().map(tree_of).transpose()?))).collect::<ApiResult<_>>()?));
-    parts.push(("assets", patch.assets.iter().map(|(k, v)| Ok((k.clone(), v.as_ref().map(tree_of).transpose()?))).collect::<ApiResult<_>>()?));
-    let spec = WriteSpec { kind: "bindings", rel: "bindings/unreal.json".to_owned(), expected: Some(b.expected_revision.get()), actor, op: "bindings.update" };
+    let parts: Vec<BindingPart> = vec![
+        (
+            "screens",
+            patch
+                .screens
+                .iter()
+                .map(|(k, v)| Ok((k.as_str().to_owned(), v.as_ref().map(tree_of).transpose()?)))
+                .collect::<ApiResult<_>>()?,
+        ),
+        (
+            "elements",
+            patch
+                .elements
+                .iter()
+                .map(|(k, v)| Ok((k.as_str().to_owned(), v.as_ref().map(tree_of).transpose()?)))
+                .collect::<ApiResult<_>>()?,
+        ),
+        (
+            "assets",
+            patch
+                .assets
+                .iter()
+                .map(|(k, v)| Ok((k.clone(), v.as_ref().map(tree_of).transpose()?)))
+                .collect::<ApiResult<_>>()?,
+        ),
+    ];
+    let spec = WriteSpec {
+        kind: "bindings",
+        rel: "bindings/unreal.json".to_owned(),
+        expected: Some(b.expected_revision.get()),
+        actor,
+        op: "bindings.update",
+    };
     let empty = || {
         obj! { "format" => "turboux-bindings", "version" => 1u64, "adapter" => "unreal", "screens" => obj! {}, "elements" => obj! {}, "assets" => obj! {} }
     };
@@ -652,15 +883,34 @@ pub fn bindings(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &s
 }
 
 /// `POST /decisions`: set or remove lint decisions.
-pub fn decisions(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn decisions(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let b: DecisionsBody = typed(body, "request body")?;
     let set_map = bodies::decisions(&b, actor, &now_iso())?;
     let entries: Vec<(String, Option<Json>, String)> = set_map
         .iter()
-        .map(|(k, v)| Ok((k.clone(), v.as_ref().map(tree_of).transpose()?, v.as_ref().map_or_else(|| "removed".to_owned(), |d| d.decision.as_str().to_owned()))))
+        .map(|(k, v)| {
+            Ok((
+                k.clone(),
+                v.as_ref().map(tree_of).transpose()?,
+                v.as_ref()
+                    .map_or_else(|| "removed".to_owned(), |d| d.decision.as_str().to_owned()),
+            ))
+        })
         .collect::<ApiResult<_>>()?;
     let rel = format!("{}/decisions.json", p.manifest()?.rules_dir());
-    let spec = WriteSpec { kind: "decisions", rel, expected: Some(b.expected_revision.get()), actor, op: "decisions.set" };
+    let spec = WriteSpec {
+        kind: "decisions",
+        rel,
+        expected: Some(b.expected_revision.get()),
+        actor,
+        op: "decisions.set",
+    };
     let empty = || obj! { "version" => 1u64, "decisions" => obj! {} };
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         let mut map = object_mut(doc, "decisions");
@@ -678,26 +928,52 @@ pub fn decisions(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &
             return Err(ApiError::bad("Decision limit reached (10000)"));
         }
         set(doc, "decisions", Json::Object(map));
-        let text: Vec<String> = entries.iter().map(|(k, _, d)| format!("{k}: {d}")).collect();
+        let text: Vec<String> = entries
+            .iter()
+            .map(|(k, _, d)| format!("{k}: {d}"))
+            .collect();
         Ok((short(&text.join(", "), 1000), Side::default()))
     })?;
     Ok(obj! { "revision" => revision, "summary" => summary })
 }
 
 /// `POST /spec/<screen>`: the authored screen spec.
-pub fn spec(st: &LiveState, p: &Project, user: &User, screen: &str, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn spec(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    screen: &str,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let screen = views::flow_screen(p, screen, "screen")?;
     let b: SpecBody = typed(body, "request body")?;
     let flow = p.flow()?;
-    let own: HashSet<&str> = flow.screen_states(&screen).iter().map(String::as_str).collect();
+    let own: HashSet<&str> = flow
+        .screen_states(&screen)
+        .iter()
+        .map(String::as_str)
+        .collect();
     let all: HashSet<&str> = flow.states.states.iter().map(|s| s.id.as_str()).collect();
-    let state_ok = |s: &str| own.contains(s) || (all.contains(s) && views::visible_in(st, p, s).iter().any(|x| *x == screen));
+    let state_ok = |s: &str| {
+        own.contains(s) || (all.contains(s) && views::visible_in(st, p, s).contains(&screen))
+    };
     let checked = bodies::spec(&b.spec, &state_ok, &screen)?;
     let data = tree_of(&checked.data)?;
     let intents = tree_of(&checked.intents)?;
     let focus = tree_of(&checked.focus)?;
-    let summary_text = format!("{screen}: {} data, {} intents", checked.data.len(), checked.intents.len());
-    let spec = WriteSpec { kind: "spec", rel: format!("screens/{screen}/screen.json"), expected: Some(b.expected_revision.get()), actor, op: "spec.save" };
+    let summary_text = format!(
+        "{screen}: {} data, {} intents",
+        checked.data.len(),
+        checked.intents.len()
+    );
+    let spec = WriteSpec {
+        kind: "spec",
+        rel: format!("screens/{screen}/screen.json"),
+        expected: Some(b.expected_revision.get()),
+        actor,
+        op: "spec.save",
+    };
     let empty = || views::spec_empty(&screen);
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         if let Json::Object(m) = doc {
@@ -716,23 +992,38 @@ pub fn spec(st: &LiveState, p: &Project, user: &User, screen: &str, body: &Json,
 }
 
 /// `POST /concepts`: the JSON part of a concept and its optional layers.
-pub fn concepts(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &str) -> ApiResult<Json> {
+pub fn concepts(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    body: &Json,
+    actor: &str,
+) -> ApiResult<Json> {
     let b: ConceptBody = typed(body, "request body")?;
     let flow = p.flow()?;
-    let title = bodies::concept(&b, &|id| flow.has_screen(id), &|s| flow.screen_states(s).to_vec())?;
+    let title = bodies::concept(&b, &|id| flow.has_screen(id), &|s| {
+        flow.screen_states(s).to_vec()
+    })?;
     let screen = b.screen.as_str().to_owned();
     let is_new = b.id.is_none();
     let cid = match &b.id {
         Some(id) => id.clone(),
         None => bodies::new_concept_id(&uuid::Uuid::new_v4().simple().to_string())?,
     };
-    let expected = if is_new { Some(b.expected_revision.map_or(0, Revision::get)) } else { Some(required_expected(body)?) };
+    let expected = if is_new {
+        Some(b.expected_revision.map_or(0, Revision::get))
+    } else {
+        Some(required_expected(body)?)
+    };
     let layers_given = body.get("layers").is_some();
     let layers_tree = body.get("layers").cloned().unwrap_or(Json::Null);
     let dir = format!("concepts/{screen}/{}", cid.as_str());
     let layers_path = ProjectPath::new(&format!("{dir}/layers.json"))?;
     let author = if is_new {
-        Some(validate::text_field(b.author.as_deref(), "author", 80, false)?.unwrap_or_else(|| actor.to_owned()))
+        Some(
+            validate::text_field(b.author.as_deref(), "author", 80, false)?
+                .unwrap_or_else(|| actor.to_owned()),
+        )
     } else {
         None
     };
@@ -740,7 +1031,13 @@ pub fn concepts(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &s
     let state = b.state.clone().flatten().map(|s| s.as_str().to_owned());
     let status = b.status.map(|s| s.as_str().to_owned());
     let cid_text = cid.as_str().to_owned();
-    let spec = WriteSpec { kind: "concepts", rel: format!("{dir}/concept.json"), expected, actor, op: "concept.save" };
+    let spec = WriteSpec {
+        kind: "concepts",
+        rel: format!("{dir}/concept.json"),
+        expected,
+        actor,
+        op: "concept.save",
+    };
     let empty = || {
         obj! {
             "version" => 1u64, "id" => cid_text.as_str(), "screen" => screen.as_str(), "state" => Json::Null, "title" => "",
@@ -767,13 +1064,24 @@ pub fn concepts(st: &LiveState, p: &Project, user: &User, body: &Json, actor: &s
                 side.remove.push(layers_path.clone());
             } else {
                 set(doc, "layers", "layers.json");
-                side.blobs.push((layers_path.clone(), crate::tree::text(&layers_tree).into_bytes()));
+                side.blobs.push((
+                    layers_path.clone(),
+                    crate::tree::text(&layers_tree).into_bytes(),
+                ));
             }
         }
-        let suffix = format!("{}{}", if is_new { " created" } else { "" }, status.as_ref().map_or_else(String::new, |s| format!(" {s}")));
+        let suffix = format!(
+            "{}{}",
+            if is_new { " created" } else { "" },
+            status
+                .as_ref()
+                .map_or_else(String::new, |s| format!(" {s}"))
+        );
         Ok((format!("{screen}/{cid_text}{suffix}"), side))
     })?;
-    Ok(obj! { "revision" => revision, "summary" => summary, "id" => cid.as_str(), "screen" => b.screen.as_str() })
+    Ok(
+        obj! { "revision" => revision, "summary" => summary, "id" => cid.as_str(), "screen" => b.screen.as_str() },
+    )
 }
 
 /// `POST /presence`: `{ name, screen, state }`, kept in memory for 30 s.
@@ -786,7 +1094,13 @@ pub fn presence(st: &LiveState, p: &Project, body: &Json) -> ApiResult<Json> {
         b.screen.map(|s| s.as_str().to_owned()),
         b.state.map(|s| s.as_str().to_owned()),
     )?;
-    st.hub().publish(p.id.as_str(), Event { name: "presence", data: obj! { "presence" => list.clone() } });
+    st.hub().publish(
+        p.id.as_str(),
+        Event {
+            name: "presence",
+            data: obj! { "presence" => list.clone() },
+        },
+    );
     Ok(obj! { "presence" => list })
 }
 
@@ -815,35 +1129,75 @@ impl Drop for Staged {
 }
 
 /// `PUT /concepts/<screen>/<concept>/image`: a PNG or JPEG picture.
-pub fn concept_image(st: &LiveState, p: &Project, user: &User, screen: &str, cid: &str, staged: &Staged, content_type: Option<&str>, expected: Option<u64>, actor: &str) -> ApiResult<Json> {
+pub fn concept_image(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    screen: &str,
+    cid: &str,
+    staged: &Staged,
+    content_type: Option<&str>,
+    expected: Option<u64>,
+    actor: &str,
+) -> ApiResult<Json> {
     let screen = views::flow_screen(p, screen, "screen")?;
-    let cid = ItemName::new(cid).map_err(|_| ApiError::bad(format!("concept must match {}", ItemName::RULE)))?;
+    let cid = ItemName::new(cid)
+        .map_err(|_| ApiError::bad(format!("concept must match {}", ItemName::RULE)))?;
     let kind = bodies::image_upload(&staged.head, content_type)?;
     let dir = format!("concepts/{screen}/{}", cid.as_str());
     if !p.exists(&format!("{dir}/concept.json")) {
-        return Err(ApiError::status(404, "Unknown concept: POST /concepts first"));
+        return Err(ApiError::status(
+            404,
+            "Unknown concept: POST /concepts first",
+        ));
     }
     let name = kind.file_name();
-    let other = if name == "image.png" { "image.jpg" } else { "image.png" };
+    let other = if name == "image.png" {
+        "image.jpg"
+    } else {
+        "image.png"
+    };
     let target = ProjectPath::new(&format!("{dir}/{name}"))?;
     let gone = ProjectPath::new(&format!("{dir}/{other}"))?;
     let len = staged.len;
-    let spec = WriteSpec { kind: "concepts", rel: format!("{dir}/concept.json"), expected, actor, op: "concept.image" };
+    let spec = WriteSpec {
+        kind: "concepts",
+        rel: format!("{dir}/concept.json"),
+        expected,
+        actor,
+        op: "concept.image",
+    };
     let empty = || Json::Null;
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         if doc.is_null() {
             return Err(ApiError::status(404, "Unknown concept"));
         }
         set(doc, "image", name);
-        let side = Side { blobs: Vec::new(), remove: vec![gone.clone()], moves: vec![(staged.path.clone(), target.clone())] };
-        Ok((format!("{screen}/{}: {name} {len} bytes", cid.as_str()), side))
+        let side = Side {
+            blobs: Vec::new(),
+            remove: vec![gone.clone()],
+            moves: vec![(staged.path.clone(), target.clone())],
+        };
+        Ok((
+            format!("{screen}/{}: {name} {len} bytes", cid.as_str()),
+            side,
+        ))
     })?;
     Ok(obj! { "revision" => revision, "summary" => summary })
 }
 
 /// `PUT /intake/<name>/page`: an untrusted HTML page, stored as bytes.
-pub fn intake_page(st: &LiveState, p: &Project, user: &User, name: &str, staged: &Staged, expected: Option<u64>, actor: &str) -> ApiResult<Json> {
-    let name = ItemName::new(name).map_err(|_| ApiError::bad(format!("name must match {}", ItemName::RULE)))?;
+pub fn intake_page(
+    st: &LiveState,
+    p: &Project,
+    user: &User,
+    name: &str,
+    staged: &Staged,
+    expected: Option<u64>,
+    actor: &str,
+) -> ApiResult<Json> {
+    let name = ItemName::new(name)
+        .map_err(|_| ApiError::bad(format!("name must match {}", ItemName::RULE)))?;
     if staged.len == 0 {
         return Err(ApiError::bad("The page is empty"));
     }
@@ -851,7 +1205,13 @@ pub fn intake_page(st: &LiveState, p: &Project, user: &User, name: &str, staged:
     let target = ProjectPath::new(&format!("{dir}/page.html"))?;
     let (len, sha) = (staged.len, staged.sha256.clone());
     let n = name.as_str().to_owned();
-    let spec = WriteSpec { kind: "intake", rel: format!("{dir}/intake.json"), expected, actor, op: "intake.upload" };
+    let spec = WriteSpec {
+        kind: "intake",
+        rel: format!("{dir}/intake.json"),
+        expected,
+        actor,
+        op: "intake.upload",
+    };
     let empty = || obj! { "version" => 1u64, "name" => n.as_str() };
     let (revision, summary) = mutate(st, p, user, &spec, &empty, &mut |doc| {
         set(doc, "name", n.as_str());
@@ -859,8 +1219,15 @@ pub fn intake_page(st: &LiveState, p: &Project, user: &User, name: &str, staged:
         set(doc, "date", now_iso());
         set(doc, "bytes", len);
         set(doc, "sha256", sha.as_str());
-        let side = Side { blobs: Vec::new(), remove: Vec::new(), moves: vec![(staged.path.clone(), target.clone())] };
-        Ok((format!("{n}: {len} bytes, sha256 {}", short(&sha, 12)), side))
+        let side = Side {
+            blobs: Vec::new(),
+            remove: Vec::new(),
+            moves: vec![(staged.path.clone(), target.clone())],
+        };
+        Ok((
+            format!("{n}: {len} bytes, sha256 {}", short(&sha, 12)),
+            side,
+        ))
     })?;
     Ok(obj! { "revision" => revision, "summary" => summary })
 }

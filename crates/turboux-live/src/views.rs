@@ -9,7 +9,9 @@ use std::sync::Arc;
 
 use turboux_core::json::{self, Json, ObjectMap};
 use turboux_core::storage::EntryKind;
-use turboux_core::validate::{is_safe_name, text_field, MAX_AUTHORED_FILE, MAX_INTAKE_REPORT, MAX_TOOL_FILE};
+use turboux_core::validate::{
+    is_safe_name, text_field, MAX_AUTHORED_FILE, MAX_INTAKE_REPORT, MAX_TOOL_FILE,
+};
 
 use crate::derive::canvas::{self, CanvasInput, SummaryScreen};
 use crate::derive::feedback::{self, FeedbackFile};
@@ -25,12 +27,34 @@ use crate::tree::{arr_at, num, obj_at, set, spread_with, str_at, truthy};
 /// Optional routes of this server. A client reads the list instead of guessing from a 404.
 /// `events` and `exports` are new in the Rust service.
 pub const CAPABILITIES: [&str; 15] = [
-    "pulse", "presence", "spec", "components", "concepts", "scene", "bindings", "tokens",
-    "decisions", "intake", "unreal-index", "sync-conflicts", "source", "events", "exports",
+    "pulse",
+    "presence",
+    "spec",
+    "components",
+    "concepts",
+    "scene",
+    "bindings",
+    "tokens",
+    "decisions",
+    "intake",
+    "unreal-index",
+    "sync-conflicts",
+    "source",
+    "events",
+    "exports",
 ];
 
 /// Kinds of `GET /api/live/<id>/<kind>` that give a project file.
-pub const FILE_KINDS: [&str; 8] = ["flow", "states", "ids", "provenance", "rules", "tracker", "feedback", "overrides"];
+pub const FILE_KINDS: [&str; 8] = [
+    "flow",
+    "states",
+    "ids",
+    "provenance",
+    "rules",
+    "tracker",
+    "feedback",
+    "overrides",
+];
 
 fn capabilities() -> Json {
     Json::Array(CAPABILITIES.iter().map(|c| Json::from(*c)).collect())
@@ -82,7 +106,7 @@ pub fn feedback_view(p: &Project) -> ApiResult<Json> {
     let own = p.read_service("feedback/comments.json")?;
     let mut files = Vec::new();
     for e in p.list("feedback")? {
-        if e.kind != EntryKind::File || !e.name.ends_with(".json") {
+        if e.kind != EntryKind::File || !crate::tree::ends_with_exact(&e.name, ".json") {
             continue;
         }
         let rel = format!("feedback/{}", e.name);
@@ -94,7 +118,11 @@ pub fn feedback_view(p: &Project) -> ApiResult<Json> {
     }
     let bad: Vec<String> = files
         .iter()
-        .filter(|f| f.doc.as_ref().is_none_or(|d| !feedback::validate(d).is_empty()))
+        .filter(|f| {
+            f.doc
+                .as_ref()
+                .is_none_or(|d| !feedback::validate(d).is_empty())
+        })
         .map(|f| f.file.clone())
         .collect();
     let own_keys: HashSet<String> = own
@@ -128,7 +156,10 @@ pub fn feedback_view(p: &Project) -> ApiResult<Json> {
 }
 
 fn open_count(comments: &[Json]) -> usize {
-    comments.iter().filter(|c| str_at(c, "status") == Some("open")).count()
+    comments
+        .iter()
+        .filter(|c| str_at(c, "status") == Some("open"))
+        .count()
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -165,34 +196,65 @@ pub fn load_contracts(st: &LiveState, p: &Project) -> ApiResult<Vec<ContractRef>
     let mut out = Vec::new();
     for e in p.list("screens")? {
         let sc = e.name;
-        let Some(latest) = p.read_service(&format!("screens/{sc}/latest.json")).unwrap_or(None) else {
+        let Some(latest) = p
+            .read_service(&format!("screens/{sc}/latest.json"))
+            .unwrap_or(None)
+        else {
             continue;
         };
-        let Some(revision) = tracker::latest_revision(&latest, 0) else { continue };
-        let rel = format!("screens/{sc}/rev-{}/contract.json", crate::tree::text(&revision));
+        let Some(revision) = tracker::latest_revision(&latest, 0) else {
+            continue;
+        };
+        let rel = format!(
+            "screens/{sc}/rev-{}/contract.json",
+            crate::tree::text(&revision)
+        );
         let facts = match p.stamp(&rel) {
             None => None,
-            Some(stamp) => Some(LiveState::cached(&st.inner().contract_cache, format!("{}|{rel}", p.id), stamp, || {
-                #[derive(serde::Deserialize)]
-                struct Head {
-                    screen: Option<Json>,
-                    date: Option<Json>,
-                }
-                let bytes = p.read_bytes(&rel, MAX_TOOL_FILE)?.unwrap_or_default();
-                let head: Head = json::parse_typed(&bytes, MAX_TOOL_FILE, &rel).map_err(ApiError::from_file)?;
-                Ok((head.screen.unwrap_or(Json::Null), head.date.unwrap_or(Json::Null)))
-            })?),
+            Some(stamp) => Some(LiveState::cached(
+                &st.inner().contract_cache,
+                format!("{}|{rel}", p.id),
+                stamp,
+                || {
+                    #[derive(serde::Deserialize)]
+                    struct Head {
+                        screen: Option<Json>,
+                        date: Option<Json>,
+                    }
+                    let bytes = p.read_bytes(&rel, MAX_TOOL_FILE)?.unwrap_or_default();
+                    let head: Head = json::parse_typed(&bytes, MAX_TOOL_FILE, &rel)
+                        .map_err(ApiError::from_file)?;
+                    Ok((
+                        head.screen.unwrap_or(Json::Null),
+                        head.date.unwrap_or(Json::Null),
+                    ))
+                },
+            )?),
         };
         let screen = facts
             .as_ref()
             .map(|f| &f.0)
             .filter(|s| truthy(Some(s)))
-            .map_or_else(|| sc.clone(), |s| s.as_str().map_or_else(|| crate::tree::text(s), str::to_owned));
+            .map_or_else(
+                || sc.clone(),
+                |s| {
+                    s.as_str()
+                        .map_or_else(|| crate::tree::text(s), str::to_owned)
+                },
+            );
         let date = match facts.as_ref().map(|f| &f.1) {
             Some(d) if truthy(Some(d)) => d.clone(),
-            _ => latest.get("date").filter(|d| truthy(Some(d))).cloned().unwrap_or(Json::Null),
+            _ => latest
+                .get("date")
+                .filter(|d| truthy(Some(d)))
+                .cloned()
+                .unwrap_or(Json::Null),
         };
-        out.push(ContractRef { screen, revision, date });
+        out.push(ContractRef {
+            screen,
+            revision,
+            date,
+        });
     }
     Ok(out)
 }
@@ -200,10 +262,15 @@ pub fn load_contracts(st: &LiveState, p: &Project) -> ApiResult<Vec<ContractRef>
 /// The parsed Unreal index of a project, or `None` (cached until the file changes).
 pub fn unreal_index(st: &LiveState, p: &Project) -> ApiResult<Option<Arc<Json>>> {
     let rel = ".turboux/unreal-index.json";
-    let Some(stamp) = p.stamp(rel) else { return Ok(None) };
-    LiveState::cached(&st.inner().index_cache, p.id.as_str().to_owned(), stamp, || {
-        Ok(p.read_tree(rel, MAX_TOOL_FILE)?.unwrap_or(Json::Null))
-    })
+    let Some(stamp) = p.stamp(rel) else {
+        return Ok(None);
+    };
+    LiveState::cached(
+        &st.inner().index_cache,
+        p.id.as_str().to_owned(),
+        stamp,
+        || Ok(p.read_tree(rel, MAX_TOOL_FILE)?.unwrap_or(Json::Null)),
+    )
     .map(Some)
 }
 
@@ -222,7 +289,9 @@ fn decisions_rel(p: &Project) -> ApiResult<String> {
 /// `GET /tokens`.
 pub fn tokens_view(p: &Project) -> ApiResult<Json> {
     Ok(match tokens_file(p)? {
-        None => obj! { "version" => 1u64, "revision" => 0u64, "groups" => obj! {}, "near" => Vec::<Json>::new(), "exists" => false },
+        None => {
+            obj! { "version" => 1u64, "revision" => 0u64, "groups" => obj! {}, "near" => Vec::<Json>::new(), "exists" => false }
+        }
         Some(doc) => {
             let r = json::revision_of(&doc);
             spread_with(&spread_with(&doc, "revision", r), "exists", true)
@@ -233,14 +302,18 @@ pub fn tokens_view(p: &Project) -> ApiResult<Json> {
 /// `GET /components`: each component with the URL of its template (text route).
 pub fn components_view(p: &Project) -> ApiResult<Json> {
     Ok(match components_file(p)? {
-        None => obj! { "version" => 1u64, "revision" => 0u64, "components" => Vec::<Json>::new(), "exists" => false },
+        None => {
+            obj! { "version" => 1u64, "revision" => 0u64, "components" => Vec::<Json>::new(), "exists" => false }
+        }
         Some(doc) => {
             let list: Vec<Json> = arr_at(&doc, "components")
                 .iter()
                 .map(|c| {
                     let id = str_at(c, "id").filter(|id| is_safe_name(id));
                     let url = match id {
-                        Some(id) if truthy(c.get("template")) => Some(format!("/live/{}/template/{id}.html", p.id)),
+                        Some(id) if truthy(c.get("template")) => {
+                            Some(format!("/live/{}/template/{id}.html", p.id))
+                        }
                         _ => None,
                     };
                     spread_with(c, "templateUrl", url)
@@ -260,7 +333,11 @@ pub fn decisions_view(p: &Project) -> ApiResult<Json> {
         Some(doc) => {
             let d = obj_at(&doc, "decisions").cloned().unwrap_or_default();
             let r = json::revision_of(&doc);
-            spread_with(&spread_with(&doc, "decisions", Json::Object(d)), "revision", r)
+            spread_with(
+                &spread_with(&doc, "decisions", Json::Object(d)),
+                "revision",
+                r,
+            )
         }
     })
 }
@@ -320,13 +397,19 @@ pub fn spec_empty(screen: &str) -> Json {
 /// `GET /spec/<screen>`.
 pub fn spec_view(p: &Project, screen: &str) -> ApiResult<Json> {
     let screen = flow_screen(p, screen, "screen")?;
-    Ok(match p.read_service(&format!("screens/{screen}/screen.json"))? {
-        Some(doc) => {
-            let r = json::revision_of(&doc);
-            spread_with(&spread_with(&doc, "revision", r), "exists", true)
-        }
-        None => spread_with(&spread_with(&spec_empty(&screen), "revision", 0u64), "exists", false),
-    })
+    Ok(
+        match p.read_service(&format!("screens/{screen}/screen.json"))? {
+            Some(doc) => {
+                let r = json::revision_of(&doc);
+                spread_with(&spread_with(&doc, "revision", r), "exists", true)
+            }
+            None => spread_with(
+                &spread_with(&spec_empty(&screen), "revision", 0u64),
+                "exists",
+                false,
+            ),
+        },
+    )
 }
 
 fn concept_out(p: &Project, doc: &Json) -> Json {
@@ -337,9 +420,13 @@ fn concept_out(p: &Project, doc: &Json) -> Json {
         str_at(doc, "id").unwrap_or("")
     );
     let url = |k: &str| {
-        doc.get(k)
-            .filter(|v| truthy(Some(v)))
-            .map(|v| format!("{base}{}", v.as_str().map_or_else(|| crate::tree::text(v), str::to_owned)))
+        doc.get(k).filter(|v| truthy(Some(v))).map(|v| {
+            format!(
+                "{base}{}",
+                v.as_str()
+                    .map_or_else(|| crate::tree::text(v), str::to_owned)
+            )
+        })
     };
     let r = json::revision_of(doc);
     let out = spread_with(doc, "revision", r);
@@ -359,14 +446,25 @@ pub fn concepts_view(p: &Project, screen: Option<&str>) -> ApiResult<Json> {
             continue;
         }
         for c in p.sub_dirs(&format!("concepts/{s}")) {
-            let Some(doc) = p.read_service(&format!("concepts/{s}/{c}/concept.json"))? else { continue };
-            if str_at(&doc, "id") == Some(c.as_str()) && str_at(&doc, "screen") == Some(s.as_str()) {
+            let Some(doc) = p.read_service(&format!("concepts/{s}/{c}/concept.json"))? else {
+                continue;
+            };
+            if str_at(&doc, "id") == Some(c.as_str()) && str_at(&doc, "screen") == Some(s.as_str())
+            {
                 out.push(concept_out(p, &doc));
             }
         }
     }
     out.sort_by_cached_key(|c| {
-        format!("{}{}", str_at(c, "screen").unwrap_or(""), c.get("date").filter(|d| truthy(Some(d))).map_or_else(String::new, |d| d.as_str().map_or_else(|| crate::tree::text(d), str::to_owned)))
+        format!(
+            "{}{}",
+            str_at(c, "screen").unwrap_or(""),
+            c.get("date")
+                .filter(|d| truthy(Some(d)))
+                .map_or_else(String::new, |d| d
+                    .as_str()
+                    .map_or_else(|| crate::tree::text(d), str::to_owned))
+        )
     });
     let revision: u64 = out.iter().map(json::revision_of).sum();
     Ok(obj! { "revision" => revision, "concepts" => out })
@@ -377,13 +475,20 @@ fn is_item_name(s: &str) -> bool {
 }
 
 fn intake_entry(p: &Project, name: &str) -> ApiResult<Option<Json>> {
-    let Some(meta) = p.read_service(&format!("intake/{name}/intake.json"))? else { return Ok(None) };
+    let Some(meta) = p.read_service(&format!("intake/{name}/intake.json"))? else {
+        return Ok(None);
+    };
     let reports: Vec<String> = ["report.json", "report.md", "spec.md"]
         .iter()
         .filter(|f| p.exists(&format!("intake/{name}/{f}")))
         .map(|f| format!("/live/{}/report/intake/{name}/{f}", p.id))
         .collect();
-    let or_null = |k: &str| meta.get(k).filter(|v| truthy(Some(v))).cloned().unwrap_or(Json::Null);
+    let or_null = |k: &str| {
+        meta.get(k)
+            .filter(|v| truthy(Some(v)))
+            .cloned()
+            .unwrap_or(Json::Null)
+    };
     Ok(Some(obj! {
         "name" => name,
         "revision" => json::revision_of(&meta),
@@ -415,7 +520,10 @@ pub fn intake_list(p: &Project) -> ApiResult<Json> {
 /// `GET /intake/<name>`.
 pub fn intake_view(p: &Project, name: &str) -> ApiResult<Json> {
     if !is_item_name(name) {
-        return Err(ApiError::bad(format!("name must match {}", turboux_core::ids::ItemName::RULE)));
+        return Err(ApiError::bad(format!(
+            "name must match {}",
+            turboux_core::ids::ItemName::RULE
+        )));
     }
     let Some(entry) = intake_entry(p, name)? else {
         return Err(ApiError::status(404, "Unknown intake page"));
@@ -423,14 +531,25 @@ pub fn intake_view(p: &Project, name: &str) -> ApiResult<Json> {
     let rel = format!("intake/{name}/report.json");
     let report = match p.stamp(&rel) {
         None => Json::Null,
-        Some(st) if st.len as usize > MAX_INTAKE_REPORT => obj! { "note" => "report.json is larger than 1 MiB: open it from reports" },
-        Some(_) => p.read_tree(&rel, MAX_INTAKE_REPORT).ok().flatten().unwrap_or(Json::Null),
+        Some(st) if st.len > MAX_INTAKE_REPORT as u64 => {
+            obj! { "note" => "report.json is larger than 1 MiB: open it from reports" }
+        }
+        Some(_) => p
+            .read_tree(&rel, MAX_INTAKE_REPORT)
+            .ok()
+            .flatten()
+            .unwrap_or(Json::Null),
     };
     Ok(spread_with(&entry, "report", report))
 }
 
 /// `GET /unreal-index?query=&kind=`.
-pub fn unreal_search(st: &LiveState, p: &Project, query: Option<&str>, kind: &str) -> ApiResult<Json> {
+pub fn unreal_search(
+    st: &LiveState,
+    p: &Project,
+    query: Option<&str>,
+    kind: &str,
+) -> ApiResult<Json> {
     let q = text_field(query, "query", 120, false)?.unwrap_or_default();
     if !["all", "asset", "class"].contains(&kind) {
         return Err(ApiError::bad("kind must be all, asset or class"));
@@ -442,22 +561,37 @@ pub fn unreal_search(st: &LiveState, p: &Project, query: Option<&str>, kind: &st
 /// Screens visible in a state: `idScreens` of its golden geometry (cached per file stamp).
 pub fn visible_in(st: &LiveState, p: &Project, state: &str) -> Vec<String> {
     let rel = format!("golden/{state}.geom.json");
-    let Some(stamp) = p.stamp(&rel) else { return Vec::new() };
-    let got = LiveState::cached(&st.inner().visible_cache, format!("{}|{rel}", p.id), stamp, || {
-        #[derive(serde::Deserialize)]
-        struct G {
-            #[serde(rename = "idScreens")]
-            id_screens: Option<Json>,
-        }
-        let bytes = p.read_bytes(&rel, MAX_TOOL_FILE).ok().flatten().unwrap_or_default();
-        // A broken file shows nothing, as in the reference.
-        let g: Option<G> = json::parse_typed(&bytes, MAX_TOOL_FILE, &rel).ok();
-        Ok(g.and_then(|g| g.id_screens)
-            .as_ref()
-            .and_then(Json::as_array)
-            .map(|l| l.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
-            .unwrap_or_default())
-    });
+    let Some(stamp) = p.stamp(&rel) else {
+        return Vec::new();
+    };
+    let got = LiveState::cached(
+        &st.inner().visible_cache,
+        format!("{}|{rel}", p.id),
+        stamp,
+        || {
+            #[derive(serde::Deserialize)]
+            struct G {
+                #[serde(rename = "idScreens")]
+                id_screens: Option<Json>,
+            }
+            let bytes = p
+                .read_bytes(&rel, MAX_TOOL_FILE)
+                .ok()
+                .flatten()
+                .unwrap_or_default();
+            // A broken file shows nothing, as in the reference.
+            let g: Option<G> = json::parse_typed(&bytes, MAX_TOOL_FILE, &rel).ok();
+            Ok(g.and_then(|g| g.id_screens)
+                .as_ref()
+                .and_then(Json::as_array)
+                .map(|l| {
+                    l.iter()
+                        .filter_map(|x| x.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default())
+        },
+    );
     got.map(|v| (*v).clone()).unwrap_or_default()
 }
 
@@ -496,30 +630,46 @@ fn facts(st: &LiveState, p: &Project, flow: &FlowData, findings: &[Json]) -> Api
     let mut per_screen = HashMap::new();
     for s in &flow.flow.screens {
         let id = s.id.as_str();
-        let cs: Vec<&Json> = concepts.iter().filter(|c| str_at(c, "screen") == Some(id)).collect();
+        let cs: Vec<&Json> = concepts
+            .iter()
+            .filter(|c| str_at(c, "screen") == Some(id))
+            .collect();
         let open = cs.iter().filter(|c| concept_open(c)).count();
-        let dcount = decisions.keys().filter(|k| decision_screen(k).as_deref() == Some(id)).count();
+        let dcount = decisions
+            .keys()
+            .filter(|k| decision_screen(k).as_deref() == Some(id))
+            .count();
         per_screen.insert(
             id.to_owned(),
             vec![
                 ("bindings", coverage.get(id).cloned().unwrap_or(Json::Null)),
                 ("concepts", obj! { "open" => open, "total" => cs.len() }),
-                ("spec", Json::Bool(p.exists(&format!("screens/{id}/screen.json")))),
+                (
+                    "spec",
+                    Json::Bool(p.exists(&format!("screens/{id}/screen.json"))),
+                ),
                 ("decisions", Json::from(dcount as u64)),
             ],
         );
     }
-    let tokens = tok.as_ref().and_then(|t| obj_at(t, "groups")).map(|groups| {
-        let mut g = ObjectMap::new();
-        let mut total = 0u64;
-        for (k, v) in groups.iter() {
-            let n = v.as_array().map_or(0, Vec::len) as u64;
-            total += n;
-            g.insert(k.clone(), Json::from(n));
-        }
-        let near = tok.as_ref().and_then(|t| t.get("near")).and_then(Json::as_array).map_or(0, Vec::len);
-        obj! { "total" => total, "groups" => Json::Object(g), "near" => near }
-    });
+    let tokens = tok
+        .as_ref()
+        .and_then(|t| obj_at(t, "groups"))
+        .map(|groups| {
+            let mut g = ObjectMap::new();
+            let mut total = 0u64;
+            for (k, v) in groups.iter() {
+                let n = v.as_array().map_or(0, Vec::len) as u64;
+                total += n;
+                g.insert(k.clone(), Json::from(n));
+            }
+            let near = tok
+                .as_ref()
+                .and_then(|t| t.get("near"))
+                .and_then(Json::as_array)
+                .map_or(0, Vec::len);
+            obj! { "total" => total, "groups" => Json::Object(g), "near" => near }
+        });
     let components = comp.as_ref().and_then(|c| c.get("components")).and_then(Json::as_array).map(|list| {
         obj! {
             "total" => list.len(),
@@ -527,20 +677,30 @@ fn facts(st: &LiveState, p: &Project, flow: &FlowData, findings: &[Json]) -> Api
             "candidate" => list.iter().filter(|c| str_at(c, "status") == Some("candidate")).count(),
         }
     });
-    let missing: usize = coverage.values().map(|c| arr_at(c, "missing").len()).sum::<usize>()
-        + b.get("unassigned").map_or(0, |u| arr_at(u, "missing").len());
+    let missing: usize = coverage
+        .values()
+        .map(|c| arr_at(c, "missing").len())
+        .sum::<usize>()
+        + b.get("unassigned")
+            .map_or(0, |u| arr_at(u, "missing").len());
     let index_present = b.get("index").and_then(|i| i.get("present")) == Some(&Json::Bool(true));
     let counts = vec![
         ("tokens", tokens.unwrap_or(Json::Null)),
         ("components", components.unwrap_or(Json::Null)),
-        ("bindings", obj! {
-            "index" => index_present,
-            "screens" => obj_at(&b, "screens").map_or(0, ObjectMap::len),
-            "elements" => obj_at(&b, "elements").map_or(0, ObjectMap::len),
-            "missing" => missing,
-        }),
+        (
+            "bindings",
+            obj! {
+                "index" => index_present,
+                "screens" => obj_at(&b, "screens").map_or(0, ObjectMap::len),
+                "elements" => obj_at(&b, "elements").map_or(0, ObjectMap::len),
+                "missing" => missing,
+            },
+        ),
         ("decisions", Json::from(decisions.len() as u64)),
-        ("concepts", obj! { "open" => concepts.iter().filter(|c| concept_open(c)).count(), "total" => concepts.len() }),
+        (
+            "concepts",
+            obj! { "open" => concepts.iter().filter(|c| concept_open(c)).count(), "total" => concepts.len() },
+        ),
         ("intake", Json::from(arr_at(&intake, "intake").len() as u64)),
     ];
     Ok(Facts { per_screen, counts })
@@ -565,7 +725,9 @@ pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec
     let provenance = p.read_service(m.provenance_file())?;
     let golden_index = p.read_tree("golden/index.json", MAX_TOOL_FILE)?;
     let lint = p.read_tree(".turboux/lint/findings.json", MAX_TOOL_FILE)?;
-    let ov = p.read_service("overrides.json")?.unwrap_or_else(empty_overrides);
+    let ov = p
+        .read_service("overrides.json")?
+        .unwrap_or_else(empty_overrides);
     let fb = feedback_view(p)?;
     let comments = arr_at(&fb, "comments");
     let maps = p.id_maps()?;
@@ -576,7 +738,11 @@ pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec
         .iter()
         .filter_map(|s| {
             let key = s.get("stateKey").filter(|k| truthy(Some(k)))?;
-            Some((str_at(s, "id")?.to_owned(), key.as_str().map_or_else(|| crate::tree::text(key), str::to_owned)))
+            Some((
+                str_at(s, "id")?.to_owned(),
+                key.as_str()
+                    .map_or_else(|| crate::tree::text(key), str::to_owned),
+            ))
         })
         .collect();
     let contracts = load_contracts(st, p)?;
@@ -610,11 +776,18 @@ pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec
         .iter()
         .map(|s| {
             let id = str_at(s, "id").unwrap_or("").to_owned();
-            let title = s.get("title").filter(|x| truthy(Some(x))).and_then(Json::as_str).map_or_else(|| id.clone(), str::to_owned);
+            let title = s
+                .get("title")
+                .filter(|x| truthy(Some(x)))
+                .and_then(Json::as_str)
+                .map_or_else(|| id.clone(), str::to_owned);
             (id, title)
         })
         .collect();
-    let findings: Vec<Json> = lint.as_ref().map(|l| arr_at(l, "findings").to_vec()).unwrap_or_default();
+    let findings: Vec<Json> = lint
+        .as_ref()
+        .map(|l| arr_at(l, "findings").to_vec())
+        .unwrap_or_default();
     let facts = facts(st, p, &flow, &findings)?;
     let mut screens = Vec::with_capacity(t.screens.len());
     let mut canvas_screens = Vec::with_capacity(t.screens.len());
@@ -628,7 +801,12 @@ pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec
         let states: Vec<(String, String)> = flow
             .screen_states(&s.id)
             .iter()
-            .map(|id| (id.clone(), titles.get(id).cloned().unwrap_or_else(|| id.clone())))
+            .map(|id| {
+                (
+                    id.clone(),
+                    titles.get(id).cloned().unwrap_or_else(|| id.clone()),
+                )
+            })
             .collect();
         let mut row = obj! {
             "id" => s.id.as_str(),
@@ -706,7 +884,11 @@ pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec
     let mut revisions = ObjectMap::new();
     let mut total = 0;
     for (k, rel) in service_files(p)? {
-        let r = if k == "feedback" { fb.get("revision").and_then(Json::as_u64).unwrap_or(0) } else { rev(p, &rel)? };
+        let r = if k == "feedback" {
+            fb.get("revision").and_then(Json::as_u64).unwrap_or(0)
+        } else {
+            rev(p, &rel)?
+        };
         total += r;
         revisions.insert(k.into(), Json::from(r));
     }
@@ -738,34 +920,52 @@ pub fn summary(st: &LiveState, p: &Project) -> ApiResult<Json> {
 
 fn tracked_review(st: &LiveState, p: &Project) -> ApiResult<Json> {
     let rel = ".turboux/report/tracker.json";
-    let Some(stamp) = p.stamp(rel) else { return Ok(Json::Null) };
-    let got = LiveState::cached(&st.inner().review_cache, format!("{}|{rel}", p.id), stamp, || {
-        #[derive(serde::Deserialize)]
-        struct T {
-            review: Option<Json>,
-        }
-        let bytes = p.read_bytes(rel, MAX_TOOL_FILE)?.unwrap_or_default();
-        let t: T = json::parse_typed(&bytes, MAX_TOOL_FILE, rel).map_err(ApiError::from_file)?;
-        Ok(match t.review {
-            Some(Json::Array(list)) => Json::Array(
-                list.iter()
-                    .map(|r| {
-                        let kind = r.get("kind").cloned().unwrap_or(Json::Null);
-                        let prefix = if str_at(r, "kind") == Some("element") { "element:" } else { "asset:" };
-                        let m = r.get("match").map_or_else(|| "undefined".to_owned(), |v| v.as_str().map_or_else(|| crate::tree::text(v), str::to_owned));
-                        obj! {
-                            "key" => format!("{prefix}{m}"),
-                            "kind" => kind,
-                            "match" => r.get("match").cloned().unwrap_or(Json::Null),
-                            "provenance" => r.get("provenance").cloned().unwrap_or(Json::Null),
-                            "screens" => r.get("screens").cloned().unwrap_or(Json::Null),
-                        }
-                    })
-                    .collect(),
-            ),
-            _ => Json::Null,
-        })
-    })?;
+    let Some(stamp) = p.stamp(rel) else {
+        return Ok(Json::Null);
+    };
+    let got = LiveState::cached(
+        &st.inner().review_cache,
+        format!("{}|{rel}", p.id),
+        stamp,
+        || {
+            #[derive(serde::Deserialize)]
+            struct T {
+                review: Option<Json>,
+            }
+            let bytes = p.read_bytes(rel, MAX_TOOL_FILE)?.unwrap_or_default();
+            let t: T =
+                json::parse_typed(&bytes, MAX_TOOL_FILE, rel).map_err(ApiError::from_file)?;
+            Ok(match t.review {
+                Some(Json::Array(list)) => Json::Array(
+                    list.iter()
+                        .map(|r| {
+                            let kind = r.get("kind").cloned().unwrap_or(Json::Null);
+                            let prefix = if str_at(r, "kind") == Some("element") {
+                                "element:"
+                            } else {
+                                "asset:"
+                            };
+                            let m = r.get("match").map_or_else(
+                                || "undefined".to_owned(),
+                                |v| {
+                                    v.as_str()
+                                        .map_or_else(|| crate::tree::text(v), str::to_owned)
+                                },
+                            );
+                            obj! {
+                                "key" => format!("{prefix}{m}"),
+                                "kind" => kind,
+                                "match" => r.get("match").cloned().unwrap_or(Json::Null),
+                                "provenance" => r.get("provenance").cloned().unwrap_or(Json::Null),
+                                "screens" => r.get("screens").cloned().unwrap_or(Json::Null),
+                            }
+                        })
+                        .collect(),
+                ),
+                _ => Json::Null,
+            })
+        },
+    )?;
     Ok((*got).clone())
 }
 
@@ -796,11 +996,19 @@ pub fn canvas(st: &LiveState, p: &Project, strict: bool) -> ApiResult<Json> {
     .map_err(ApiError::bad)?;
     let saved = match &st.inner().canvas_store {
         None => None,
-        Some(store) => store.read(p.id.as_str()).map_err(|e| ApiError::status(500, e))?,
+        Some(store) => store
+            .read(p.id.as_str())
+            .map_err(|e| ApiError::status(500, e))?,
     };
-    let ids: HashSet<String> = arr_at(&doc.doc, "screens").iter().filter_map(|s| str_at(s, "id").map(str::to_owned)).collect();
+    let ids: HashSet<String> = arr_at(&doc.doc, "screens")
+        .iter()
+        .filter_map(|s| str_at(s, "id").map(str::to_owned))
+        .collect();
     let mut positions = ObjectMap::new();
-    let saved_editor = saved.as_ref().and_then(|s| s.data.get("editor")).filter(|e| truthy(Some(e)));
+    let saved_editor = saved
+        .as_ref()
+        .and_then(|s| s.data.get("editor"))
+        .filter(|e| truthy(Some(e)));
     if let Some(pos) = saved_editor.and_then(|e| obj_at(e, "positions")) {
         for (k, v) in pos.iter() {
             if ids.contains(k.as_ref()) {
@@ -811,7 +1019,10 @@ pub fn canvas(st: &LiveState, p: &Project, strict: bool) -> ApiResult<Json> {
     if positions.is_empty() {
         for (id, x, y) in &doc.positions {
             if ids.contains(id) {
-                positions.insert(id.as_str().into(), obj! { "x" => num(x.round()), "y" => num(y.round()) });
+                positions.insert(
+                    id.as_str().into(),
+                    obj! { "x" => num(x.round()), "y" => num(y.round()) },
+                );
             }
         }
     }
@@ -852,7 +1063,9 @@ pub fn file_view(p: &Project, kind: &str) -> ApiResult<Json> {
                 }
             })
         }
-        "ids" => Ok(obj! { "maps" => p.id_maps()?.iter().map(|r| r.tree.clone()).collect::<Vec<_>>(), "revision" => 0u64 }),
+        "ids" => Ok(
+            obj! { "maps" => p.id_maps()?.iter().map(|r| r.tree.clone()).collect::<Vec<_>>(), "revision" => 0u64 },
+        ),
         "rules" => {
             let dir = m.rules_dir().to_owned();
             let mut files = ObjectMap::new();
@@ -861,7 +1074,9 @@ pub fn file_view(p: &Project, kind: &str) -> ApiResult<Json> {
                     continue;
                 }
                 if let Some(stem) = e.name.strip_suffix(".json") {
-                    let doc = p.read_tree(&format!("{dir}/{}", e.name), MAX_AUTHORED_FILE)?.unwrap_or(Json::Null);
+                    let doc = p
+                        .read_tree(&format!("{dir}/{}", e.name), MAX_AUTHORED_FILE)?
+                        .unwrap_or(Json::Null);
                     files.insert(stem.into(), doc);
                 }
             }
@@ -869,18 +1084,27 @@ pub fn file_view(p: &Project, kind: &str) -> ApiResult<Json> {
         }
         "feedback" => feedback_view(p),
         "overrides" => {
-            let doc = p.read_service("overrides.json")?.unwrap_or_else(empty_overrides);
+            let doc = p
+                .read_service("overrides.json")?
+                .unwrap_or_else(empty_overrides);
             let r = json::revision_of(&doc);
-            Ok(spread_with(&spread_with(&doc, "records", override_list(&doc)), "revision", r))
+            Ok(spread_with(
+                &spread_with(&doc, "records", override_list(&doc)),
+                "revision",
+                r,
+            ))
         }
         "provenance" | "tracker" => {
-            let rel = if kind == "provenance" { m.provenance_file().to_owned() } else { "tracker/status.json".to_owned() };
-            Ok(match p.read_service(&rel)? {
-                Some(d) => {
-                    let r = json::revision_of(&d);
-                    spread_with(&d, "revision", r)
-                }
-                None => obj! { "revision" => 0u64 },
+            let rel = if kind == "provenance" {
+                m.provenance_file().to_owned()
+            } else {
+                "tracker/status.json".to_owned()
+            };
+            Ok(if let Some(d) = p.read_service(&rel)? {
+                let r = json::revision_of(&d);
+                spread_with(&d, "revision", r)
+            } else {
+                obj! { "revision" => 0u64 }
             })
         }
         _ => Err(ApiError::NotFound),
@@ -889,7 +1113,8 @@ pub fn file_view(p: &Project, kind: &str) -> ApiResult<Json> {
 
 /// `GET /lint`: the last findings or `null`.
 pub fn lint(p: &Project) -> ApiResult<Json> {
-    Ok(p.read_tree(".turboux/lint/findings.json", MAX_TOOL_FILE)?.unwrap_or(Json::Null))
+    Ok(p.read_tree(".turboux/lint/findings.json", MAX_TOOL_FILE)?
+        .unwrap_or(Json::Null))
 }
 
 /// An answer of the contracts route.
@@ -902,7 +1127,12 @@ pub enum ContractAnswer {
 }
 
 /// `GET /contracts[/<screen>[/<rev>]][?pack]`. `rev`: `None` for the latest.
-pub fn contracts(p: &Project, screen: Option<&str>, rev: Option<u64>, pack: bool) -> ApiResult<ContractAnswer> {
+pub fn contracts(
+    p: &Project,
+    screen: Option<&str>,
+    rev: Option<u64>,
+    pack: bool,
+) -> ApiResult<ContractAnswer> {
     let Some(screen) = screen else {
         let mut list = Vec::new();
         for sc in p.sub_dirs("screens") {
@@ -912,7 +1142,11 @@ pub fn contracts(p: &Project, screen: Option<&str>, rev: Option<u64>, pack: bool
             let mut revisions: Vec<u64> = p
                 .sub_dirs(&format!("screens/{sc}"))
                 .iter()
-                .filter_map(|n| n.strip_prefix("rev-").filter(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())).and_then(|d| d.parse().ok()))
+                .filter_map(|n| {
+                    n.strip_prefix("rev-")
+                        .filter(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
+                        .and_then(|d| d.parse().ok())
+                })
                 .collect();
             revisions.sort_unstable();
             let latest = p.read_service(&format!("screens/{sc}/latest.json"))?;
@@ -930,21 +1164,20 @@ pub fn contracts(p: &Project, screen: Option<&str>, rev: Option<u64>, pack: bool
         return Ok(ContractAnswer::Json(obj! { "contracts" => list }));
     };
     turboux_core::validate::safe_name(screen, "screen")?;
-    let n = match rev {
-        Some(n) => n,
-        None => {
-            let latest = p
-                .read_service(&format!("screens/{screen}/latest.json"))?
-                .ok_or_else(|| ApiError::status(404, "No contract for this screen"))?;
-            match latest.get("revision").and_then(Json::as_f64) {
-                Some(f) if f.fract() == 0.0 && f >= 1.0 && f < 1e15 => {
-                    // The guard keeps the value in the exact integer range.
-                    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-                    let n = f as u64;
-                    n
-                }
-                _ => return Err(ApiError::bad("Bad revision")),
+    let n = if let Some(n) = rev {
+        n
+    } else {
+        let latest = p
+            .read_service(&format!("screens/{screen}/latest.json"))?
+            .ok_or_else(|| ApiError::status(404, "No contract for this screen"))?;
+        match latest.get("revision").and_then(Json::as_f64) {
+            Some(f) if f.fract() == 0.0 && (1.0..1e15).contains(&f) => {
+                // The guard keeps the value in the exact integer range.
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let n = f as u64;
+                n
             }
+            _ => return Err(ApiError::bad("Bad revision")),
         }
     };
     if n < 1 {
@@ -953,7 +1186,9 @@ pub fn contracts(p: &Project, screen: Option<&str>, rev: Option<u64>, pack: bool
     let dir = format!("screens/{screen}/rev-{n}");
     if pack {
         return match p.read_bytes(&format!("{dir}/pack.md"), MAX_AUTHORED_FILE)? {
-            Some(b) => Ok(ContractAnswer::Text(String::from_utf8_lossy(&b).into_owned())),
+            Some(b) => Ok(ContractAnswer::Text(
+                String::from_utf8_lossy(&b).into_owned(),
+            )),
             None => Err(ApiError::status(404, "No pack for this revision")),
         };
     }
@@ -964,7 +1199,12 @@ pub fn contracts(p: &Project, screen: Option<&str>, rev: Option<u64>, pack: bool
 }
 
 /// `GET /scene/<screen>[?rev=&state=]`: the scene document of a contract.
-pub fn scene_view(p: &Project, screen: &str, rev: Option<u64>, state: Option<&str>) -> ApiResult<Json> {
+pub fn scene_view(
+    p: &Project,
+    screen: &str,
+    rev: Option<u64>,
+    state: Option<&str>,
+) -> ApiResult<Json> {
     turboux_core::validate::safe_name(screen, "screen")?;
     let flow = p.flow()?;
     let flow_screen = flow
@@ -1012,7 +1252,10 @@ pub fn scene_view(p: &Project, screen: &str, rev: Option<u64>, state: Option<&st
     let errs = scene::validate_scene(&doc);
     if !errs.is_empty() {
         let shown: Vec<&str> = errs.iter().take(5).map(String::as_str).collect();
-        return Err(ApiError::status(500, format!("scene is not valid: {}", shown.join("; "))));
+        return Err(ApiError::status(
+            500,
+            format!("scene is not valid: {}", shown.join("; ")),
+        ));
     }
     Ok(doc)
 }
@@ -1052,7 +1295,11 @@ pub fn exports(p: &Project) -> Json {
         .iter()
         .map(|e| {
             let r = last.get(e.job.as_str());
-            let link = r.and_then(|r| r.get("result")).and_then(|r| r.get(e.link)).cloned().unwrap_or(Json::Null);
+            let link = r
+                .and_then(|r| r.get("result"))
+                .and_then(|r| r.get(e.link))
+                .cloned()
+                .unwrap_or(Json::Null);
             obj! {
                 "job" => e.job.as_str(),
                 "title" => e.title,

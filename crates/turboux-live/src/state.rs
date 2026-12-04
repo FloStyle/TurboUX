@@ -126,7 +126,13 @@ impl LiveState {
         let hub = Arc::new(Hub::default());
         let jobs_hub = hub.clone();
         let jobs = Arc::new(Jobs::new(config.runner, move |e| {
-            jobs_hub.publish(&e.project, Event { name: "job", data: e.data });
+            jobs_hub.publish(
+                &e.project,
+                Event {
+                    name: "job",
+                    data: e.data,
+                },
+            );
         }));
         Ok(LiveState(Arc::new(Inner {
             registry,
@@ -156,7 +162,12 @@ impl LiveState {
 
     /// The IDs of the registered projects.
     pub fn project_ids(&self) -> Vec<String> {
-        self.0.registry.all().iter().map(|p| p.id.as_str().to_owned()).collect()
+        self.0
+            .registry
+            .all()
+            .iter()
+            .map(|p| p.id.as_str().to_owned())
+            .collect()
     }
 
     /// The identity provider.
@@ -226,7 +237,9 @@ impl LiveState {
     ) -> ApiResult<tokio::sync::SemaphorePermit<'a>> {
         match tokio::time::timeout(std::time::Duration::from_secs(10), sem.acquire()).await {
             Ok(Ok(p)) => Ok(p),
-            _ => Err(ApiError::Busy(format!("Too many {what} at once: try again"))),
+            _ => Err(ApiError::Busy(format!(
+                "Too many {what} at once: try again"
+            ))),
         }
     }
 

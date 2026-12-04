@@ -18,6 +18,19 @@
 //! the host), [`jobs::EXPORTERS`] (downloads of a hosted session).
 
 #![forbid(unsafe_code)]
+// Style lints of the pedantic group that do not fit this crate: the handlers follow the order
+// of the reference functions (long bodies, many arguments), local helper functions sit next to
+// their one use, short coordinate names (x, y, w, h) mirror the reference, and the async trait
+// methods of axum and rmcp keep their async signature with no await.
+#![allow(
+    clippy::too_many_lines,
+    clippy::too_many_arguments,
+    clippy::items_after_statements,
+    clippy::similar_names,
+    clippy::many_single_char_names,
+    clippy::type_complexity,
+    clippy::unused_async_trait_impl
+)]
 
 pub mod derive;
 pub mod error;
@@ -41,4 +54,4 @@ pub use http::router;
 pub use identity::{AuthUser, IdentityProvider, LocalKey, Role, User};
 pub use jobs::{ToolRunner, WorkerProcess};
 pub use security::HostPolicy;
-pub use state::{CanvasStore, LiveConfig, LiveState, Limits, SavedProject};
+pub use state::{CanvasStore, Limits, LiveConfig, LiveState, SavedProject};

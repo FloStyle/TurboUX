@@ -4,7 +4,7 @@
 //! handler reads a key or an identity header by itself: a handler takes [`AuthUser`], and a
 //! write handler checks its role with [`User::require`]. The local application uses
 //! [`LocalKey`] (the session key of the application; the local user holds every role). A hosted
-//! deployment swaps the provider (OpenID Connect) and keeps every route as it is.
+//! deployment swaps the provider (`OpenID` Connect) and keeps every route as it is.
 
 use std::fmt;
 use std::sync::Arc;
@@ -204,10 +204,12 @@ pub fn journal_actor(
     }
     match author {
         None | Some(turboux_core::json::Json::Null) => Ok("human".to_owned()),
-        Some(turboux_core::json::Json::String(s)) => Ok(
-            turboux_core::validate::text_field(Some(s), "author", MAX_NAME, false)?
-                .unwrap_or_else(|| "human".to_owned()),
-        ),
+        Some(turboux_core::json::Json::String(s)) => {
+            Ok(
+                turboux_core::validate::text_field(Some(s), "author", MAX_NAME, false)?
+                    .unwrap_or_else(|| "human".to_owned()),
+            )
+        }
         Some(_) => Err(ApiError::bad("author must be text")),
     }
 }
@@ -225,20 +227,36 @@ mod tests {
         h.insert(OLD_KEY_HEADER, HeaderValue::from_static("k1"));
         assert!(p.resolve(&h).is_some());
         h.insert(KEY_HEADER, HeaderValue::from_static("wrong"));
-        assert!(p.resolve(&h).is_none(), "the new header wins, even when wrong");
+        assert!(
+            p.resolve(&h).is_none(),
+            "the new header wins, even when wrong"
+        );
         h.insert(KEY_HEADER, HeaderValue::from_static("k1"));
         h.insert(USER_HEADER, HeaderValue::from_static("  Ana  "));
-        let u = p.resolve(&h).unwrap_or_else(|| User { id: String::new(), name: String::new(), roles: vec![] });
+        let u = p.resolve(&h).unwrap_or_else(|| User {
+            id: String::new(),
+            name: String::new(),
+            roles: vec![],
+        });
         assert_eq!(u.name, "Ana");
         assert!(u.has(Role::Owner));
     }
 
     #[test]
     fn roles_are_ordered() {
-        let u = User { id: "u".into(), name: "U".into(), roles: vec![Role::Commenter] };
+        let u = User {
+            id: "u".into(),
+            name: "U".into(),
+            roles: vec![Role::Commenter],
+        };
         assert!(u.require(Role::Viewer).is_ok());
         assert!(u.require(Role::Commenter).is_ok());
-        assert_eq!(u.require(Role::Editor).err().map(|e| e.http_status().as_u16()), Some(403));
+        assert_eq!(
+            u.require(Role::Editor)
+                .err()
+                .map(|e| e.http_status().as_u16()),
+            Some(403)
+        );
     }
 
     #[test]
