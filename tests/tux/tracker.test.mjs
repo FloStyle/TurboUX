@@ -10,7 +10,7 @@ import { selectAll, parseSelector, globToRegExp, elementAssets, compileProvenanc
 const el = (path, tag, cls = '', extra = {}) => ({ path, tag, cls, rect: [0, 0, 10, 10], text: '', style: { backgroundImage: 'none' }, ...extra });
 const GEOM = [
   el('div:nth-child(1)', 'div', 'panel'),
-  el('div:nth-child(1)>div:nth-child(1)', 'div', 'aura big'),
+  el('div:nth-child(1)>div:nth-child(1)', 'div', 'glow big'),
   el('div:nth-child(1)>span:nth-child(2)', 'span', 'lbl'),
   el('div:nth-child(1)>span:nth-child(2)>svg:nth-child(1)', 'svg', 'lk'),
   el('div:nth-child(2)', 'img', 'pg', { src: 'img/mm/icon_cal.svg' }),
@@ -21,7 +21,7 @@ const GEOM = [
 
 test('selectAll: classes, tags, descendant and child, stage root, unsupported selectors', () => {
   const ids = q => selectAll(q, GEOM, { stage: '#S' });
-  assert.deepEqual(ids('.aura').hits.map(e => e.path), ['div:nth-child(1)>div:nth-child(1)']);
+  assert.deepEqual(ids('.glow').hits.map(e => e.path), ['div:nth-child(1)>div:nth-child(1)']);
   assert.equal(ids('.panel svg').hits.length, 1);
   assert.equal(ids('.panel > svg').hits.length, 0);
   assert.equal(ids('.panel > .lbl > svg.lk').hits.length, 1);
@@ -51,7 +51,7 @@ const PROV = {
     { match: 'img/store/**', provenance: 'game', hint: 'export', standsFor: 'store art' },
   ],
   elements: [
-    { selector: '.aura', provenance: 'unknown', hint: 'css', standsFor: 'aura fx' },
+    { selector: '.glow', provenance: 'unknown', hint: 'css', standsFor: 'glow fx' },
     { selector: 'img.pg', provenance: 'game', hint: 'glyph', standsFor: 'glyphs' },
     { selector: '.x[data-a]', provenance: 'unknown', hint: 'attr', standsFor: 'unresolvable' },
   ],
@@ -70,7 +70,7 @@ test('measureScreens: element rules win over asset rules, IDs found, missing, un
   const { measures } = fixtureInput();
   const m = measures.get('s1');
   const used = k => (m.prov.get(k) || {}).elements || 0;
-  assert.equal(used('element:.aura'), 1);
+  assert.equal(used('element:.glow'), 1);
   assert.equal(used('element:img.pg'), 1, 'img.pg is claimed by the element rule');
   assert.equal(used('asset:img/mm/*.svg'), 0, 'so the asset rule does not count it again');
   assert.equal(used('asset:img/store/**'), 1);
@@ -103,8 +103,8 @@ test('buildTracker merges status, contracts, lint, comments and lists the rules 
   assert.match(t.warnings.join('\n'), /status.json: screen "ghost"/);
   assert.match(t.warnings.join('\n'), /screen "s2" has no evidence level/);
   const rv = Object.fromEntries(t.review.map(r => [r.match, r]));
-  assert.deepEqual(Object.keys(rv).sort(), ['.aura', '.x[data-a]', 'img/mm/*.svg', 'img/mm/never_*.png']);
-  assert.deepEqual(rv['.aura'].screens, ['s1']); assert.equal(rv['.aura'].resolved, true);
+  assert.deepEqual(Object.keys(rv).sort(), ['.glow', '.x[data-a]', 'img/mm/*.svg', 'img/mm/never_*.png']);
+  assert.deepEqual(rv['.glow'].screens, ['s1']); assert.equal(rv['.glow'].resolved, true);
   assert.equal(rv['.x[data-a]'].resolved, false);
   assert.equal(rv['img/mm/never_*.png'].resolved, null);
   assert.equal(t.totals.evidence.E1, 1);

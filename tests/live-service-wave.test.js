@@ -296,7 +296,7 @@ test('wave routes: concepts, intake sandbox, presence and pulse, bulk provenance
 
     // Bulk provenance: one revision, one journal line.
     const n0 = (await journal(proj)).length;
-    r = await post(ID + '/provenance', { expectedRevision: 0, targets: [{ match: 'img/a.svg' }, { match: 'img/b.svg' }, { selector: '.aura' }], provenance: 'ai-placeholder', note: 'generated', reviewer: 'Flo' });
+    r = await post(ID + '/provenance', { expectedRevision: 0, targets: [{ match: 'img/a.svg' }, { match: 'img/b.svg' }, { selector: '.glow' }], provenance: 'ai-placeholder', note: 'generated', reviewer: 'Flo' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.revision, 1);
     const lines = await journal(proj);

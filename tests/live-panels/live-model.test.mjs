@@ -57,7 +57,7 @@ test('tracker patch has only the changed fields', () => {
  const draft = { ...structuredClone(before), evidence: 'E2', native: ['A', 'B'] };
  assert.deepEqual(M.liveTrackerPatch(before, draft), { evidence: 'E2', native: ['A', 'B'] });
  assert.deepEqual(M.liveSplitList('A, B\n\nC '), ['A', 'B', 'C']);
- assert.equal(M.liveNextIssueId([{ id: 'ctl-01' }], 'controls.landing'), 'controls-lan-02');
+ assert.equal(M.liveNextIssueId([{ id: 'set-01' }], 'settings.audio'), 'settings-aud-02');
 });
 
 test('lint groups by screen through the state, files apart, filters keep the totals', () => {

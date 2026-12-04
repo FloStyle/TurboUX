@@ -15,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shots = [
  { name: 'tracker-220', q: 'view=section&id=tracker&w=220', w: 260, h: 1500 },
  { name: 'tracker-300', q: 'view=section&id=tracker&w=300', w: 340, h: 1500 },
- { name: 'tracker-row-open-220', q: 'view=section&id=tracker&w=220', w: 260, h: 1500, act: `document.querySelector('[data-screen="controls.remap"] .lv-row').click()` },
+ { name: 'tracker-row-open-220', q: 'view=section&id=tracker&w=220', w: 260, h: 1500, act: `document.querySelector('[data-screen="settings"] .lv-row').click()` },
  { name: 'tracker-review-220', q: 'view=section&id=tracker&w=220', w: 260, h: 1200, act: `document.querySelectorAll('.lv-answer')[2].click()` },
  { name: 'lint-220', q: 'view=section&id=lint&w=220', w: 260, h: 1300, act: `document.querySelector('.lv-details summary').click()` },
  { name: 'lint-300', q: 'view=section&id=lint&w=300', w: 340, h: 1300 },
@@ -25,7 +25,7 @@ const shots = [
  { name: 'contracts-220', q: 'view=section&id=contracts&w=220', w: 260, h: 1100, act: `[...document.querySelectorAll('.lv-btn')].find(b=>b.textContent==='Pack').click()` },
  { name: 'share-220', q: 'view=section&id=share&w=220', w: 260, h: 900 },
  { name: 'share-job-220', q: 'view=section&id=share&w=220', w: 260, h: 900, act: `[...document.querySelectorAll('.lv-btn')].find(b=>b.textContent==='Export light').click()`, wait: 4500 },
- { name: 'inspector-300', q: 'view=inspector&screen=controls.remap&w=300', w: 340, h: 1700 },
+ { name: 'inspector-300', q: 'view=inspector&screen=settings&w=300', w: 340, h: 1700 },
  { name: 'inspector-menu-300', q: 'view=inspector&screen=menu&w=300', w: 340, h: 1700 },
  { name: 'element-300', q: 'view=element&w=300', w: 340, h: 1400 },
  // Section 9 blocks, each at 220 and 300 px.
@@ -46,7 +46,7 @@ const shots = [
  { name: 'w9-sync-220', q: 'view=section&id=sync&w=220', w: 260, h: 1100, act: "[...document.querySelectorAll('.lv-btn')].find(b=>b.textContent==='Sync with the page').click()", wait: 4200 },
  { name: 'w9-sync-300', q: 'view=section&id=sync&w=300', w: 340, h: 1100, act: "[...document.querySelectorAll('.lv-btn')].find(b=>b.textContent==='Build the page').click()", wait: 4200 },
  { name: 'w9-inspector-300', q: 'view=inspector&screen=menu&w=300', w: 340, h: 2600, act: "for (const t of ['Spec','Game bindings','Concepts']) [...document.querySelectorAll('.lv-details>summary')].find(s=>s.textContent.startsWith(t)).click(); await new Promise(r=>setTimeout(r,200)); [...document.querySelectorAll('.lv-btn')].find(b=>b.textContent==='Show').click()" },
- { name: 'w9-inspector-220', q: 'view=inspector&screen=controls.remap&w=220', w: 260, h: 2400, act: "for (const t of ['Spec','Game bindings','Concepts']) [...document.querySelectorAll('.lv-details>summary')].find(s=>s.textContent.startsWith(t)).click()" },
+ { name: 'w9-inspector-220', q: 'view=inspector&screen=settings&w=220', w: 260, h: 2400, act: "for (const t of ['Spec','Game bindings','Concepts']) [...document.querySelectorAll('.lv-details>summary')].find(s=>s.textContent.startsWith(t)).click()" },
  { name: 'w9-element-300', q: 'view=element&w=300', w: 340, h: 2000, act: "[...document.querySelectorAll('.lv-details>summary')].find(s=>s.textContent.startsWith('Style')).click()" },
  { name: 'w9-element-220', q: 'view=element&w=220', w: 260, h: 2000, act: "const i=document.querySelector('input[aria-label=Widget]'); i.value='WBP_Act'; i.dispatchEvent(new Event('input')); await new Promise(r=>setTimeout(r,700));" },
  { name: 'w9-layers-220', q: 'view=layers&w=220', w: 260, h: 600, act: "document.querySelectorAll('.lv-layer')[4].click()" },

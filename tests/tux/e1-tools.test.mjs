@@ -58,7 +58,7 @@ test('decisions: finding key wins over group key; an exception is not an error a
 });
 
 test('overrides list: selector and source hints; withRecords puts only the chosen records in the build', async () => {
-  assert.deepEqual(selectorNeedles('.sttile[data-bp="st:0"] > .druk'), { classes: ['sttile', 'druk'], attrs: ['st:0'], ids: [] });
+  assert.deepEqual(selectorNeedles('.tile[data-tab="t:0"] > .badge'), { classes: ['tile', 'badge'], attrs: ['t:0'], ids: [] });
   const fx = makeFixture();
   try {
     fx.w(join(fx.proj, 'styles', '01_a.css'), '.a{color:#fff}\n.panel{left:76px;top:156px}\n');

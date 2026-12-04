@@ -52,7 +52,7 @@ export function writeMiniProject(dir) {
   put('ids/shop.json', json({ screen: 'shop', when: "st.screen === 'shop'", elements: [{ id: 'shop.tabs', selector: '.tabs', component: 'tabs' }, { id: 'shop.buy', selector: '.buy', component: 'button' }] }));
   put('provenance.json', json({ version: 1, values: ['game', 'authored', 'ai-placeholder', 'ai-accepted', 'unknown'],
     assets: [{ match: 'img/*.svg', provenance: 'unknown', hint: 'drawn by an agent' }],
-    elements: [{ selector: '.aura', provenance: 'unknown', hint: 'CSS effect' }] }));
+    elements: [{ selector: '.glow', provenance: 'unknown', hint: 'CSS effect' }] }));
   put('rules/grid.json', json({ version: 1, columns: 12 }));
   put('tracker/status.json', json({ version: 1, screens: { home: { evidence: 'E1', game: 'in-progress', native: ['WBP_Home'], notes: '', issues: [] }, shop: { evidence: 'E0', game: 'none-known' } } }));
   // An imported reviewer file: the service must never change it.

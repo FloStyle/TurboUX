@@ -192,12 +192,12 @@ try {
 
   // 12. Spec of a screen: a new data field, saved.
   const specField = 'panel-test.f' + Date.now().toString(36);
-  await open('view=inspector&screen=controls.remap&w=300');
+  await open('view=inspector&screen=settings&w=300');
   await ev(`[...document.querySelectorAll('.lv-details>summary')].find(s=>s.textContent.startsWith('Spec')).click()`);
   await sleep(200);
   await ev(`[...document.querySelectorAll('.lv-btn')].find(b=>b.textContent==='Add data field').click(); const f=[...document.querySelectorAll('input[aria-label^="Field of data field"]')].pop(); f.value=${JSON.stringify(specField)}; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.lv-btn')].find(b=>b.textContent==='Save spec').click()`);
   check('spec save makes the file', await until(`return window.__events.some(e=>e==='toast Spec saved')`));
-  const spec = (await call(pid + '/spec/controls.remap')).body;
+  const spec = (await call(pid + '/spec/settings')).body;
   check('server spec has the data field', spec && JSON.stringify(spec).includes(specField), JSON.stringify(spec).slice(0, 160));
 
   // 13. Concept upload (a real PNG through the file input), then show it.

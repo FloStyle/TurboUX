@@ -115,7 +115,7 @@ The application shows the page at 1920 x 1080 in a frame scaled down with a CSS 
 A "set" record (`op` absent or `"set"`) changes an element of the page:
 
 ```json
-{ "id": "o-c21c0bbf", "op": "set", "target": { "id": "shared.breadcrumb.current" },
+{ "id": "o-c21c0bbf", "op": "set", "target": { "id": "shared.crumbs" },
   "screen": "play", "state": null, "stateKey": null,
   "css": { "position": "relative", "left": "10px", "top": "3px", "color": "#ffffff" }, "text": "optional new text",
   "tokens": { "color": "color.white.1" }, "offToken": true,
@@ -229,7 +229,7 @@ Messages with the parent window (same origin only; the bridge ignores a message 
 
 ```json
 { "tux": "selected", "element": {
-  "id": "shared.breadcrumb.current", "idSource": "map", "index": null, "count": null,
+  "id": "shared.crumbs", "idSource": "map", "index": null, "count": null,
   "path": "#stage > div.screen > header.head > span.crumbs", "component": "breadcrumb", "screen": "_shared", "stateKey": "list/items",
   "rect": [328.5, 40, 305.92, 40], "tag": "b", "text": "Current page",
   "style": { "color": "rgb(255, 255, 255)", "background": "none", "font": "Noto Sans Display 27px 600", "fontSize": "27px", "fontWeight": "600", "opacity": "1", "radius": "0px" },
@@ -305,7 +305,7 @@ The first panel line gives, for the screen on display, the number of interactive
 ```json
 { "version": 1, "values": ["game", "authored", "ai-placeholder", "ai-accepted", "unknown"],
   "assets":   [ { "match": "img/mm/*.svg", "provenance": "unknown", "hint": "...", "standsFor": "..." } ],
-  "elements": [ { "selector": ".aura", "provenance": "unknown", "hint": "...", "standsFor": "..." } ] }
+  "elements": [ { "selector": ".glow", "provenance": "unknown", "hint": "...", "standsFor": "..." } ] }
 ```
 
 - `assets[].match` is a glob on the asset path relative to the page: `*` = one path segment, `**` = any depth. It is tested against `<img src>`, `<image href>`, `<video src|poster>`, CSS background images and `data-tux-src`. In a single-file build, the overlay asks the asset shim for the path behind a `blob:` URL.
