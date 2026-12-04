@@ -134,6 +134,131 @@ impl CliTool for LintTool {
     }
 }
 
+/// The lint engine of `turboux-lint` as the lint source of an in-process freeze: a freeze of the
+/// reference runs the project lint over the golden folder and keeps the findings of the screen.
+#[derive(Debug, Clone, Copy)]
+pub struct EngineLint;
+
+impl turboux_contract::freeze::LintSource for EngineLint {
+    fn findings(
+        &self,
+        project: &turboux_contract::project::Project,
+        golden: &turboux_contract::project::Golden,
+    ) -> turboux_contract::Result<Vec<Json>> {
+        let run = turboux_lint::engine::lint_project(&turboux_lint::engine::LintOptions {
+            project_dir: &project.dir,
+            golden_dir: Some(&golden.dir),
+            only: Vec::new(),
+            baseline_file: None,
+            threads: 0,
+        })
+        .map_err(|e| turboux_contract::Error::fail(format!("lint: {e}")))?;
+        Ok(run
+            .findings
+            .iter()
+            .map(turboux_lint::engine::Finding::to_json)
+            .collect())
+    }
+}
+
+/// The commands of `turboux-contract` that a job runs (`freeze`, `flow`, `tracker`, `kit`,
+/// `unreal`, `concept`) as in-process tools.
+#[derive(Debug, Clone, Copy)]
+pub struct ContractTool(pub &'static str);
+
+impl CliTool for ContractTool {
+    fn name(&self) -> &str {
+        self.0
+    }
+    fn run(&self, args: &[String], out: &mut dyn std::io::Write) -> i32 {
+        // The freeze of the reference lints the project; the other commands read a lint file.
+        let lint = EngineLint;
+        let mut ctx = turboux_contract::cli::Context::process();
+        if self.0 == "freeze" {
+            ctx.lint = Some(&lint);
+        }
+        let mut argv = Vec::with_capacity(args.len() + 1);
+        argv.push(self.0.to_owned());
+        argv.extend(args.iter().cloned());
+        match turboux_contract::cli::run_in(&ctx, &argv, out) {
+            Ok(code) => i32::from(code.0),
+            Err(e) => {
+                let _ = writeln!(out, "turboux {}: {e}", self.0);
+                1
+            }
+        }
+    }
+}
+
+/// The commands of `turboux-build` (`build`, `split`) as in-process tools. `runtime` is the
+/// folder of the page runtime scripts (`tux/runtime` of the application files); `None` uses the
+/// scripts embedded in `turboux-build`.
+#[derive(Debug, Clone)]
+pub struct BuildTool {
+    name: &'static str,
+    runtime: Option<PathBuf>,
+}
+
+impl BuildTool {
+    /// The `build` or `split` command, with the runtime folder of the builds.
+    pub fn new(name: &'static str, runtime: Option<PathBuf>) -> Self {
+        BuildTool { name, runtime }
+    }
+}
+
+impl CliTool for BuildTool {
+    fn name(&self) -> &str {
+        self.name
+    }
+    fn run(&self, args: &[String], out: &mut dyn std::io::Write) -> i32 {
+        let mut argv = Vec::with_capacity(args.len() + 3);
+        argv.push(self.name.to_owned());
+        argv.extend(args.iter().cloned());
+        if self.name == "build" && !args.iter().any(|a| a == "--runtime") {
+            if let Some(dir) = &self.runtime {
+                argv.push("--runtime".to_owned());
+                argv.push(plain(dir));
+            }
+        }
+        match turboux_build::cli::run_code(&argv, out) {
+            Ok(code) => i32::from(code),
+            Err(e) => {
+                let _ = writeln!(out, "{e}");
+                1
+            }
+        }
+    }
+}
+
+/// The tools of the browser jobs (golden capture and compare, template capture, intake check,
+/// override verify). None today: these commands go to the worker.
+///
+/// REGISTRATION POINT of `turboux-capture` (agent RC4): return its `golden`, `components`,
+/// `intake` and `overrides` tools here. Nothing else changes: [`ToolSet`] runs a registered
+/// command in process and passes the others to the worker.
+pub fn browser_tools() -> Vec<Arc<dyn CliTool>> {
+    Vec::new()
+}
+
+/// Every in-process tool of the merged tooling crates, for a host: the lint commands, the
+/// contract commands, `build` and `split`, and [`browser_tools`]. `runtime` is the folder of the
+/// page runtime scripts of the builds (see [`BuildTool`]).
+///
+/// The standalone binary keeps [`in_process_tools`]: its tests give a stub worker for the other
+/// commands.
+pub fn host_tools(runtime: Option<PathBuf>) -> Vec<Arc<dyn CliTool>> {
+    let mut tools = in_process_tools();
+    tools.extend(
+        ["freeze", "flow", "tracker", "kit", "unreal", "concept"]
+            .into_iter()
+            .map(|n| Arc::new(ContractTool(n)) as Arc<dyn CliTool>),
+    );
+    tools.push(Arc::new(BuildTool::new("build", runtime.clone())));
+    tools.push(Arc::new(BuildTool::new("split", runtime)));
+    tools.extend(browser_tools());
+    tools
+}
+
 /// In-process commands first, the fallback runner for the others.
 #[derive(Debug)]
 pub struct ToolSet {
@@ -151,10 +276,19 @@ impl ToolSet {
 struct LineWriter {
     log: LogSink,
     partial: Vec<u8>,
+    stop: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl std::io::Write for LineWriter {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        // A tool cannot be stopped from outside its thread: its next output line fails instead,
+        // and the tools stop on an output error.
+        if self.stop.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Interrupted,
+                "the service is stopping",
+            ));
+        }
         self.partial.extend_from_slice(buf);
         while let Some(i) = self.partial.iter().position(|b| *b == b'\n') {
             let line: Vec<u8> = self.partial.drain(..=i).collect();
@@ -185,10 +319,13 @@ impl ToolRunner for ToolSet {
             if let Some(tool) = self.tools.iter().find(|t| t.name() == name).cloned() {
                 let rest: Vec<String> = args.iter().skip(1).cloned().collect();
                 let sink = log.clone();
-                let done = tokio::task::spawn_blocking(move || {
+                let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let flag = stop.clone();
+                let mut task = tokio::task::spawn_blocking(move || {
                     let mut w = LineWriter {
                         log: sink,
                         partial: Vec::new(),
+                        stop: flag,
                     };
                     let code = tool.run(&rest, &mut w);
                     if !w.partial.is_empty() {
@@ -196,9 +333,17 @@ impl ToolRunner for ToolSet {
                         w.log.line(&text);
                     }
                     code
-                })
-                .await;
-                return done.unwrap_or(-1);
+                });
+                let mut cancel = cancel;
+                return tokio::select! {
+                    done = &mut task => done.unwrap_or(-1),
+                    () = async { let _ = cancel.wait_for(|v| *v).await; } => {
+                        // The job ends now; the thread ends at the next output line of the tool.
+                        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                        log.line("error: stopped (the service is stopping)");
+                        -1
+                    }
+                };
             }
             if let Some(f) = &self.fallback {
                 f.run(args, log, cancel).await

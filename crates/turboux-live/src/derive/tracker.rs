@@ -5,6 +5,14 @@
 //! Only the parts that the summary reads are built: per screen the title, group, pattern,
 //! default state, golden facts, contract, lint counts, evidence, game, owner and issues; the
 //! screen of each comment; the totals; the warnings.
+//!
+//! Why this is not `turboux_contract::tracker::build_tracker`: the tool builds the whole
+//! tracker document. It takes the full latest contract of each screen (it copies its elements
+//! and states into the row), the flow, states and ID maps of its own project model, and the
+//! compiled provenance rules. The summary needs none of that: it reads the head of each latest
+//! contract (cached per file stamp), and it reuses the flow and the ID maps that the service
+//! already holds. The tool path would parse every latest `contract.json` in full and the flow
+//! files a second time on each summary rebuild. The constants are those of the tool.
 
 use std::collections::{HashMap, HashSet};
 
@@ -14,16 +22,7 @@ use crate::obj;
 use crate::project::{FlowData, MapRow};
 use crate::tree::{arr_at, num, str_at, truthy};
 
-/// Evidence levels.
-pub const EVIDENCE: [&str; 6] = ["E0", "E1", "E2", "E3", "E4", "E5"];
-/// Provenance values.
-pub const PROVENANCE: [&str; 5] = [
-    "game",
-    "authored",
-    "ai-placeholder",
-    "ai-accepted",
-    "unknown",
-];
+pub use turboux_contract::tracker::{EVIDENCE, PROVENANCE};
 
 /// The last contract of a screen (`loadContracts`).
 #[derive(Clone, Debug, PartialEq)]

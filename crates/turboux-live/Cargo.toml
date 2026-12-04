@@ -14,6 +14,7 @@ workspace = true
 turboux-core = { path = "../turboux-core" }
 turboux-build = { path = "../turboux-build" }
 turboux-lint = { path = "../turboux-lint" }
+turboux-contract = { path = "../turboux-contract" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 thiserror = "2.0.21"

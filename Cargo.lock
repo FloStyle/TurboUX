@@ -1984,6 +1984,7 @@ dependencies = [
  "tower",
  "tower-http",
  "turboux-build",
+ "turboux-contract",
  "turboux-core",
  "turboux-lint",
  "url",

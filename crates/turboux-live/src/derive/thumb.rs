@@ -1,11 +1,15 @@
 //! Thumbnails of golden pictures (`GET /live/<id>/thumb/<state>.png?w=N`).
 //!
-//! Port of `thumbDataUri`, `downscale` and `encodeJpeg` of `tux/lib/flow-image.mjs` and of
-//! `decodePng` of `tux/lib/golden-png.mjs`. The JPEG bytes are equal to the bytes of the
-//! reference for the same picture and quality, and the disk cache uses the same key and file
-//! name, so the Node server and this one can share a cache folder.
+//! The area downscale, the baseline JPEG encoder and the cache key are those of the tool
+//! (`turboux_contract::image`: `downscale`, `encode_jpeg`, `cache_key`), which give the bytes
+//! of the reference `thumbDataUri`. The disk cache uses the key and the file name of the
+//! reference, so the Node server and this one can share a cache folder.
 //!
-//! Differences from the reference, on purpose:
+//! What stays here, and why: the service reads golden pictures on request, so it bounds the
+//! file it reads, checks a cache file before it serves it, writes the cache atomically (two
+//! requests can encode the same picture at once), and decodes with a stricter decoder than the
+//! tool (whose decoder follows the loose reference one). Differences from the reference, on
+//! purpose:
 //! - The PNG decoder is the `png` crate. It checks the chunk CRCs and the zlib checksum (the
 //!   reference ignores them), so a damaged file is refused instead of drawn.
 //! - Bit depths 1, 2, 4 and 16 and interlaced pictures are read (the reference refuses them).
@@ -13,7 +17,6 @@
 //!   high byte. A `tRNS` chunk applies to palette pictures only, as in the reference.
 //! - A picture above 64 Mpixel or 512 MiB of samples is refused before any allocation.
 
-use std::fmt::Write as _;
 use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -67,12 +70,7 @@ fn io_err(op: &'static str, path: &Path, source: std::io::Error) -> ThumbError {
     }
 }
 
-/// An RGBA picture, 8 bits per sample, rows from the top.
-struct Rgba {
-    width: usize,
-    height: usize,
-    data: Vec<u8>,
-}
+use turboux_contract::image::{cache_key, downscale, encode_jpeg, Rgba};
 
 // ---------------------------------------------------------------------------------------------
 // PNG decode
@@ -171,557 +169,6 @@ fn decode_png(bytes: &[u8]) -> Result<Rgba, ThumbError> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Downscale
-
-// Float steps as in the reference: the block bounds come from `Math.floor` of float products,
-// so an uneven size gives the same blocks on both servers.
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss
-)]
-fn downscale(src: &Rgba, out_w: usize, out_h: usize) -> Rgba {
-    let mut out = Vec::with_capacity(out_w * out_h * 4);
-    let sx = src.width as f64 / out_w as f64;
-    let sy = src.height as f64 / out_h as f64;
-    for y in 0..out_h {
-        let y0 = (y as f64 * sy).floor() as usize;
-        let y1 = (y0 + 1).max(((y + 1) as f64 * sy).floor() as usize);
-        for x in 0..out_w {
-            let x0 = (x as f64 * sx).floor() as usize;
-            let x1 = (x0 + 1).max(((x + 1) as f64 * sx).floor() as usize);
-            let mut sum = [0u64; 4];
-            let mut n = 0u64;
-            for yy in y0..y1.min(src.height) {
-                let start = (yy * src.width + x0) * 4;
-                let end = (yy * src.width + x1.min(src.width)) * 4;
-                if let Some(px) = src.data.get(start..end) {
-                    for p in px.as_chunks::<4>().0 {
-                        for (acc, v) in sum.iter_mut().zip(p) {
-                            *acc += u64::from(*v);
-                        }
-                        n += 1;
-                    }
-                }
-            }
-            // An integer division equals the truncation of the float mean of the reference.
-            for acc in sum {
-                out.push(u8::try_from(acc.checked_div(n).unwrap_or(0)).unwrap_or(u8::MAX));
-            }
-        }
-    }
-    Rgba {
-        width: out_w,
-        height: out_h,
-        data: out,
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// JPEG encode
-
-const ZIGZAG: [usize; 64] = [
-    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20,
-    13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59,
-    52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
-];
-const Q_LUMA: [u32; 64] = [
-    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56,
-    14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113,
-    92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
-];
-const Q_CHROMA: [u32; 64] = [
-    17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99,
-    47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
-    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
-];
-const DC_BITS: [u8; 16] = [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
-const DC_VALS: [u8; 12] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-const AC_BITS: [u8; 16] = [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d];
-const AC_VALS: [u8; 162] = [
-    0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07,
-    0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08, 0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0,
-    0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0a, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x25, 0x26, 0x27, 0x28,
-    0x29, 0x2a, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49,
-    0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69,
-    0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89,
-    0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7,
-    0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5,
-    0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2,
-    0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
-    0xf9, 0xfa,
-];
-
-// `Math.cos((2 * x + 1) * u * Math.PI / 16)` as V8 computes it, by bits: the cosine of the C
-// library can differ by one unit in the last place, and that changes coefficients.
-#[allow(clippy::unreadable_literal)] // Bit patterns, copied as V8 prints them.
-const COS_BITS: [u64; 64] = [
-    0x3ff0000000000000,
-    0x3fef6297cff75cb0,
-    0x3fed906bcf328d46,
-    0x3fea9b66290ea1a3,
-    0x3fe6a09e667f3bcd,
-    0x3fe1c73b39ae68c9,
-    0x3fd87de2a6aea964,
-    0x3fc8f8b83c69a60d,
-    0x3ff0000000000000,
-    0x3fea9b66290ea1a3,
-    0x3fd87de2a6aea964,
-    0xbfc8f8b83c69a608,
-    0xbfe6a09e667f3bcc,
-    0xbfef6297cff75cb0,
-    0xbfed906bcf328d47,
-    0xbfe1c73b39ae68c8,
-    0x3ff0000000000000,
-    0x3fe1c73b39ae68c9,
-    0xbfd87de2a6aea962,
-    0xbfef6297cff75cb0,
-    0xbfe6a09e667f3bce,
-    0x3fc8f8b83c69a60c,
-    0x3fed906bcf328d44,
-    0x3fea9b66290ea1a6,
-    0x3ff0000000000000,
-    0x3fc8f8b83c69a60d,
-    0xbfed906bcf328d46,
-    0xbfe1c73b39ae68c8,
-    0x3fe6a09e667f3bcb,
-    0x3fea9b66290ea1a6,
-    0xbfd87de2a6aea965,
-    0xbfef6297cff75cb2,
-    0x3ff0000000000000,
-    0xbfc8f8b83c69a608,
-    0xbfed906bcf328d47,
-    0x3fe1c73b39ae68c5,
-    0x3fe6a09e667f3bce,
-    0xbfea9b66290ea1a2,
-    0xbfd87de2a6aea971,
-    0x3fef6297cff75cb0,
-    0x3ff0000000000000,
-    0xbfe1c73b39ae68c6,
-    0xbfd87de2a6aea96d,
-    0x3fef6297cff75cb0,
-    0xbfe6a09e667f3bc5,
-    0xbfc8f8b83c69a602,
-    0x3fed906bcf328d46,
-    0xbfea9b66290ea1a1,
-    0x3ff0000000000000,
-    0xbfea9b66290ea1a4,
-    0x3fd87de2a6aea967,
-    0x3fc8f8b83c69a61d,
-    0xbfe6a09e667f3bc9,
-    0x3fef6297cff75cb2,
-    0xbfed906bcf328d43,
-    0x3fe1c73b39ae68c2,
-    0x3ff0000000000000,
-    0xbfef6297cff75cb0,
-    0x3fed906bcf328d44,
-    0xbfea9b66290ea1a2,
-    0x3fe6a09e667f3bc4,
-    0xbfe1c73b39ae68c2,
-    0x3fd87de2a6aea95f,
-    0xbfc8f8b83c69a616,
-];
-
-/// Huffman code of each symbol: `(code, length)`, length 0 for a symbol of no code.
-fn huff_codes(bits: &[u8; 16], vals: &[u8]) -> [(u16, u8); 256] {
-    let mut codes = [(0u16, 0u8); 256];
-    let mut code: u16 = 0;
-    let mut k = 0usize;
-    for (len, count) in (1u8..=16).zip(bits) {
-        for _ in 0..*count {
-            if let Some(v) = vals.get(k) {
-                if let Some(slot) = codes.get_mut(usize::from(*v)) {
-                    *slot = (code, len);
-                }
-            }
-            code = code.wrapping_add(1);
-            k += 1;
-        }
-        code = code.wrapping_shl(1);
-    }
-    codes
-}
-
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_precision_loss
-)]
-fn scaled_table(base: &[u32; 64], quality: u8) -> [f64; 64] {
-    let q = f64::from(quality.clamp(1, 100));
-    let s = if q < 50.0 {
-        5000.0 / q
-    } else {
-        200.0 - q * 2.0
-    };
-    base.map(|v| {
-        ((f64::from(v) * s + 50.0) / 100.0)
-            .floor()
-            .clamp(1.0, 255.0)
-    })
-}
-
-/// `Math.round` of JavaScript: a half goes up.
-fn js_round(x: f64) -> f64 {
-    let f = x.floor();
-    if x - f >= 0.5 {
-        f + 1.0
-    } else {
-        f
-    }
-}
-
-#[allow(clippy::cast_possible_truncation)]
-fn dct_quant(block: &[f64; 64], qt: &[f64; 64], cos: &[f64; 64]) -> [i32; 64] {
-    let mut tmp = [0f64; 64];
-    for y in 0..8 {
-        for u in 0..8 {
-            let mut s = 0.0;
-            for x in 0..8 {
-                s += block.get(y * 8 + x).copied().unwrap_or(0.0)
-                    * cos.get(x * 8 + u).copied().unwrap_or(0.0);
-            }
-            let k = if u == 0 {
-                std::f64::consts::FRAC_1_SQRT_2
-            } else {
-                1.0
-            };
-            if let Some(t) = tmp.get_mut(y * 8 + u) {
-                *t = s * k / 2.0;
-            }
-        }
-    }
-    let mut out = [0i32; 64];
-    for u in 0..8 {
-        for v in 0..8 {
-            let mut s = 0.0;
-            for y in 0..8 {
-                s += tmp.get(y * 8 + u).copied().unwrap_or(0.0)
-                    * cos.get(y * 8 + v).copied().unwrap_or(0.0);
-            }
-            let k = if v == 0 {
-                std::f64::consts::FRAC_1_SQRT_2
-            } else {
-                1.0
-            };
-            let c = s * k / 2.0;
-            let zi = v * 8 + u;
-            if let Some(o) = out.get_mut(zi) {
-                *o = js_round(c / qt.get(zi).copied().unwrap_or(1.0)) as i32;
-            }
-        }
-    }
-    let mut z = [0i32; 64];
-    for (slot, from) in z.iter_mut().zip(ZIGZAG) {
-        *slot = out.get(from).copied().unwrap_or(0);
-    }
-    z
-}
-
-struct BitWriter {
-    bytes: Vec<u8>,
-    acc: u32,
-    n: u32,
-}
-
-impl BitWriter {
-    fn put(&mut self, code: u32, len: u32) {
-        for i in (0..len).rev() {
-            self.acc = ((self.acc << 1) | ((code >> i) & 1)) & 0xff;
-            self.n += 1;
-            if self.n == 8 {
-                let b = u8::try_from(self.acc).unwrap_or(0);
-                self.bytes.push(b);
-                if b == 0xff {
-                    self.bytes.push(0);
-                }
-                self.acc = 0;
-                self.n = 0;
-            }
-        }
-    }
-    fn flush(&mut self) {
-        while self.n != 0 {
-            self.put(1, 1);
-        }
-    }
-}
-
-fn category(v: i32) -> u32 {
-    32 - v.unsigned_abs().leading_zeros()
-}
-
-/// The magnitude bits of a value of category `s` (JPEG one's complement for a negative value).
-fn magnitude(v: i32, s: u32) -> u32 {
-    if v < 0 {
-        (v + (1i32 << s) - 1).cast_unsigned()
-    } else {
-        v.cast_unsigned()
-    }
-}
-
-struct Tables {
-    dc: [(u16, u8); 256],
-    ac: [(u16, u8); 256],
-}
-
-fn put_symbol(w: &mut BitWriter, table: &[(u16, u8); 256], symbol: u32) -> Result<(), ThumbError> {
-    match usize::try_from(symbol).ok().and_then(|i| table.get(i)) {
-        Some(&(code, len)) if len > 0 => {
-            w.put(u32::from(code), u32::from(len));
-            Ok(())
-        }
-        _ => Err(ThumbError::Encode),
-    }
-}
-
-fn encode_block(
-    w: &mut BitWriter,
-    t: &Tables,
-    z: &[i32; 64],
-    prev_dc: i32,
-) -> Result<i32, ThumbError> {
-    let dc = z.first().copied().unwrap_or(0);
-    let diff = dc - prev_dc;
-    let s = category(diff);
-    put_symbol(w, &t.dc, s)?;
-    if s != 0 {
-        w.put(magnitude(diff, s), s);
-    }
-    let mut run = 0u32;
-    for &v in z.iter().skip(1) {
-        if v == 0 {
-            run += 1;
-            continue;
-        }
-        while run > 15 {
-            put_symbol(w, &t.ac, 0xf0)?;
-            run -= 16;
-        }
-        let vs = category(v);
-        put_symbol(w, &t.ac, (run << 4) | vs)?;
-        w.put(magnitude(v, vs), vs);
-        run = 0;
-    }
-    if run != 0 {
-        put_symbol(w, &t.ac, 0x00)?;
-    }
-    Ok(dc)
-}
-
-fn segment(out: &mut Vec<u8>, marker: u8, body: &[u8]) {
-    let len = u16::try_from(body.len() + 2)
-        .unwrap_or(u16::MAX)
-        .to_be_bytes();
-    out.extend_from_slice(&[0xff, marker]);
-    out.extend_from_slice(&len);
-    out.extend_from_slice(body);
-}
-
-/// Baseline JPEG, YCbCr 4:2:0, alpha composited on black (`encodeJpeg` of the reference).
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::many_single_char_names,
-    clippy::too_many_lines
-)]
-fn encode_jpeg(img: &Rgba, quality: u8) -> Result<Vec<u8>, ThumbError> {
-    let (width, height) = (img.width, img.height);
-    if width == 0 || height == 0 {
-        return Err(ThumbError::EmptySize);
-    }
-    let qy = scaled_table(&Q_LUMA, quality);
-    let qc = scaled_table(&Q_CHROMA, quality);
-    let cos = COS_BITS.map(f64::from_bits);
-    let tables = Tables {
-        dc: huff_codes(&DC_BITS, &DC_VALS),
-        ac: huff_codes(&AC_BITS, &AC_VALS),
-    };
-    let px = |x: usize, y: usize| -> [f64; 3] {
-        let i = ((height - 1).min(y) * width + (width - 1).min(x)) * 4;
-        let d = |k: usize| f64::from(img.data.get(i + k).copied().unwrap_or(0));
-        let a = d(3) / 255.0;
-        [d(0) * a, d(1) * a, d(2) * a]
-    };
-    let mut w = BitWriter {
-        bytes: Vec::with_capacity(width * height / 2),
-        acc: 0,
-        n: 0,
-    };
-    let (mut dc_y, mut dc_b, mut dc_r) = (0, 0, 0);
-    let mut blk = [0f64; 64];
-    let mut cb = [0f64; 64];
-    let mut cr = [0f64; 64];
-    for my in (0..height).step_by(16) {
-        for mx in (0..width).step_by(16) {
-            for (ox, oy) in [(0, 0), (8, 0), (0, 8), (8, 8)] {
-                for (k, slot) in blk.iter_mut().enumerate() {
-                    let [r, g, b] = px(mx + ox + k % 8, my + oy + k / 8);
-                    *slot = 0.299 * r + 0.587 * g + 0.114 * b - 128.0;
-                }
-                dc_y = encode_block(&mut w, &tables, &dct_quant(&blk, &qy, &cos), dc_y)?;
-            }
-            for k in 0..64 {
-                let (x, y) = (k % 8, k / 8);
-                let (mut r, mut g, mut b) = (0.0, 0.0, 0.0);
-                for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-                    let p = px(mx + x * 2 + dx, my + y * 2 + dy);
-                    r += p[0];
-                    g += p[1];
-                    b += p[2];
-                }
-                r /= 4.0;
-                g /= 4.0;
-                b /= 4.0;
-                if let Some(s) = cb.get_mut(k) {
-                    *s = -0.168_736 * r - 0.331_264 * g + 0.5 * b;
-                }
-                if let Some(s) = cr.get_mut(k) {
-                    *s = 0.5 * r - 0.418_688 * g - 0.081_312 * b;
-                }
-            }
-            dc_b = encode_block(&mut w, &tables, &dct_quant(&cb, &qc, &cos), dc_b)?;
-            dc_r = encode_block(&mut w, &tables, &dct_quant(&cr, &qc, &cos), dc_r)?;
-        }
-    }
-    w.flush();
-    let byte = |v: f64| v as u8;
-    let mut dqt = Vec::with_capacity(130);
-    dqt.push(0);
-    dqt.extend(
-        ZIGZAG
-            .iter()
-            .map(|&i| byte(qy.get(i).copied().unwrap_or(1.0))),
-    );
-    dqt.push(1);
-    dqt.extend(
-        ZIGZAG
-            .iter()
-            .map(|&i| byte(qc.get(i).copied().unwrap_or(1.0))),
-    );
-    let (h, wd) = (height, width);
-    let sof = [
-        8,
-        ((h >> 8) & 0xff) as u8,
-        (h & 0xff) as u8,
-        ((wd >> 8) & 0xff) as u8,
-        (wd & 0xff) as u8,
-        3,
-        1,
-        0x22,
-        0,
-        2,
-        0x11,
-        1,
-        3,
-        0x11,
-        1,
-    ];
-    let mut dht = Vec::with_capacity(2 + 32 + DC_VALS.len() + AC_VALS.len());
-    dht.push(0x00);
-    dht.extend_from_slice(&DC_BITS);
-    dht.extend_from_slice(&DC_VALS);
-    dht.push(0x10);
-    dht.extend_from_slice(&AC_BITS);
-    dht.extend_from_slice(&AC_VALS);
-    let sos = [3, 1, 0x00, 2, 0x00, 3, 0x00, 0, 63, 0];
-    let mut out = Vec::with_capacity(w.bytes.len() + 700);
-    out.extend_from_slice(&[0xff, 0xd8]);
-    segment(
-        &mut out,
-        0xe0,
-        &[0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0],
-    );
-    segment(&mut out, 0xdb, &dqt);
-    segment(&mut out, 0xc0, &sof);
-    segment(&mut out, 0xc4, &dht);
-    segment(&mut out, 0xda, &sos);
-    out.extend_from_slice(&w.bytes);
-    out.extend_from_slice(&[0xff, 0xd9]);
-    Ok(out)
-}
-
-// ---------------------------------------------------------------------------------------------
-// SHA-1 of the cache key
-
-/// SHA-1 (FIPS 180-4). Only the cache key of the reference uses it: it names a file, it does not
-/// protect anything.
-#[allow(clippy::many_single_char_names)] // The names of the standard.
-pub(crate) fn sha1(parts: &[&[u8]]) -> [u8; 20] {
-    let mut h: [u32; 5] = [
-        0x6745_2301,
-        0xEFCD_AB89,
-        0x98BA_DCFE,
-        0x1032_5476,
-        0xC3D2_E1F0,
-    ];
-    let total: usize = parts.iter().map(|p| p.len()).sum();
-    let mut msg: Vec<u8> = Vec::with_capacity(total + 72);
-    for p in parts {
-        msg.extend_from_slice(p);
-    }
-    msg.push(0x80);
-    while msg.len() % 64 != 56 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&((total as u64).wrapping_mul(8)).to_be_bytes());
-    for chunk in msg.as_chunks::<64>().0 {
-        let mut w = [0u32; 80];
-        for (slot, b) in w.iter_mut().zip(chunk.as_chunks::<4>().0) {
-            *slot = u32::from_be_bytes(*b);
-        }
-        for i in 16..80 {
-            let at = |k: usize| w.get(k).copied().unwrap_or(0);
-            let v = (at(i - 3) ^ at(i - 8) ^ at(i - 14) ^ at(i - 16)).rotate_left(1);
-            if let Some(s) = w.get_mut(i) {
-                *s = v;
-            }
-        }
-        let [mut a, mut b, mut c, mut d, mut e] = h;
-        for (i, wi) in w.iter().enumerate() {
-            let (f, k) = match i {
-                0..=19 => ((b & c) | (!b & d), 0x5A82_7999),
-                20..=39 => (b ^ c ^ d, 0x6ED9_EBA1),
-                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1B_BCDC),
-                _ => (b ^ c ^ d, 0xCA62_C1D6),
-            };
-            let t = a
-                .rotate_left(5)
-                .wrapping_add(f)
-                .wrapping_add(e)
-                .wrapping_add(k)
-                .wrapping_add(*wi);
-            e = d;
-            d = c;
-            c = b.rotate_left(30);
-            b = a;
-            a = t;
-        }
-        for (slot, v) in h.iter_mut().zip([a, b, c, d, e]) {
-            *slot = slot.wrapping_add(v);
-        }
-    }
-    let mut out = [0u8; 20];
-    for (dst, v) in out.as_chunks_mut::<4>().0.iter_mut().zip(h) {
-        dst.copy_from_slice(&v.to_be_bytes());
-    }
-    out
-}
-
-/// Cache file name of the reference: the first 20 hex digits of
-/// `sha1(png bytes + "<w>x<h>q<quality>")`, then `.jpg`.
-fn cache_name(png: &[u8], width: u32, height: u32, quality: u8) -> String {
-    let suffix = format!("{width}x{height}q{quality}");
-    let digest = sha1(&[png, suffix.as_bytes()]);
-    let mut name = String::with_capacity(24);
-    for b in digest.iter().take(10) {
-        let _ = write!(name, "{b:02x}");
-    }
-    name.push_str(".jpg");
-    name
-}
-
-// ---------------------------------------------------------------------------------------------
 // Public API
 
 fn check_size(width: u32, height: u32) -> Result<(), ThumbError> {
@@ -758,7 +205,7 @@ pub fn jpeg_thumbnail(
         usize::try_from(width).unwrap_or(1),
         usize::try_from(height).unwrap_or(1),
     );
-    encode_jpeg(&small, quality)
+    encode_jpeg(&small, u32::from(quality)).map_err(|_| ThumbError::Encode)
 }
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -805,7 +252,13 @@ pub fn cached_jpeg_thumbnail(
     if src.len() as u64 > max_png_bytes {
         return Err(too_large());
     }
-    let cached = cache_dir.join(cache_name(&src, width, height, quality));
+    let key = cache_key(
+        &src,
+        usize::try_from(width).unwrap_or(1),
+        usize::try_from(height).unwrap_or(1),
+        u32::from(quality),
+    );
+    let cached = cache_dir.join(format!("{key}.jpg"));
     if let Ok(bytes) = std::fs::read(&cached) {
         if plausible_jpeg(&bytes) {
             return Ok(bytes);
@@ -836,6 +289,7 @@ fn write_cache(cache_dir: &Path, target: &Path, bytes: &[u8]) -> std::io::Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fmt::Write as _;
 
     fn png_rgba(w: u32, h: u32, data: &[u8]) -> Vec<u8> {
         let mut out = Vec::new();
@@ -1062,7 +516,7 @@ mod tests {
             }
         }
         let q = formula(37, 23, true);
-        for qq in [1u8, 10, 49, 50, 72, 90, 100] {
+        for qq in [1u32, 10, 49, 50, 72, 90, 100] {
             let got = sha2::Sha256::digest(encode_jpeg(&q, qq).unwrap())
                 .iter()
                 .fold(String::new(), |mut s, b| {
@@ -1080,29 +534,6 @@ mod tests {
             seen += 1;
         }
         assert_eq!(seen, REFERENCE.len());
-    }
-
-    #[test]
-    fn sha1_matches_known_vectors() {
-        let hex = |d: [u8; 20]| {
-            d.iter().fold(String::new(), |mut s, b| {
-                let _ = write!(s, "{b:02x}");
-                s
-            })
-        };
-        assert_eq!(
-            hex(sha1(&[b"abc"])),
-            "a9993e364706816aba3e25717850c26c9cd0d89d"
-        );
-        assert_eq!(
-            hex(sha1(&[b""])),
-            "da39a3ee5e6b4b0d3255bfef95601890afd80709"
-        );
-        let long = vec![b'a'; 1000];
-        assert_eq!(
-            hex(sha1(&[&long[..500], &long[500..]])),
-            hex(sha1(&[&long]))
-        );
     }
 
     #[test]

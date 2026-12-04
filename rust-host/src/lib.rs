@@ -1,5 +1,6 @@
 pub mod assets;
 pub mod http;
+pub mod live;
 pub mod migrate;
 pub mod store;
 pub mod ui_session;
