@@ -2,7 +2,7 @@ import { commandCatalog } from '../src/command-catalog.js';
 import { validateBuilderRequest } from '../src/context.js';
 import { executeProjectCommand } from '../src/commands.js';
 import http from 'node:http';
-import { promises as fs } from 'node:fs';
+import { promises as fs, cpSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes,randomUUID,timingSafeEqual } from 'node:crypto';
@@ -10,10 +10,16 @@ import { McpServer,createMcpHandler } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import * as z from 'zod/v4';
 import { Store, Conflict } from './store.js';
+import { createLive } from './live.js';
 const appRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const equal=(a,b)=>typeof a==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),dataRoot=process.env.TURBOUI_DATA_ROOT??path.join(appRoot,'.runtime'),token,seed=true}={}){
- const store=new Store(dataRoot);await store.init();
+// Live project folders from the environment: TURBOUX_LIVE_PROJECTS, else the older TURBOUI_LIVE_PROJECTS (paths separated by ';').
+export const envProjects=()=>(process.env.TURBOUX_LIVE_PROJECTS??process.env.TURBOUI_LIVE_PROJECTS??'').split(';').filter(Boolean);
+// The generic demo project of the repository: the first start offers it when no project is given.
+export const DEMO_PROJECT=path.join(appRoot,'examples','live-demo');
+export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),dataRoot=process.env.TURBOUI_DATA_ROOT??path.join(appRoot,'.runtime'),token,seed=true,projects=envProjects(),host='127.0.0.1'}={}){
+ if(['0.0.0.0','::',''].includes(host))throw new Error('--host needs the name or address that clients use; a wildcard address cannot pass the Host check');
+ const store=new Store(dataRoot);await store.init();const live=createLive({projects,toolDir:appRoot,store});
  if(!token){const keyfile=await store.safe('access.key');try{token=await fs.readFile(keyfile,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;token=randomBytes(32).toString('hex');await fs.writeFile(keyfile,token,{mode:0o600,flag:'wx'});}}
  const browserKey=randomBytes(32).toString('hex');
  if(seed&&!(await store.read('skills','turboui-workflow'))){const source=path.join(appRoot,'skills/turboui-workflow');const resources={};for(const name of await fs.readdir(path.join(source,'references')))if(/\.(md|json|txt)$/.test(name))resources['references/'+name]=await fs.readFile(path.join(source,'references',name),'utf8');await store.saveSkill('turboui-workflow',0,{id:'turboui-workflow',title:'TurboUX workflow',description:'Author and review reusable game-menu workflows.',license:'Project-authored, private use; no third-party skill license inferred.',provenance:'Authored TurboUX foundation workflow; copied as editable local library seed. Imported references remain separate.',markdown:(await fs.readFile(path.join(source,'SKILL.md'),'utf8')).replace(/\r\n/g,'\n'),resources},'seed');}
@@ -28,6 +34,7 @@ export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),data
   register('turboui_project_command','Apply a revision-checked project command. Discover exact payloads and UI paths with turboux_command_catalog. MCP origin is always assistant; no native writes.',z.object({id:z.string(),command:z.record(z.string(),z.unknown())}),a=>store.commandProject(a.id,a.command,'MCP client'));
   register('turboui_propose','Store a pending skill.save or project.command proposal for review.',z.object({operation:z.enum(['skill.save','preset.save','project.command']),payload:z.record(z.string(),z.unknown()),summary:z.string().max(300)}),async a=>{if((await store.list('proposals')).length>=100)throw new Error('Proposal limit reached');return store.write('proposals','p-'+randomUUID(),0,{...a,status:'pending'},'MCP client','proposal.create');});
   register('turboui_apply','Apply a pending proposal through the same conflict-checked persistence path.',z.object({id:z.string(),expectedRevision:z.number().int().positive()}),a=>applyProposal(a.id,'MCP client',a.expectedRevision));
+  live.registerTools({server,z,result,monitor:store.monitor});
   return server;});const mcpNode=toNodeHandler(mcp,{maxRequestBodySize:2*1024*1024});
  async function applyProposal(id,actor,expectedRevision){const proposal=await store.read('proposals',id);if(proposal?.revision!==expectedRevision)throw new Conflict('Proposal revision conflict. Review the latest proposal.');if(!proposal||proposal.data.status!=='pending')throw new Error('Proposal not pending');const applied=await store.apply(proposal.data.operation,proposal.data.payload,actor);await store.write('proposals',id,proposal.revision,{...proposal.data,status:'applied',resultRevision:applied.revision},actor,'proposal.apply');return applied;}
  let origin;
@@ -36,6 +43,8 @@ export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),data
  const server=http.createServer(async(req,res)=>{try{
   if(req.headers.host!==new URL(origin).host||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')return json(res,{error:'Host/origin rejected'},403);
   const url=new URL(req.url,origin);
+  // The live routes take the session key in X-TurboUX-Key; the older X-TurboUI-Key header stays accepted.
+  if(await live.handle(req,res,url,{keyOk:equal(req.headers['x-turboux-key']??req.headers['x-turboui-key'],browserKey)}))return;
   if(url.pathname==='/mcp'){if(!equal(req.headers.authorization,'Bearer '+token))return json(res,{error:'Bearer authorization required'},401);store.monitor.lastClient=String(req.headers['user-agent']??'MCP client').slice(0,160);return await mcpNode(req,res);}
   if(url.pathname==='/api/session'&&req.method==='GET')return json(res,{key:browserKey});
   if(url.pathname.startsWith('/api/')){
@@ -63,7 +72,13 @@ export async function startApp({port=Number(process.env.TURBOUI_PORT??4317),data
   let bytes=await fs.readFile(file);if(file.endsWith('.html'))bytes=Buffer.from(bytes.toString().replace("connect-src 'none'","connect-src 'self'"));
   const mime={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'}[path.extname(file)]??'application/octet-stream';res.writeHead(200,{'Content-Type':mime,'X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Content-Security-Policy':"frame-ancestors 'none'"});res.end(bytes);
  }catch(e){store.monitor.error=e.message;json(res,{error:e.code==='ENOENT'?'Not found':e.message},e.status??(e.code==='ENOENT'?404:400));}});
- await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>{origin='http://127.0.0.1:'+server.address().port;resolve();});});
- return {server,store,origin,token,close:async()=>{await mcp.close();await new Promise(resolve=>server.close(resolve));}};
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,host,()=>{origin='http://'+(host.includes(':')?'['+host+']':host)+':'+server.address().port;resolve();});});
+ return {server,store,origin,token,live,close:async()=>{live.close();await mcp.close();await new Promise(resolve=>server.close(resolve));}};
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){const app=await startApp();console.log('TurboUX '+app.origin+' (local app; MCP /mcp). Access key stays in the data root.');process.once('SIGINT',async()=>{await app.close();process.exit(0);});}
+// CLI: --project <dir> (repeatable), --port N, --host <name>, --no-demo. A host other than loopback is the opt-in team mode.
+export function parseCli(argv){const out={projects:[]};for(let i=0;i<argv.length;i++){if(argv[i]==='--no-demo'){out.noDemo=true;continue;}const [flag,inline]=argv[i].split(/=(.*)/s);const value=inline??argv[++i];if(value===undefined)throw new Error(flag+' needs a value');if(flag==='--project')out.projects.push(path.resolve(value));else if(flag==='--port'){out.port=Number(value);if(!Number.isInteger(out.port)||out.port<0||out.port>65535)throw new Error('--port must be 0..65535');}else if(flag==='--host')out.host=value;else throw new Error('Unknown argument '+flag+' (use --project, --port, --host, --no-demo)');}if(!out.projects.length)delete out.projects;return out;}
+// Projects of a start: the --project folders and the environment list. With neither (and no --no-demo), a copy of
+// the demo project in the data root: the service writes comments, overrides and jobs into a project folder, and
+// the repository folder must stay unchanged. The copy is made once; later starts keep its data.
+export function startProjects(cli,{env=envProjects(),dataRoot=process.env.TURBOUI_DATA_ROOT??path.join(appRoot,'.runtime')}={}){const list=[...(cli.projects??[]),...env];if(list.length||cli.noDemo)return list;const copy=path.join(dataRoot,'projects','live-demo');if(!existsSync(path.join(copy,'project.json')))cpSync(DEMO_PROJECT,copy,{recursive:true,filter:src=>!path.relative(DEMO_PROJECT,src).split(path.sep).includes('.turboux')});return [copy];}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {noDemo,...cli}=parseCli(process.argv.slice(2));const app=await startApp({...cli,projects:startProjects({...cli,noDemo})});if(app.live.projects().length)console.log('Live projects: '+app.live.projects().join(', '));console.log('TurboUX '+app.origin+' (local app; MCP /mcp). Access key stays in the data root.');process.once('SIGINT',async()=>{await app.close();process.exit(0);});}
