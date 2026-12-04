@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live panels harness</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/styles.css">
+<style>
+ body { margin: 0; background: #171717; color: #ededed; font: 13px system-ui, "Segoe UI", sans-serif; }
+ .hx-row { display: flex; align-items: flex-start; gap: 16px; padding: 16px; overflow-x: auto; }
+ .hx-col { flex: none; background: #232323; padding: 12px; max-height: calc(100vh - 32px); overflow: auto; }
+ .hx-col > h6 { margin: 0 0 6px; font: 600 10px system-ui; color: #888; text-transform: uppercase; }
+ .hx-right { padding: 16px; }
+ #hx-log { position: fixed; right: 8px; bottom: 8px; max-width: 360px; font: 11px Consolas, monospace; color: #9c9; background: #000c; padding: 6px; white-space: pre-wrap; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="hx-row" id="hx"></div>
+<div id="hx-log" aria-live="polite"></div>
+<script type="module">
+import { createLiveApi } from '/src/live-api.js';
+import { createLivePanels } from '/src/live-panels.js';
+const q = new URLSearchParams(location.search);
+const log = text => { const el = document.getElementById('hx-log'); el.textContent = (text + '\n' + el.textContent).split('\n').slice(0, 6).join('\n'); window.__events.push(text); };
+window.__events = [];
+const api = createLiveApi({});
+const projects = await api.projects();
+const projectId = q.get('project') || projects[0].id;
+const panels = createLivePanels({ api, projectId, on: {
+ openScreen: (s, st) => log('openScreen ' + s + ' ' + st),
+ selectElement: id => log('selectElement ' + id),
+ toast: t => log('toast ' + t),
+ changed: w => log('changed ' + w),
+ // Section 9 hooks; ?hooks=0 leaves them out to check the fallbacks.
+ ...(q.get('hooks') === '0' ? {} : {
+  user: () => q.get('user') || localStorage.getItem('turboux.author') || '',
+  insertComponent: id => log('insertComponent ' + id),
+  showConcept: c => log('showConcept ' + (c ? c.url + ' ' + c.opacity + ' ' + c.blend : 'null')),
+  openIntake: n => log('openIntake ' + n),
+ }),
+} });
+const style = document.createElement('style'); style.textContent = panels.css; document.head.append(style);
+window.__panels = panels;
+const host = document.getElementById('hx');
+const view = q.get('view') || 'all';
+const width = Number(q.get('w')) || 0;
+function col(label, w) { const c = document.createElement('div'); c.className = 'hx-col'; c.style.width = w + 'px'; const h = document.createElement('h6'); h.textContent = label + ' ' + w + ' px'; const inner = document.createElement('div'); c.append(h, inner); host.append(c); return inner; }
+const element = { tux: 'selected', screen: 'collection', state: 'collection.items', key: 'list/items', element: { id: 'collection.tile[*]', index: 1, path: '#stage>div.screen>section.collection>div.grid>div.tile', component: 'tile', rect: [120, 325, 380, 240], text: 'LANTERN GEM', style: { color: 'rgb(232, 232, 232)', backgroundColor: 'rgb(20, 20, 20)', borderColor: 'rgb(255, 209, 122)', fontFamily: '"Noto Sans Display", sans-serif', fontSize: '24px', fontWeight: '500', opacity: '1', borderRadius: '12px' }, tokens: { fontSize: 'size.24' }, provenance: { provenance: 'ai-placeholder', match: 'img/items/*.svg' }, comments: [] } };
+// A tree message as the page sends it (9.12).
+const tree = { tux: 'tree', nodes: [{ id: '', path: '#stage', depth: 0 }, { id: 'shared.crumbs', path: '#stage>.screen>.head>.crumbs', component: 'breadcrumb', depth: 1 }, { id: 'shared.title', path: '#stage>.screen>.head>h1', component: 'title', depth: 1 }, { id: 'collection.grid', path: '#stage>.screen>.collection>.grid', component: 'tile.grid', depth: 1 }, ...[0, 1, 2, 3, 4, 5].map(i => ({ id: 'collection.tile[*]', index: i + 1, path: '#stage>.screen>.collection>.grid>.tile:nth-child(' + (i + 1) + ')', component: 'tile', depth: 2 })), { id: 'collection.heading', path: '#stage>.screen>.collection>.list-head', component: 'title', depth: 2 }, { id: '', path: '#stage>.screen>.collection>.grid>.tag[data-tux-inserted]', component: 'tag', depth: 2, inserted: 'ov-4' }, { id: 'shared.bar', path: '#stage>.screen>.bar', component: 'action.bar', depth: 1 }] };
+if (view === 'all') {
+ for (const s of panels.sections) s.render(col(s.title, width || 220));
+ panels.inspector(col('Inspector', 300), q.get('screen') || 'menu');
+ panels.element(col('Element', 300), element);
+} else if (view === 'section') {
+ const s = panels.sections.find(x => x.id === q.get('id'));
+ s.render(col(s.title, width || 220));
+} else if (view === 'inspector') panels.inspector(col('Inspector', width || 300), q.get('screen') || 'menu');
+else if (view === 'element') panels.element(col('Element', width || 300), element);
+else if (view === 'layers') { const l = panels.layers(col('Layers', width || 220), q.get('empty') ? null : tree); window.__layers = l; }
+else if (view === 'palette') panels.palette(col('Palette', width || 220));
+window.__ready = true;
+</script>
+</body>
+</html>
