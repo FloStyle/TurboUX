@@ -1,0 +1,9 @@
+turboux concept: Concept intake: map concept layers to screen elements, list deltas, propose override records
+
+turboux concept diff --project <dir> --screen <id> --concept <id> [--golden <dir>] [--state <id>]
+    [--min-iou 0.3] [--json <file>] [--propose]
+  Reads <project>/concepts/<screen>/<concept>/concept.json and its layer file (turboui-scene v1).
+  Elements: the visible element instances of the state (concept.state, else the first contract state),
+  from the golden geometry (--golden, default <project>/golden) or else the latest contract.
+  Output: matched pairs with their delta [dx, dy, dw, dh], layers with no element, elements with no layer.
+  --propose writes one override record per changed pair, status "proposed", source { concept }.

@@ -1,0 +1,16 @@
+turboux golden: Golden set: capture pictures + geometry per state, compare two sets
+
+turboux golden capture --project <dir> (--url <url> | --file <html> [--file-protocol]) --out <dir> [--only id,id,prefix*]
+    [--states <file>] [--stage "#S"] [--design 1920x1080] [--viewport WxH] [--no-fit]
+    [--ready "<expr>"] [--state-key "<expr>"] [--clock <iso>] [--seed N] [--locale en-US] [--timezone UTC]
+    [--http-port 8801] [--cdp-port 9301] [--headed] [--browser <exe>]
+  Writes <out>/<id>.png (stage only, design pixels), <out>/<id>.geom.json and <out>/index.json.
+  --file serves the folder of the file over http (use --file-protocol to open it as file://).
+  Exit 1 when a state fails to set up or capture. Page errors are listed in index.json.
+
+turboux golden compare <dirA> <dirB> [--report <html>] [--tolerance 0] [--max-pixels 0] [--ignore backgroundImage,src]
+  Geometry must be equal (strict). Pixels: different = one channel differs by more than --tolerance;
+  a state fails when more than --max-pixels pixels differ (mask rects ignored). Exit 1 on a difference.
+
+turboux golden list --project <dir> [--states <file>]
+  Prints the states (id, title, flags).

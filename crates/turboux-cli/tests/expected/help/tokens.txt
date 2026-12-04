@@ -1,0 +1,7 @@
+turboux tokens: Token registry: extract the colors, font sizes, radii and font families of the sources
+
+turboux tokens extract --project <dir> [--golden <dir>] [--dry-run]
+  Writes <project>/tokens/tokens.json: { version, revision, groups: { color, fontSize, radius, fontFamily }, near }.
+  A value keeps its name on the next run. A new value gets a generated name (color.<family>.<n>, size.<n>).
+  Folders and excluded files come from <project>/rules/tokens.json (folders, exclude). --golden adds a state count.
+turboux tokens list --project <dir> [--group color]

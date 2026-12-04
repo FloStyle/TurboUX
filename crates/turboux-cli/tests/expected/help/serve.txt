@@ -1,0 +1,4 @@
+turboux serve: Serve a dev build of a project over http (no cache, rebuilds on change)
+
+turboux serve --project <dir> [--port N] [--no-overlay] [--harness] [--once]
+  --once   build, start, print the URL, then stop (for scripts and tests)

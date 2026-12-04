@@ -1,0 +1,9 @@
+turboux build: Build a project: --exact page, dev folder, or --single offline HTML file
+
+turboux build --project <dir> --exact --out <file.html> [--verify]
+turboux build --project <dir> --out <folder> [--no-overlay] [--no-overrides] [--harness] [--golden <dir>]
+turboux build --project <dir> --single --out <file.html> [--lite] [--no-overlay] [--no-overrides] [--harness] [--golden <dir>]
+  --verify        with --exact: exit 1 when the sha256 differs from project.source.sha256
+  --no-overrides  leave PROJ/overrides.json out (--exact never has it)
+  --golden <dir>  golden folder whose index.json gives the state keys of the screen table
+                  (default PROJ/golden; without it the table has no keys)

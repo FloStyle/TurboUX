@@ -1,0 +1,8 @@
+turboux kit: One-shot kit: one offline HTML file with the stage, grid, tokens, fonts, component templates and rules for an LLM
+
+turboux kit --project <dir> --out <file.html> [--all-fonts] [--no-candidates] [--verify [--cdp-port N]]
+  --verify opens the file from file:// in a headless browser: no network request, no page error, grid visible.
+  The stage at the design size with its fit code, the grid overlay (rules/grid.json, key G), the tokens as
+  CSS variables (tokens/tokens.json), the fonts of the @font-face rules (italic faces only with --all-fonts),
+  the component templates with their CSS (components/), an empty example screen and a RULES FOR THE MODEL
+  comment (grid, navigation rules, token and component lists). Asset files over 64 KB become a placeholder.

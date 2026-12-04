@@ -1,0 +1,6 @@
+turboux components: Component registry: mapped components of the ID maps, repeated unmapped clusters, sanitized templates
+
+turboux components extract --project <dir> [--golden <dir>] [--no-templates] [--min-repeat 3] [--http-port N] [--cdp-port N]
+  Writes <project>/components/components.json and components/templates/<id>.html (sanitized outer HTML
+  of one instance, captured in a headless browser on the exact build). --golden defaults to <project>/golden.
+turboux components list --project <dir> [--status mapped|candidate]

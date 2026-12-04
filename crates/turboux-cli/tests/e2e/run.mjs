@@ -227,6 +227,15 @@ if (has('expected')) {
     else manifest[f] = 'sha256:' + createHash('sha256').update(a).digest('hex');
   }
   writeFileSync(join(exp, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
+  // `turboux help <command>` prints the help of the reference with the name of the binary.
+  const hdir = join(root, 'crates/turboux-cli/tests/expected/help');
+  rmSync(hdir, { recursive: true, force: true });
+  mkdirSync(hdir, { recursive: true });
+  for (const f of readdirSync(join(root, 'tux/commands')).filter(f => f.endsWith('.mjs'))) {
+    const name = f.slice(0, -4);
+    const r = spawnSync(process.execPath, [join(root, 'tux/bin/tux.mjs'), 'help', name], { cwd: root, encoding: 'utf8' });
+    writeFileSync(join(hdir, `${name}.txt`), r.stdout.replace(/^( {2})?tux /gm, '$1turboux ').replace('(tux help', '(turboux help'));
+  }
   console.log(`\nexpected files written: ${Object.keys(manifest).length} paths`);
 }
 

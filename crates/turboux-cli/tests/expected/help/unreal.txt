@@ -1,0 +1,11 @@
+turboux unreal: Read-only Unreal adapter: index the game tree (names only), resolve bindings, provenance tag plan
+
+turboux unreal index --project <dir>
+  Reads project.json "game" { root, content: [..], source: [..], assetPrefixes: [..], skipDirs?: [..] }.
+  Writes <project>/.turboux/unreal-index.json: .uasset file names with a listed prefix (name, path,
+  modified, size; the file content is never opened) and UCLASS / USTRUCT / UENUM / UINTERFACE declarations of the headers.
+turboux unreal resolve --project <dir> [--json <file>]
+  Resolves bindings/unreal.json and the "native" names of tracker/status.json: found, missing, ambiguous.
+turboux unreal search --project <dir> --query <text> [--limit 50]
+turboux unreal provenance-plan --project <dir> --out <file.json>
+  For each provenance key bound to a game asset (bindings "assets"), the metadata tags to set in the game.

@@ -1,0 +1,6 @@
+turboux intake: Intake check of an outside one-shot HTML page: grid, double navigation, raw values against the tokens, fonts
+
+turboux intake check --project <dir> --name <name> [--file <page.html>] [--http-port N[,N]] [--cdp-port N[,N]] [--settle 800]
+  Reads <project>/intake/<name>/page.html (or --file), opens it alone in a headless browser with no network
+  (a CSP allows only the page itself), captures the design size (default 1920 x 1080) and writes
+  <project>/intake/<name>/report.json, report.md, capture.png and spec.md (skeleton, only when absent).

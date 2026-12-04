@@ -7,6 +7,17 @@
 //! `node crates/turboux-cli/tests/e2e/run.mjs --expected` (it also checks that turboux equals
 //! the reference on the same run).
 
+// Test code: a failed step is a failed test.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::many_single_char_names,
+    clippy::too_many_lines,
+    clippy::case_sensitive_file_extension_comparisons
+)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -389,7 +400,11 @@ fn the_demo_pipeline_equals_the_reference() {
             }
             hash => {
                 let got = Sha256::digest(norm.apply(raw, false));
-                let hex: String = got.iter().map(|b| format!("{b:02x}")).collect();
+                let hex = got.iter().fold(String::new(), |mut h, b| {
+                    use std::fmt::Write as _;
+                    let _ = write!(h, "{b:02x}");
+                    h
+                });
                 hash.strip_prefix("sha256:") == Some(hex.as_str())
             }
         };

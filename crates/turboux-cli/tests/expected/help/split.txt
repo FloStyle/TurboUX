@@ -1,0 +1,13 @@
+turboux split: Split a single-file HTML page into a project folder (re-runnable, reports changes)
+
+turboux split [--from <page.html>] --project <dir> [--id <id>] [--title <text>] [--stage <selector>] [--no-assets] [--dry-run]
+    [--granularity file|declaration] [--groups <split.groups.json>] [--ours f,f|all] [--theirs f,f|all] [--set-source-path]
+  --from          the page; default: project.json source.path
+  --no-assets     do not copy the asset folders (assetDirs) next to the page
+  --dry-run       check and report, write nothing
+  --granularity   file (default: one file per inline block) or declaration (each script cut at its
+                  top-level statements, grouped by <project>/split.groups.json; see lib/chunks.mjs).
+                  Default: the granularity of the last split.
+  --ours, --theirs  resolve conflicts (file changed in the project AND in the page since the last split):
+                  keep the project file, or take the page. A file is named by its path, its file name or "all".
+  --set-source-path  write the absolute --from path into project.json source.path
