@@ -303,12 +303,19 @@ impl<K: MapKey, V> OrderedMap<K, V> {
 }
 
 impl<K: MapKey, V> FromIterator<(K, V)> for OrderedMap<K, V> {
+    /// Builds a map in linear time; a repeated key keeps its first position and its last value.
     fn from_iter<I: IntoIterator<Item = (K, V)>>(iter: I) -> Self {
-        let mut map = OrderedMap::new();
+        let mut entries: Vec<(K, V)> = Vec::new();
+        let mut index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for (k, v) in iter {
-            map.insert(k, v);
+            if let Some(slot) = index.get(k.key_str()).and_then(|&i| entries.get_mut(i)) {
+                slot.1 = v;
+            } else {
+                index.insert(k.key_str().to_owned(), entries.len());
+                entries.push((k, v));
+            }
         }
-        map
+        OrderedMap { entries }
     }
 }
 
@@ -1155,5 +1162,119 @@ pub mod nullable {
         deserializer: D,
     ) -> Result<Option<Option<T>>, D::Error> {
         Option::<T>::deserialize(deserializer).map(Some)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_are_written_as_javascript_writes_them() {
+        // Values from `String(n)` of Node 24.
+        for (v, want) in [
+            (0.0, "0"),
+            (-0.0, "0"),
+            (-1.0, "-1"),
+            (0.1, "0.1"),
+            (19.5, "19.5"),
+            (100.0, "100"),
+            (1e21, "1e+21"),
+            (1e-7, "1e-7"),
+            (123_456_789_012_345_680_000.0, "123456789012345680000"),
+            (f64::MAX, "1.7976931348623157e+308"),
+            (5e-324, "5e-324"),
+            (-2.5e-8, "-2.5e-8"),
+            (0.000_001, "0.000001"),
+            (123.456, "123.456"),
+            (4.35, "4.35"),
+            (1.0 / 3.0, "0.3333333333333333"),
+            (9_007_199_254_740_992.0, "9007199254740992"),
+            (-1e100, "-1e+100"),
+        ] {
+            assert_eq!(js_number_text(v), want, "{v:e}");
+        }
+        assert_eq!(js_number_text(f64::NAN), "null");
+    }
+
+    #[test]
+    fn records_layout_matches_format_json() {
+        // Texts of `ascii(formatJson(doc))` of the reference.
+        for (doc, want) in [
+            ("{}", "{\n\n}\n"),
+            (r#"{"a":[]}"#, "{\n  \"a\": []\n}\n"),
+            (r#"{"a":{}}"#, "{\n  \"a\": {}\n}\n"),
+            (r#"{"a":[1,{"b":2}]}"#, "{\n  \"a\": [1,{\"b\":2}]\n}\n"),
+            (
+                r#"{"a":{"x":{},"y":1}}"#,
+                "{\n  \"a\": {\"x\":{},\"y\":1}\n}\n",
+            ),
+            (r#"{"a":[{}]}"#, "{\n  \"a\": [\n    {}\n  ]\n}\n"),
+            (
+                r#"{"m":{"k":{}}}"#,
+                "{\n  \"m\": {\n    \"k\": {}\n  }\n}\n",
+            ),
+            ("[1,2]", "[\n  1,\n  2\n]\n"),
+            (
+                r#"{"s":"\u0001\u007fé😀\"\\/"}"#,
+                "{\n  \"s\": \"\\u0001\\u007f\\u00e9\\ud83d\\ude00\\\"\\\\/\"\n}\n",
+            ),
+        ] {
+            let tree = parse(doc.as_bytes(), 1024, "t").unwrap();
+            assert_eq!(to_string(&tree, JsonStyle::SERVICE), want, "{doc}");
+        }
+    }
+
+    #[test]
+    fn key_order_is_kept_and_reapplied() {
+        let source = parse(
+            br#"{"b":1,"a":{"y":1,"x":2},"c":[{"q":1,"p":2}]}"#,
+            1024,
+            "t",
+        )
+        .unwrap();
+        let mut value = parse(
+            br#"{"a":{"x":3,"y":1,"z":0},"new":true,"c":[{"p":2,"q":1}],"b":1}"#,
+            1024,
+            "t",
+        )
+        .unwrap();
+        reorder_like(&mut value, &source);
+        assert_eq!(
+            to_string(&value, JsonStyle::COMPACT),
+            r#"{"b":1,"a":{"y":1,"x":3,"z":0},"c":[{"q":1,"p":2}],"new":true}"#
+        );
+        let mut doc = parse(
+            br#"{"note":"n","version":1,"format":"f","revision":3}"#,
+            1024,
+            "t",
+        )
+        .unwrap();
+        with_revision(&mut doc, 4);
+        assert_eq!(
+            to_string(&doc, JsonStyle::COMPACT),
+            r#"{"format":"f","version":1,"revision":4,"note":"n"}"#
+        );
+    }
+
+    #[test]
+    fn utf16_lengths_and_trim() {
+        assert_eq!(js_len("abc"), 3);
+        assert_eq!(js_len("\u{e9}"), 1);
+        assert_eq!(js_len("\u{1F600}"), 2);
+        assert_eq!(js_trim("\u{feff}\u{a0} a \u{3000}"), "a");
+    }
+
+    #[test]
+    fn large_maps_are_linear() {
+        let n = 50_000_u64;
+        let body: Vec<String> = (0..n).map(|i| format!("\"k{i}\":{i}")).collect();
+        let text = format!("{{{}}}", body.join(","));
+        let started = std::time::Instant::now();
+        let tree = parse(text.as_bytes(), 1 << 24, "t").unwrap();
+        assert_eq!(tree.as_object().map(OrderedMap::len), Some(50_000));
+        let built: OrderedMap<String, u64> = (0..n).map(|i| (format!("k{i}"), i)).collect();
+        assert_eq!(built.len(), 50_000);
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
     }
 }
