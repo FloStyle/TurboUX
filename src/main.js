@@ -17,7 +17,6 @@ import { buildSurface, syncSurface, focusSurface, node, promptButton } from './v
 import { connectInput, intentGlyphs } from './input.js';
 import { createGuide } from './guide.js';
 import { packageText, setLocalAssets, startupFlow } from './package-data.js';
-import { createLiveHost } from './live-host.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -147,14 +146,24 @@ function selectScreen(id, edit = false) {
   else if (editor.isEditing()) $('edit-toggle').click();
 }
 const shell = mountShell();
-// The live host needs the service key, which connectService reads after the canvas exists.
+// The live host is TypeScript (typed/live/host, in the React bundle). This file only gives it the
+// LegacyBridge: the service key (read by connectService after the canvas exists), the canvas and the editor.
 let resolveService; const serviceForLive = new Promise(resolve => { resolveService = resolve; });
-const liveMessage = text => { $('canvas-feedback').textContent = text; };
-const liveHost = createLiveHost({ service: serviceForLive, getFlow: () => flowEditor, getEditor: () => editor, message: liveMessage, openCanvas: async (project, revision) => {
-  await load(() => JSON.stringify(project));
-  const service = await serviceReady;
-  if (editor.snapshot()?.working.id === project.working.id) service?.adopt?.(project.working.id, revision);
-} });
+const liveHost = globalThis.TurboUIAssets.liveHost.create({
+  service: serviceForLive,
+  screens: () => editor.snapshot()?.working.screens ?? [],
+  layout: () => flowEditor.liveLayout(),
+  follow: (id, pan) => flowEditor.liveFollow(id, pan),
+  reveal: id => flowEditor.reveal(id),
+  redraw: () => flowEditor.show(),
+  openDocument: async (project, revision) => {
+    await load(() => JSON.stringify(project));
+    const service = await serviceReady;
+    if (editor.snapshot()?.working.id === project.working.id) service?.adopt?.(project.working.id, revision);
+  },
+  toast: text => { $('canvas-feedback').textContent = text; },
+  elements: () => ({ workspace: $('flow-workspace'), canvas: $('flow-canvas') }),
+});
 const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true), liveCanvas: liveHost.canvas });
 shell.compactCommands();
 decorateShell();

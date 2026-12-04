@@ -2,11 +2,8 @@
 // element that this module makes inside the container, so the caller may clear the container; no
 // code outside React touches the descendants of a root.
 //
-// - createLiveMount(...) is the typed API for a host: mountSection, mountInspector, mountElement,
-//   mountLayers, mountPalette, each returning a disposer; pulse, refresh, dispose.
-// - createLivePanels(...) is the compatibility adapter with the shape of the former JavaScript
-//   module (css, sections, inspector, element, layers, palette, pulse, refresh, dispose), for
-//   src/live-host.js until the host is TypeScript.
+// createLiveMount(...) is the typed API for a host (typed/live/host): mountSection, mountInspector,
+// mountElement, mountLayers, mountPalette, each returning a disposer; pulse, refresh, dispose.
 import { Component, Fragment, StrictMode, useCallback, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createLiveProject, type LiveHooks, type LiveProject } from './store.ts';
@@ -131,23 +128,4 @@ export function createLiveMount({ client, projectId, on = {}, selfPulse = true }
   return api;
 }
 
-/** The api option of the adapter: the typed client, or the legacy object of compat.ts that carries it. */
-export type ApiOption = LiveClient | { client: LiveClient };
-const clientOf = (api: ApiOption): LiveClient => ('client' in api ? api.client : api);
-
-/** Compatibility adapter: the shape of the former createLivePanels of src/live-panels.js. */
-export function createLivePanels({ api, projectId, on = {} }: { api: ApiOption; projectId: string; on?: LiveHooks }) {
-  const m = createLiveMount({ client: clientOf(api), projectId, on, selfPulse: true });
-  return {
-    css: LIVE_CSS,
-    sections: LIVE_SECTIONS.map(s => ({ ...s, render: (container: Element) => m.mountSection(container, s.id) })),
-    inspector: (container: Element, screenId: string) => m.mountInspector(container, screenId),
-    element: (container: Element, message: unknown) => m.mountElement(container, message),
-    layers: (container: Element, treeMessage: unknown) => { m.mountLayers(container, treeMessage); return { select: (id: string | null, index: number | null = null) => m.selectLayer(id, index) }; },
-    palette: (container: Element) => m.mountPalette(container),
-    pulse: m.pulse, refresh: m.refresh, dispose: m.dispose,
-    /** The typed mount API behind the adapter. */
-    mount: m,
-  };
-}
 export { createLiveClient };

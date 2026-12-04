@@ -96,6 +96,38 @@ The application asks your name once, when it opens a live project for the first 
 
 When the service does not answer, each poll doubles its delay, up to 30 s. The top bar shows one state: **Server not reachable, retry in N s**. Click the state to retry now. When the service answers again, the state goes away. A restarted service has a new session key: the application reads the key again after one HTTP 401.
 
+## Events stream (optional)
+
+When the project list names the capability `events`, the application reads the live updates from a server-sent events stream instead of the 3 s pulse. The route is not in the generated contract yet. The client (`typed/live/host/events.ts`) expects:
+
+1. `POST /api/live/<id>/events` with the session key and the body `{}`. The answer is `{ "ticket": "<8 to 200 characters of A-Z a-z 0-9 . _ ~ ->" }`. A ticket is single use, valid at most 60 s, and bound to the session of the POST.
+2. `GET /api/live/<id>/events?ticket=<ticket>` gives `text/event-stream`. The event `pulse` carries the JSON of `GET /pulse`: one at the start, then one at each change. The event `ping` (or a comment line) comes at least every 15 s.
+
+The client takes a new ticket for each connection. After an error it waits 6 s, then doubles the delay up to 30 s. It also reconnects after 45 s with no event. A 404 on the ticket route makes the application poll the pulse.
+
+## Live host
+
+The live host is strict TypeScript in `typed/live/host/`, bundled in `assets/vendor/react-assets.js` as `TurboUIAssets.liveHost`. `src/main.js` calls `liveHost.create(bridge)`. The `LegacyBridge` type of `host.ts` lists what the canvas gives: the service connection, the screens of the open document, the frame layout, follow and reveal a frame, redraw, open a project document, a toast, and the canvas elements. The host gives back the project list, `attach`, `open`, and the hooks of `flow.js` (`liveCanvas`).
+
+| Module | Role |
+|---|---|
+| `protocol.ts` | `PageLink`: the typed messages of `typed/runtime/messages.ts`, origin and source checks, `parseParentMessage`, flood limits, queue until `ready`, resend after each `ready`. |
+| `view.ts` | The Live view and Play. |
+| `project.ts`, `events.ts` | Pulse or events stream, presence, server-down back-off, user name, canvas document. |
+| `tools.ts` | User name menu, Inputs table, export entries. |
+| `layout.ts` | The seeded layout. `tools/package-typed.mjs` emits it to `src/live-layout.js` for `tux/lib/canvas-doc.mjs`. |
+| `ids.ts`, `logic.ts`, `dom.ts` | Branded IDs and URLs, pure helpers, DOM helpers and the `Scope` that releases every listener and timer. |
+
+Trust rules of the host:
+
+- A message of the page is accepted only from the origin of the application and from the window of the frame, then `parseParentMessage` checks it.
+- At most 300 page messages per second are kept. A newer `state`, `tree`, `selected`, `concept` or `entered` message replaces a waiting one. One flush per task handles the queue.
+- The host makes its DOM with text nodes only. Server and page strings are never parsed as HTML.
+- A link of the server (export file, concept picture) is used only when it is a same-origin path under the expected `/live/<id>/...` prefix.
+- The frame URL is built with `URL` and `URLSearchParams` from checked IDs.
+
+The frame has `allow="gamepad"`, `referrerpolicy="no-referrer"` and no `sandbox` attribute. The mockup needs scripts, its same-origin storage and the session-key calls of the service. A sandbox without `allow-same-origin` gives the page an opaque origin: its messages have the origin `null` and the host refuses them, its storage throws, and the service calls fail. The only sandbox that keeps the page working is `allow-scripts allow-same-origin`, and a same-origin page can remove that sandbox itself, so it protects nothing. The boundary is the message check and the service routes. The end-to-end run checks the attributes.
+
 ## Live view tools
 
 | Tool | Where | Effect |
@@ -149,6 +181,7 @@ The other identifiers of the application (`turboui-project`, storage keys, `TURB
 | Panels | `node --test tests/live-panels/*.test.mjs` |
 | Panels in a browser | Start `node tests/live-panels/fake-server.mjs --port 4441 --fixtures`, then `node tests/live-panels/interact.mjs --fake`, `keys.mjs`, `shoot.mjs --out <folder>` and `leaks.mjs` (each with `--base http://127.0.0.1:4441`). |
 | Panels in the application | Start `node server/app.js --port 4442`, then `node tests/live-panels/app-run.mjs --base http://127.0.0.1:4442 --out <folder>`. |
+| Live host | `node --test tests/live-host/*.test.mjs` (page link, events client, URLs, layout parity). In the application: `node tests/live-host/app-e2e.mjs --port 4451 --cdp 9561 --out <folder>` starts the Node server on a temporary data root and runs the end-to-end list at 1600 x 900 and 1366 x 768. `--project <copy of a project>` runs the smoke list on that project. |
 | Tooling and page runtime | `node --test --test-timeout=600000 tests/tux/*.test.mjs` |
 
 The data-driven tests run on `examples/live-demo`. Set `TURBOUX_PRIVATE_PROJECT` to a project folder outside the repository to run them on that project too; a test label never shows its path. The browser tests need an installed Edge or Chrome, and skip without one.

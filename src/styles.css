@@ -1450,3 +1450,7 @@ body[data-ux-workspace="Skills"] .ux-two-column{flex:1;min-height:0;overflow:aut
 button.server-state{border:0;cursor:pointer}button.server-state:hover{background:#4a3c36}
 /* The live sections in the Panels menu of the canvas tool row (the public rail stays hidden). */
 .app-menu-body .live-rail-sep{display:block;margin:6px 0 2px;padding:6px 10px 2px;text-align:left}.app-menu-body .live-rail-button[aria-pressed="true"]{background:#3a3a3a;color:#fff}
+/* An open menu of the canvas tool row must not be clipped by the scroll box of the row (Panels, Fit). */
+.canvas-contextbar:has(details[open]){overflow:visible}
+/* The open menu stays above the Live view layer (z-index 40). */
+.canvas-contextbar details[open]>.app-menu-body{z-index:50}

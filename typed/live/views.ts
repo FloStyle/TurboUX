@@ -24,6 +24,36 @@ export interface JobsView { running: RunningJob | null; last: Partial<Record<C.J
 /** `GET /jobs/<jobId>`, the fields that the job control reads. */
 export type JobStatusView = Pick<C.JobView, 'status' | 'log'> & { result: JobResultView | null; error: string | null };
 
+/**
+ * A capability of the project list. `events` is not in the generated contract yet.
+ * SERVER AGENT: add `events` to `Capability` in turboux-core when the server serves
+ * `POST /api/live/<id>/events` (ticket) and `GET /api/live/<id>/events?ticket=` (stream); see
+ * typed/live/host/events.ts for the contract that the client expects.
+ */
+export type LiveCapability = C.Capability | 'events';
+
+/** One entry of `GET /projects`, the fields that the host and the panels read. */
+export type ProjectEntryView = Pick<C.ProjectListEntry, 'id' | 'title' | 'revision' | 'screens'> & { capabilities: LiveCapability[] };
+
+/**
+ * `GET /canvas`: the canvas document. `working` and `baseline` stay JSON objects here: the canvas
+ * code checks them with its full schema (src/spec.js) when it loads the document.
+ */
+export interface CanvasDocumentView {
+  working: { readonly [key: string]: unknown };
+  baseline: { readonly [key: string]: unknown } | null;
+  /** The editor metadata: positions and the other fields of the server, kept as they are. */
+  editor: { readonly [key: string]: unknown; positions: Record<string, C.Point> };
+  revision: number;
+  saved: boolean;
+}
+
+/**
+ * `POST /events`: a ticket for one events stream. Not in the generated contract yet.
+ * SERVER AGENT: the ticket is single use, valid at most 60 s, bound to the session of the POST.
+ */
+export interface EventsTicketView { ticket: string }
+
 /** `GET /summary`, the fields that the panels read. */
 export interface SummaryView {
   screens: SummaryScreenView[];
@@ -31,7 +61,7 @@ export interface SummaryView {
   jobs: JobsView;
   review: C.ReviewRow[] | null;
   source: C.SourceView | null;
-  capabilities: C.Capability[];
+  capabilities: LiveCapability[];
   revision: number;
 }
 

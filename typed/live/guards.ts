@@ -49,7 +49,7 @@ const RECORD_STATUS: readonly C.RecordStatus[] = ['pending', 'requested', 'rejec
 const ISSUE_STATE: readonly C.IssueState[] = ['reported', 'open', 'fixed', 'closed'];
 const JOB_TYPES: readonly C.JobType[] = ['lint', 'golden', 'freeze', 'export', 'flow', 'tracker', 'tokens', 'components', 'unreal-index', 'sync', 'publish-page', 'kit', 'intake-check', 'concept-diff', 'overrides-verify', 'provenance-fill'];
 export const jobType = (v: unknown): C.JobType | null => (JOB_TYPES.find(e => e === v) ?? null);
-const CAPABILITIES: readonly C.Capability[] = ['pulse', 'presence', 'spec', 'components', 'concepts', 'scene', 'bindings', 'tokens', 'decisions', 'intake', 'unreal-index', 'sync-conflicts', 'source'];
+const CAPABILITIES: readonly V.LiveCapability[] = ['pulse', 'presence', 'spec', 'components', 'concepts', 'scene', 'bindings', 'tokens', 'decisions', 'intake', 'unreal-index', 'sync-conflicts', 'source', 'events'];
 const VERDICT: readonly C.Verdict[] = ['REUSE', 'EXTEND', 'NEW'];
 export const verdict = (v: unknown): C.Verdict | null => (VERDICT.find(e => e === v) ?? null);
 
@@ -114,11 +114,25 @@ export function jobStart(v: unknown): Pick<C.JobStartReply, 'jobId'> | null {
 }
 
 // ---------- project list, summary, pulse ----------
-export function projects(v: unknown): Pick<C.ProjectListEntry, 'id' | 'title' | 'revision' | 'capabilities'>[] | null {
+export function projects(v: unknown): V.ProjectEntryView[] | null {
   if (!Array.isArray(v)) return null;
-  return mapList(v, x => (isObj(x) && typeof x['id'] === 'string' && x['id'] ? { id: id<C.ProjectId>(x['id']), title: str(x['title']) || x['id'], revision: num(x['revision']), capabilities: capabilities(x['capabilities']) } : null));
+  return mapList(v, x => (isObj(x) && typeof x['id'] === 'string' && x['id'] ? { id: id<C.ProjectId>(x['id']), title: str(x['title']) || x['id'], revision: num(x['revision']), screens: int(x['screens']), capabilities: capabilities(x['capabilities']) } : null));
 }
-const capabilities = (v: unknown): C.Capability[] => mapList(v, x => CAPABILITIES.find(c => c === x) ?? null);
+const capabilities = (v: unknown): V.LiveCapability[] => mapList(v, x => CAPABILITIES.find(c => c === x) ?? null);
+/** The canvas document: null unless `working` is an object with a screen list. */
+export function canvasDocument(v: unknown): V.CanvasDocumentView | null {
+  if (!isObj(v) || !isObj(v['working']) || !Array.isArray(v['working']['screens'])) return null;
+  const editor = objOf(v['editor']);
+  const positions: Record<string, C.Point> = {};
+  for (const [k, p] of Object.entries(objOf(editor['positions']))) if (isObj(p) && typeof p['x'] === 'number' && typeof p['y'] === 'number' && Number.isFinite(p['x']) && Number.isFinite(p['y'])) positions[k] = { x: p['x'], y: p['y'] };
+  return { working: v['working'], baseline: isObj(v['baseline']) ? v['baseline'] : null, editor: { ...editor, positions }, revision: int(v['revision']), saved: v['saved'] !== false };
+}
+/** A ticket of the events stream: printable, at most 200 characters. */
+export function eventsTicket(v: unknown): V.EventsTicketView | null {
+  return isObj(v) && typeof v['ticket'] === 'string' && /^[A-Za-z0-9._~-]{8,200}$/.test(v['ticket']) ? { ticket: v['ticket'] } : null;
+}
+/** A scene document: kept as JSON for the download. */
+export function sceneDocument(v: unknown): Obj | null { return isObj(v) ? v : null; }
 function contractRef(v: unknown): C.ContractLatestRef | null {
   if (Number.isInteger(v)) return { revision: v as number, date: null };
   return isObj(v) && Number.isInteger(v['revision']) ? { revision: v['revision'] as number, date: strOrNull(v['date']) } : null;
