@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { validateRecord, validateOverrides, applyWrite, cssText, selectorFor, recordId, splitSelectorList, emptyOverrides, sanitizeTemplate, configComponents, configTokens, isActive } from '../../tux/lib/overrides.mjs';
+import { validateRecord, validateOverrides, applyWrite, cssText, selectorFor, recordId, splitSelectorList, emptyOverrides, sanitizeTemplate, configComponents, configTokens, isActive, wrapLayer } from '../../tux/lib/overrides.mjs';
 import { forbiddenNames } from './helpers/markers.mjs';
 
 const toolDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tux');
@@ -115,7 +115,7 @@ test('live-bridge.js: inert at top level, same CSS text and record ids as overri
   const L = w.__tuxLive;
   assert.equal(L.overrides.css(), cssText(records, { idMaps: IDMAPS, stage: '#S' }));
   assert.equal(w.styleEl.id, 'tux-overrides');
-  assert.equal(w.styleEl.textContent, L.overrides.css(), 'the style element holds the text');
+  assert.equal(w.styleEl.textContent, wrapLayer(L.overrides.css()), 'the style element holds the text in the override layer');
   for (const r of records) if (r.op !== 'insert') assert.equal(L.recordId(r.target, r.state), r.id);
   assert.equal(L.overrides.validValue('color', '#fff'), true);
   assert.equal(L.overrides.validValue('color', 'red;x'), false);

@@ -1,0 +1,20 @@
+[package]
+name = "turboux-build"
+version = "0.1.0"
+description = "Split and build of a legacy single-file page: exact, dev and single-file builds"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+turboux-core = { path = "../turboux-core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+thiserror = "2.0.21"
+regex = { version = "=1.13.1", default-features = false, features = ["std", "perf", "unicode"] }
+sha2 = "=0.11.1"
+base64 = "=0.23.1"

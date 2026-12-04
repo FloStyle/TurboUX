@@ -1,0 +1,1026 @@
+{
+ "case": "demo-tokens",
+ "runs": [
+  {
+   "args": [
+    "tokens",
+    "extract",
+    "--project",
+    "@P",
+    "--golden",
+    "@P/golden"
+   ],
+   "code": 0,
+   "stdout": "tokens <P>/tokens/tokens.json: 9 source files, revision 1\n  color        26 values (0 kept, 26 new, 0 dropped), uses 28, 9 seen in a state\n  fontSize      7 values (0 kept, 7 new, 0 dropped), uses 11, 0 seen in a state\n  radius        7 values (0 kept, 7 new, 0 dropped), uses 8, 2 seen in a state\n  fontFamily    2 values (0 kept, 2 new, 0 dropped), uses 2, 0 seen in a state\n  near pairs: 3 (color 2, fontSize 1)\n"
+  },
+  {
+   "args": [
+    "tokens",
+    "extract",
+    "--project",
+    "@P",
+    "--golden",
+    "@P/golden",
+    "--dry-run"
+   ],
+   "code": 0,
+   "stdout": "tokens [dry run] <P>/tokens/tokens.json (unchanged): 9 source files, revision 1\n  color        26 values (26 kept, 0 new, 0 dropped), uses 28, 9 seen in a state\n  fontSize      7 values (7 kept, 0 new, 0 dropped), uses 11, 0 seen in a state\n  radius        7 values (7 kept, 0 new, 0 dropped), uses 8, 2 seen in a state\n  fontFamily    2 values (2 kept, 0 new, 0 dropped), uses 2, 0 seen in a state\n  near pairs: 3 (color 2, fontSize 1)\n"
+  },
+  {
+   "args": [
+    "tokens",
+    "extract",
+    "--project",
+    "@P"
+   ],
+   "code": 0,
+   "stdout": "tokens <P>/tokens/tokens.json (unchanged): 9 source files, revision 1\n  color        26 values (26 kept, 0 new, 0 dropped), uses 28, 9 seen in a state\n  fontSize      7 values (7 kept, 0 new, 0 dropped), uses 11, 0 seen in a state\n  radius        7 values (7 kept, 0 new, 0 dropped), uses 8, 2 seen in a state\n  fontFamily    2 values (2 kept, 0 new, 0 dropped), uses 2, 0 seen in a state\n  near pairs: 3 (color 2, fontSize 1)\n"
+  },
+  {
+   "args": [
+    "tokens",
+    "extract",
+    "--project",
+    "@P",
+    "--golden",
+    "@P/golden"
+   ],
+   "code": 0,
+   "stdout": "tokens <P>/tokens/tokens.json: 9 source files, revision 2\n  color        26 values (26 kept, 0 new, 0 dropped), uses 28, 9 seen in a state\n  fontSize      7 values (6 kept, 1 new, 0 dropped), uses 11, 0 seen in a state\n  radius        7 values (7 kept, 0 new, 0 dropped), uses 8, 2 seen in a state\n  fontFamily    2 values (2 kept, 0 new, 0 dropped), uses 2, 0 seen in a state\n  near pairs: 3 (color 2, fontSize 1)\n"
+  },
+  {
+   "args": [
+    "tokens",
+    "list",
+    "--project",
+    "@P",
+    "--group",
+    "radius"
+   ],
+   "code": 0,
+   "stdout": "radius.0                     0                                  uses 1, states 16\nradius.2_4                   2px 4px                            uses 1, states 0\nradius.3                     3px                                uses 1, states 0\nradius.4                     4px                                uses 2, states 0\nradius.50pct                 50%                                uses 1, states 0\nradius.6                     6px                                uses 1, states 15\nradius.6_6_0_0               6px 6px 0 0                        uses 1, states 0\n"
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--golden",
+    "@P/golden",
+    "--only",
+    "token.no-raw-value",
+    "--update-baseline",
+    "--quiet"
+   ],
+   "code": 0,
+   "stdout": "baseline: 2 keys -> <P>/rules/lint-baseline.json\n"
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--golden",
+    "@P/golden",
+    "--only",
+    "token.no-raw-value"
+   ],
+   "code": 0,
+   "stdout": "token.no-raw-value     errors 0, warnings 2, info 0, new 0\n    mode: token registry (tokens/tokens.json)\n    stats {\"registryRevision\":2,\"files\":9,\"scannedUses\":49,\"offRegistryUses\":0,\"inlineStyleAttrs\":3}\nPASS: 2 findings, 0 new, 0 baseline keys fixed, 0 exceptions\n"
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--golden",
+    "@P/golden",
+    "--only",
+    "token.no-raw-value",
+    "--json",
+    "@O/f.json"
+   ],
+   "code": 1,
+   "stdout": "token.no-raw-value     errors 0, warnings 3, info 0, new 1\n    mode: token registry (tokens/tokens.json)\n    stats {\"registryRevision\":2,\"files\":9,\"scannedUses\":50,\"offRegistryUses\":1,\"inlineStyleAttrs\":3}\nNEW warning token.no-raw-value styles/02_layout.css color value #0a0b0c is not in the token registry (1 use in styles/02_layout.css, first at line 14)\njson: <O>/f.json\nFAIL: 3 findings, 1 new, 0 baseline keys fixed, 0 exceptions\n"
+  }
+ ],
+ "files": {
+  "@O/t1.json": {
+   "version": 1,
+   "revision": 1,
+   "date": "<date>",
+   "note": "Derived by tux tokens extract from the project sources. A name is stable for its value; rename a token here or in the panel. near = merge candidates (report only).",
+   "golden": "proj/golden",
+   "groups": {
+    "color": [
+     {
+      "name": "color.black.1",
+      "value": "#0b0d10",
+      "uses": 2,
+      "files": [
+       "styles/02_layout.css",
+       "styles/sub/06_nested.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.2",
+      "value": "#0b1117",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 6
+     },
+     {
+      "name": "color.black.3",
+      "value": "#101010",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.4",
+      "value": "#121212",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.5",
+      "value": "rgba(0,0,0,.5)",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.6",
+      "value": "rgba(5,7,10,.72)",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 3
+     },
+     {
+      "name": "color.blue.1",
+      "value": "#2a313b",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 15
+     },
+     {
+      "name": "color.blue.2",
+      "value": "#3a4350",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 5
+     },
+     {
+      "name": "color.blue.3",
+      "value": "#3fa7d6",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 10
+     },
+     {
+      "name": "color.blue.4",
+      "value": "#abc",
+      "uses": 1,
+      "files": [
+       "styles/05_bytes.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.blue.5",
+      "value": "#abcd",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.blue.6",
+      "value": "#abcdef12",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.blue.7",
+      "value": "hsl(210,50%,40%)",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.1",
+      "value": "#14171c",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.2",
+      "value": "#181b20",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.3",
+      "value": "#1f242c",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 15
+     },
+     {
+      "name": "color.gray.4",
+      "value": "#262b33",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.5",
+      "value": "#333a44",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.6",
+      "value": "#8a929c",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.7",
+      "value": "#a9b1bc",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 16
+     },
+     {
+      "name": "color.gray.8",
+      "value": "#c8ced6",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.red.1",
+      "value": "#d65a4a",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 5
+     },
+     {
+      "name": "color.red.2",
+      "value": "#ff0000",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.red.3",
+      "value": "rgb(100%,0%,0%)",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.white.1",
+      "value": "#fff",
+      "uses": 2,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.white.2",
+      "value": "#f2f4f7",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 16
+     }
+    ],
+    "fontSize": [
+     {
+      "name": "size.12",
+      "value": "12px",
+      "uses": 2,
+      "files": [
+       "modules/03_extra.js",
+       "styles/05_bytes.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.13",
+      "value": "13px",
+      "uses": 3,
+      "files": [
+       "styles/03_screens.css",
+       "styles/sub/06_nested.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.14",
+      "value": "14px",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.14_5",
+      "value": "14.5px",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.18",
+      "value": "18px",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.1_2em",
+      "value": "1.2em",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.21",
+      "value": "21px",
+      "uses": 2,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     }
+    ],
+    "radius": [
+     {
+      "name": "radius.0",
+      "value": "0",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 16
+     },
+     {
+      "name": "radius.2_4",
+      "value": "2px 4px",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.3",
+      "value": "3px",
+      "uses": 1,
+      "files": [
+       "styles/05_bytes.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.4",
+      "value": "4px",
+      "uses": 2,
+      "files": [
+       "styles/03_screens.css",
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.50pct",
+      "value": "50%",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.6",
+      "value": "6px",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 15
+     },
+     {
+      "name": "radius.6_6_0_0",
+      "value": "6px 6px 0 0",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     }
+    ],
+    "fontFamily": [
+     {
+      "name": "font.druk",
+      "value": "Druk",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "font.noto_sans_sans_serif",
+      "value": "Noto Sans, sans-serif",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     }
+    ]
+   },
+   "near": [
+    {
+     "group": "color",
+     "a": "color.black.3",
+     "b": "color.black.4",
+     "distance": 2
+    },
+    {
+     "group": "color",
+     "a": "color.gray.1",
+     "b": "color.gray.2",
+     "distance": 4
+    },
+    {
+     "group": "fontSize",
+     "a": "size.14",
+     "b": "size.14_5",
+     "distance": 0.5
+    }
+   ]
+  },
+  "tokens/tokens.json": {
+   "version": 1,
+   "revision": 2,
+   "date": "<date>",
+   "note": "Derived by tux tokens extract from the project sources. A name is stable for its value; rename a token here or in the panel. near = merge candidates (report only).",
+   "golden": "proj/golden",
+   "groups": {
+    "color": [
+     {
+      "name": "color.black.1",
+      "value": "#0b0d10",
+      "uses": 2,
+      "files": [
+       "styles/02_layout.css",
+       "styles/sub/06_nested.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.2",
+      "value": "#0b1117",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 6
+     },
+     {
+      "name": "color.black.3",
+      "value": "#101010",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.4",
+      "value": "#121212",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.5",
+      "value": "rgba(0,0,0,.5)",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.black.6",
+      "value": "rgba(5,7,10,.72)",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 3
+     },
+     {
+      "name": "color.blue.1",
+      "value": "#2a313b",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 15
+     },
+     {
+      "name": "color.blue.2",
+      "value": "#3a4350",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 5
+     },
+     {
+      "name": "color.blue.3",
+      "value": "#3fa7d6",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 10
+     },
+     {
+      "name": "color.blue.4",
+      "value": "#abc",
+      "uses": 1,
+      "files": [
+       "styles/05_bytes.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.blue.5",
+      "value": "#abcd",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.blue.6",
+      "value": "#abcdef12",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.blue.7",
+      "value": "hsl(210,50%,40%)",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.1",
+      "value": "#14171c",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.2",
+      "value": "#181b20",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.3",
+      "value": "#1f242c",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 15
+     },
+     {
+      "name": "color.gray.4",
+      "value": "#262b33",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.5",
+      "value": "#333a44",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.6",
+      "value": "#8a929c",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.gray.7",
+      "value": "#a9b1bc",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 16
+     },
+     {
+      "name": "color.gray.8",
+      "value": "#c8ced6",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.red.1",
+      "value": "#d65a4a",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 5
+     },
+     {
+      "name": "color.red.2",
+      "value": "#ff0000",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.red.3",
+      "value": "rgb(100%,0%,0%)",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.text.main",
+      "value": "#fff",
+      "uses": 2,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "color.white.2",
+      "value": "#f2f4f7",
+      "uses": 1,
+      "files": [
+       "styles/01_tokens.css"
+      ],
+      "states": 16
+     }
+    ],
+    "fontSize": [
+     {
+      "name": "size.12",
+      "value": "12px",
+      "uses": 2,
+      "files": [
+       "modules/03_extra.js",
+       "styles/05_bytes.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.13",
+      "value": "13px",
+      "uses": 3,
+      "files": [
+       "styles/03_screens.css",
+       "styles/sub/06_nested.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.14",
+      "value": "14px",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.14_5",
+      "value": "14.5px",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.18",
+      "value": "18px",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.1_2em",
+      "value": "1.2em",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "size.21",
+      "value": "21px",
+      "uses": 2,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     }
+    ],
+    "radius": [
+     {
+      "name": "radius.0",
+      "value": "0",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 16
+     },
+     {
+      "name": "radius.2_4",
+      "value": "2px 4px",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.3",
+      "value": "3px",
+      "uses": 1,
+      "files": [
+       "styles/05_bytes.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.4",
+      "value": "4px",
+      "uses": 2,
+      "files": [
+       "styles/03_screens.css",
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.50pct",
+      "value": "50%",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     },
+     {
+      "name": "radius.6",
+      "value": "6px",
+      "uses": 1,
+      "files": [
+       "styles/03_screens.css"
+      ],
+      "states": 15
+     },
+     {
+      "name": "radius.6_6_0_0",
+      "value": "6px 6px 0 0",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     }
+    ],
+    "fontFamily": [
+     {
+      "name": "font.druk",
+      "value": "Druk",
+      "uses": 1,
+      "files": [
+       "modules/03_extra.js"
+      ],
+      "states": 0
+     },
+     {
+      "name": "font.noto_sans_sans_serif",
+      "value": "Noto Sans, sans-serif",
+      "uses": 1,
+      "files": [
+       "styles/04_extra.css"
+      ],
+      "states": 0
+     }
+    ]
+   },
+   "near": [
+    {
+     "group": "color",
+     "a": "color.black.3",
+     "b": "color.black.4",
+     "distance": 2
+    },
+    {
+     "group": "color",
+     "a": "color.gray.1",
+     "b": "color.gray.2",
+     "distance": 4
+    },
+    {
+     "group": "fontSize",
+     "a": "size.14",
+     "b": "size.14_5",
+     "distance": 0.5
+    }
+   ]
+  },
+  "@O/f.json": {
+   "format": "turboux-lint",
+   "version": 1,
+   "date": "<date>",
+   "project": "live-demo",
+   "golden": "<P>/golden",
+   "summary": [
+    {
+     "id": "token.no-raw-value",
+     "describe": "No raw color, font size or inline style outside a token (count per file must not grow)",
+     "configured": true,
+     "notes": [
+      "mode: token registry (tokens/tokens.json)"
+     ],
+     "stats": {
+      "registryRevision": 2,
+      "files": 9,
+      "scannedUses": 50,
+      "offRegistryUses": 1,
+      "inlineStyleAttrs": 3
+     },
+     "counts": {
+      "error": 0,
+      "warning": 3,
+      "info": 0,
+      "total": 3
+     }
+    }
+   ],
+   "ratchet": {
+    "new": 1,
+    "fixed": [],
+    "exceptions": 0,
+    "unusedDecisions": []
+   },
+   "decisionsRevision": 0,
+   "findings": [
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "styles/02_layout.css",
+     "line": 14,
+     "count": 1,
+     "key": "token.no-raw-value|styles/02_layout.css|color|#0a0b0c",
+     "message": "color value #0a0b0c is not in the token registry (1 use in styles/02_layout.css, first at line 14)",
+     "status": "new"
+    },
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "modules/02_app.js",
+     "line": 11,
+     "count": 1,
+     "key": "token.no-raw-value|modules/02_app.js|style-attr",
+     "message": "1 inline style attributes in modules/02_app.js",
+     "status": "accepted"
+    },
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "modules/03_extra.js",
+     "line": 2,
+     "count": 2,
+     "key": "token.no-raw-value|modules/03_extra.js|style-attr",
+     "message": "2 inline style attributes in modules/03_extra.js",
+     "status": "accepted"
+    }
+   ]
+  },
+  "rules/lint-baseline.json": {
+   "format": "turboux-lint-baseline",
+   "version": 1,
+   "date": "<date>",
+   "project": "live-demo",
+   "keys": {
+    "token.no-raw-value|modules/02_app.js|style-attr": 1,
+    "token.no-raw-value|modules/03_extra.js|style-attr": 2
+   }
+  }
+ }
+}

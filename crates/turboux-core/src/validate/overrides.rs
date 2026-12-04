@@ -765,6 +765,27 @@ pub fn css_text(
     lines.join("\n")
 }
 
+/// Name of the cascade layer of the override style (`OVERRIDE_LAYER` of the reference).
+pub const OVERRIDE_LAYER: &str = "turboux-override";
+
+/// The text of `<style id="tux-overrides">` (`styleText`): the rules of [`css_text`] in ONE
+/// cascade layer. Every declaration is important, and an important declaration in a layer wins
+/// over an important declaration of the page outside any layer, so an override wins over any
+/// page rule whatever its specificity or order (inline important styles excepted). Empty when
+/// there is no rule.
+pub fn style_text(
+    records: &[OverrideRecord],
+    selector_of: &dyn Fn(&str) -> Option<String>,
+    stage: &str,
+) -> String {
+    let rules = css_text(records, selector_of, stage);
+    if rules.is_empty() {
+        rules
+    } else {
+        format!("@layer {OVERRIDE_LAYER}{{\n{rules}\n}}")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -844,6 +865,17 @@ mod tests {
         .unwrap();
         let e = normalize_record(&bad, &c).unwrap_err().join("|");
         assert!(e.contains("not in the component registry") && e.contains("cannot carry HTML"));
+    }
+
+    #[test]
+    fn style_text_is_one_layer() {
+        let r = norm(r##"{"target":{"path":"#a"},"css":{"color":"red"}}"##).unwrap();
+        let none = |_: &str| None;
+        assert_eq!(
+            super::style_text(&[r], &none, "#S"),
+            "@layer turboux-override{\n#a{color:red !important}\n}"
+        );
+        assert_eq!(super::style_text(&[], &none, "#S"), "");
     }
 
     #[test]

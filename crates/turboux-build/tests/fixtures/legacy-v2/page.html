@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fixture café</title>
+<!-- a comment with <script>not a block</script> inside -->
+<style>
+@font-face{font-family:F;src:url(fonts/f.ttf) format("truetype")}
+.icon{background:url(data:image/png;base64,zCYLoMWBBzOXIzbmNx5fvDf5JiKHwrr4V+EdyNHSER6Uw6w7XDMnGZAff9AsVV789R0i5wF3x/VdHCZizKJfmspCjbQqhqvupSiAJwZxkogoPtaCOPDkM63va+oDdCJBAKlVdPnHBK4R1tf62xldCseJSxEjRGHN2hskrOpDoB1aOcvjs7Fuhws7XmxEVINffwZGTj8TZFMdcgPrVWLD2JaNaAl4fuRaE6uxfgmO3AcUI8uf1b2CHUQ+MI70h3jS707Isl1fBgnsjqutnY2rYr97+GNSHlJEMZCq2ujfg5PNV6U9XRU/FuPigLzkq1Wlidnkvtw8k6hoXUapY9g/DpMz+6KVtMxRSVdvjt5U1VNjz+z+efJYkpQosPU+Yb8xVVPFtUm0tJJggnS/8zwhVrAmSdbXii9gfvMM+z9vY7Gxi3rQ18clOztVZjgZU+G2mdWKSxbRSZguhqOLskBtd/4xYYVX9wK7FUlYF55sicBA6i3GYUKULUUdGqBHBg5DhLF4OWjaO+Dbc2wID9HA86EZcH5pWiowZxOhj+8XfSLO+wZVlcs1R+gHlOw2OHRqozM2nkb9ny/Vr/H4KrYvSYMUY5b629xmxbRlyNoW/Xi1Xc/QMAMmXdb258R/sGESF8pFP7eQiGM43X90/r/RF60UXg5/51UeFumFQVo6Bsf9sGk0I4SmRG0l/J5+wREoE0lcKCZJWf1rwZer4uhOVZSaVBJL5lUeOv9wKzBc3thKphqs8uGitt6lRphDU+/Z7cdMtmidyCv/MI70v52LjXTAajGpNZnd)}
+.tiny{background:url(data:image/png;base64,xRtmZ68gb7VCm6aeJkG8iyQ80vAqtlSZU5G7b6Yu)}
+.bg{background:url("img/bg.png")}
+</style>
+<script src="vendor/lib.js"></script>
+</head><body>
+<div id="S"><img src="img/static.png" alt=""></div>
+<script>
+// ===================== DATA LAYER (read 2026-01-01) =====================
+const FONT='data:font/otf;base64,0zAkBjTC/TpZ1ZHQnzI/u+UH9ZaVOa5d3hkx1Onp5coISIM1IKnRIfSBIxJ6hz8HGhiBVN0J8JClL3cYS59l74l5U7zG+LIcY0w1JG+5z8cnlxy4MYFlU9meqihztsQEY5i4fseKQMft/aUjToDQI93Bn/FFxWzNa2uEkurmsDKURq419+63PdQe+vWmg//H1/Ikj35wMfRRFmdDYcgso/l3ko4wha9cwG0UnWE4yeowtz+sn3qZ5A8FSJwkhPXPhEi4OpaLv9OPIYFDvjx5veZMieag3lutvH+9Mp+YA6IILF1zsfwYn1Up7Cy7h9vOOFtB870KwRfAbqefWbwevW3CFzpZl3dmDHXwYUyYMJ3MVagum8le3k1ncAbHIMmoHp9OoLFVUO9rWjFW4WFChoAIbF5H3xNZTxtTHQ0jk3tWIYK68TcP8+RCqti2niOGijO3MxeMBF8+j5GUqF9if/ytWY2sX4xa+T/RkDoEdRPd+aD8xWxRy03Io3cgMEf2cfXBhmZOq+dclvOcIYoZLqrDsW7/+eKkrqClVIC4u0Q547iCkKdHnXGtZOo5BqAy+3tBK3UKgFiLxbpcta9AUoI/dqsGzM8P+5rP+ZTNvdvJc23piqZpOtIIa3ckdAVTPfuUDOD4UUJ5X06mv+opeaN1L5S/Nyjp6DzVAqlORwXprkTET/kNmAGmsUF0P6Tf84N6QWds3VwjdwZ2+Cf6J+cL08BTNJP6L/Xk/7VM7veaQOv6DqhjyZXDH0n+/iCArcI1yLzEpZF/krDnAhFxxA0km7NYL9TWd1k6624SUGdNo+NCm+4HNRrIF51wvr2tBu4MH9JV4clQ0Ygvn02G2gY/uJipNqCkUgXUvKimlxrj55Lh9Sieajo1y/TQHN99IjI/uHEDql+oKDGZd9mG1JibXBF7Rp7YhIk4wxIJ8LYWOWNN62+cGmeGGiDDyS2KOa8de5Rmqedq4O0ahz0YDHKimFhXpVZ8jXtqhUXZs/0PMhEiyvYI5+UMxrVE4lhw/4sYTml+TDVlFstXVe45VcuODTIhZnEXiFaV8eVC1BCNI8x9RrUEYUSbiyD4FssKQbwrt3AvP6xjg8UH0o16/8EUO8/wgcd0cnugwh5EgE2hwRsuUKLAhi+kmkgX/gI7HDx3gv8C9bA8YMLFwGfWhH5h1MHydvsYvEnuiQiqZyIhLR3Q';
+const PATH='img/dyn/'; function art(i){ return `${PATH}card${i}.png`; }
+function render(){ document.getElementById("S").innerHTML = `<img src="${art(1)}"><video src="video/clip.mp4"></video>`; }
+</script>
+<script>
+// ===================== MODULE B =====================
+function b(){ return 3; }
+if(location.protocol=='file:')document.body.insertAdjacentHTML('afterbegin','<div>use a server</div>');
+</script>
+<script>// ===== NEW TOOL =====
+window.t=1;</script>
+<script>render();</script>
+</body></html>

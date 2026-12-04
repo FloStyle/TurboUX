@@ -1,0 +1,121 @@
+{
+ "case": "demo-legacy-tokens",
+ "runs": [
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--only",
+    "token.no-raw-value",
+    "--json",
+    "@O/f.json"
+   ],
+   "code": 1,
+   "stdout": "token.no-raw-value     errors 0, warnings 6, info 0, new 6\n    1 files excluded by rules/tokens.json (mockup tooling, not game UI)\n    stats {\"distinctHexColors\":10,\"distinctFontSizes\":3,\"hexUses\":10,\"fontSizeUses\":4,\"inlineStyleAttrs\":1,\"allFilesDistinctHexColors\":11,\"allFilesDistinctFontSizes\":6}\nNEW warning token.no-raw-value styles/02_layout.css 1 raw hex colors (1 distinct) in styles/02_layout.css\nNEW warning token.no-raw-value styles/03_screens.css 5 raw hex colors (5 distinct) in styles/03_screens.css\nNEW warning token.no-raw-value styles/03_screens.css 2 raw font sizes (1 distinct: 13px) in styles/03_screens.css\nNEW warning token.no-raw-value styles/04_extra.css 4 raw hex colors (4 distinct) in styles/04_extra.css\nNEW warning token.no-raw-value styles/04_extra.css 2 raw font sizes (2 distinct: 14px 14.5px) in styles/04_extra.css\nNEW warning token.no-raw-value modules/02_app.js 1 inline style attributes in modules/02_app.js\njson: <O>/f.json\nFAIL: 6 findings, 6 new, 0 baseline keys fixed, 0 exceptions (no baseline file)\n"
+  }
+ ],
+ "files": {
+  "@O/f.json": {
+   "format": "turboux-lint",
+   "version": 1,
+   "date": "<date>",
+   "project": "live-demo",
+   "golden": null,
+   "summary": [
+    {
+     "id": "token.no-raw-value",
+     "describe": "No raw color, font size or inline style outside a token (count per file must not grow)",
+     "configured": true,
+     "notes": [
+      "1 files excluded by rules/tokens.json (mockup tooling, not game UI)"
+     ],
+     "stats": {
+      "distinctHexColors": 10,
+      "distinctFontSizes": 3,
+      "hexUses": 10,
+      "fontSizeUses": 4,
+      "inlineStyleAttrs": 1,
+      "allFilesDistinctHexColors": 11,
+      "allFilesDistinctFontSizes": 6
+     },
+     "counts": {
+      "error": 0,
+      "warning": 6,
+      "info": 0,
+      "total": 6
+     }
+    }
+   ],
+   "ratchet": {
+    "new": 6,
+    "fixed": [],
+    "exceptions": 0,
+    "unusedDecisions": []
+   },
+   "decisionsRevision": 0,
+   "findings": [
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "styles/02_layout.css",
+     "line": 2,
+     "count": 1,
+     "key": "token.no-raw-value|styles/02_layout.css|hex",
+     "message": "1 raw hex colors (1 distinct) in styles/02_layout.css",
+     "status": "new"
+    },
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "styles/03_screens.css",
+     "line": 43,
+     "count": 5,
+     "key": "token.no-raw-value|styles/03_screens.css|hex",
+     "message": "5 raw hex colors (5 distinct) in styles/03_screens.css",
+     "status": "new"
+    },
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "styles/03_screens.css",
+     "line": 44,
+     "count": 2,
+     "key": "token.no-raw-value|styles/03_screens.css|font-size",
+     "message": "2 raw font sizes (1 distinct: 13px) in styles/03_screens.css",
+     "status": "new"
+    },
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "styles/04_extra.css",
+     "line": 4,
+     "count": 4,
+     "key": "token.no-raw-value|styles/04_extra.css|hex",
+     "message": "4 raw hex colors (4 distinct) in styles/04_extra.css",
+     "status": "new"
+    },
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "styles/04_extra.css",
+     "line": 4,
+     "count": 2,
+     "key": "token.no-raw-value|styles/04_extra.css|font-size",
+     "message": "2 raw font sizes (2 distinct: 14px 14.5px) in styles/04_extra.css",
+     "status": "new"
+    },
+    {
+     "rule": "token.no-raw-value",
+     "severity": "warning",
+     "file": "modules/02_app.js",
+     "line": 11,
+     "count": 1,
+     "key": "token.no-raw-value|modules/02_app.js|style-attr",
+     "message": "1 inline style attributes in modules/02_app.js",
+     "status": "new"
+    }
+   ]
+  }
+ }
+}
