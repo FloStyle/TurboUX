@@ -153,7 +153,7 @@ export function describe(el: Element): Described | null {
   };
 }
 
-// ---------------------------------------------------------------- tokens (SPEC_TURBOUX2 9.1)
+// ---------------------------------------------------------------- tokens (live-contract.md 9.1)
 // CFG.tokens: { color, fontSize, radius, fontFamily: [{ name, value }] }, most used first. A value
 // is compared in its computed form (a probe element of the overlay computes it), so "#fff" and
 // "rgb(255, 255, 255)" name the same token.

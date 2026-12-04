@@ -1,4 +1,4 @@
-// Messages between a live page and the TurboUX application (SPEC_TURBOUX2 6.2 and 9).
+// Messages between a live page and the TurboUX application (live-contract.md 6.2 and 9).
 //
 // Both directions are discriminated unions on the field `tux`. A message is data from another
 // window: parseMessage (to the page) and parseParentMessage (to the application) check every field

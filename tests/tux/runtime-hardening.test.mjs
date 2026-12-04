@@ -1,5 +1,5 @@
 // Hardening of the page runtime in a headless browser, on small synthetic pages (no game data):
-// - an override wins over every page rule (SPEC_TURBOUX3 section 7, defect 1);
+// - an override wins over every page rule (phase-contract.md section 7, defect 1);
 // - the bridge and the overlay release their timers, observers and listeners on pagehide;
 // - a page that mutates its stage in a loop cannot make the runtime loop or freeze the page;
 // - messages: wrong window, wrong origin and malformed messages are dropped;

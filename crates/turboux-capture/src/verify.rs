@@ -36,7 +36,7 @@ pub trait Builder {
     /// golden set `golden` as the build reads it. Fails with a message.
     fn build_without_records(&self, project_dir: &Path, golden: &Path) -> Result<Vec<u8>, String>;
     /// The page B with `records` applied (A). The override CSS must win by construction over
-    /// any page rule (defect 1 of `SPEC_TURBOUX3` section 7). Fails with a message.
+    /// any page rule (defect 1 of `phase-contract.md` section 7). Fails with a message.
     fn with_records(
         &self,
         page_b: &[u8],

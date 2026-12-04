@@ -1,4 +1,4 @@
-// tux kit: one offline HTML file for an LLM prototype (SPEC_TURBOUX2 9.9). No browser.
+// tux kit: one offline HTML file for an LLM prototype (live-contract.md 9.9). No browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';

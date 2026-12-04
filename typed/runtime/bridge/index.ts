@@ -1,6 +1,6 @@
 // tux live bridge: runs a built page as a live screen inside the TurboUX application.
 //
-// The build injects it in <head> right after <script id="tux-config"> (SPEC_TURBOUX2 6.1).
+// The build injects it in <head> right after <script id="tux-config"> (live-contract.md 6.1).
 // URL parameters: tux-state=<state id> (enter this state after the page is ready, real time) and
 // tux-embed=1 (hide the page chrome and the overlay launcher).
 //
@@ -11,7 +11,7 @@
 // the text patches, the inline values and the inserted nodes applied (and a 250 ms key check for
 // state-scoped records).
 //
-// Messages (SPEC_TURBOUX2 6.2, 9; types in messages.ts). Only a message from the parent window
+// Messages (live-contract.md 6.2, 9; types in messages.ts). Only a message from the parent window
 // with the same origin is read, and only when parseMessage accepts it; the bridge posts only to
 // that origin. On pagehide the bridge releases its timers, observers and listeners; a page that
 // comes back from the back-forward cache starts them again.

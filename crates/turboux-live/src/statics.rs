@@ -4,7 +4,7 @@
 //! under a fixed folder of the project; a link that leaves that folder is refused.
 //!
 //! The live page. The tooling builds the dev page into `.turboux/build/dev/index.html` (the
-//! build cache of `SPEC_TURBOUX2` 10.1). The service keeps a signature of the source files
+//! build cache of `live-contract.md` 10.1). The service keeps a signature of the source files
 //! (names, sizes, modified times) and asks the runner for a new build when it changed, one
 //! build per project at a time. The service base of the page config is added when the page is
 //! served (`Object.assign(window.__TUX__, { service })` right after the config script), so the

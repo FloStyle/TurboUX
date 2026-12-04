@@ -1,5 +1,5 @@
 // component.no-anonymous: repeated elements with no element ID and the same class signature, per
-// screen (SPEC_TURBOUX2 9.2). Each cluster is a component candidate: map it in ids/<screen>.json
+// screen (live-contract.md 9.2). Each cluster is a component candidate: map it in ids/<screen>.json
 // or accept it as a one-off. Info only, with the ratchet: a new cluster on a screen is a new key.
 import { stateScreenMap, anonymousClusters } from '../lib/components.mjs';
 

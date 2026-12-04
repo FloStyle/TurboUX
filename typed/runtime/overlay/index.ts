@@ -185,7 +185,7 @@ import { EMBED } from './ctx';
     (document.documentElement || document.body).appendChild(host);
     if (picks()) installGamepadGate();
     pushOverrides(true);
-    // Service (SPEC_TURBOUX2 10.1): the page can come from a cached build, so the records and the
+    // Service (live-contract.md 10.1): the page can come from a cached build, so the records and the
     // provenance in the config are only a first paint hint. The service read is the truth: it
     // replaces them. One read each at load, no timer. Comments are read at load too.
     if (svc) { void loadOverrides(); void loadProvenance(); pollFeedback(); }

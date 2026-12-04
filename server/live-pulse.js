@@ -1,4 +1,4 @@
-// Presence and pulse of the live service (SPEC_TURBOUX2 9.10). A client polls the pulse every few
+// Presence and pulse of the live service (live-contract.md 9.10). A client polls the pulse every few
 // seconds, so the pulse must stay cheap: the revisions of the project files are kept in memory and
 // checked against the disk (stat only) at most once per second. A file is read again only when its
 // modified time or size changed. The service calls touch() after each of its own writes.

@@ -1,5 +1,5 @@
 // tux scene: the frozen contract of a screen as a scene document (turboui-scene v1 of src/interchange.js),
-// for the Figma adapter and the Export menu (SPEC_TURBOUX2 9.12).
+// for the Figma adapter and the Export menu (live-contract.md 9.12).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { loadProject } from '../lib/project.mjs';

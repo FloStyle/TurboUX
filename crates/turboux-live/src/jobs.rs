@@ -1096,7 +1096,7 @@ pub struct Exporter {
     pub title: &'static str,
 }
 
-/// Every exporter of the service (`SPEC_TURBOUX2` 10.1 exporter seam).
+/// Every exporter of the service (`live-contract.md` 10.1 exporter seam).
 pub const EXPORTERS: [Exporter; 3] = [
     Exporter {
         job: JobType::Export,

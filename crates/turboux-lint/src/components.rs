@@ -1,4 +1,4 @@
-//! Component registry (`SPEC_TURBOUX2` 9.2), data part. Mapped components come from the
+//! Component registry (`live-contract.md` 9.2), data part. Mapped components come from the
 //! `component` field of the element ID maps; candidates are clusters of repeated elements with
 //! no ID and the same class signature. Pure functions on golden geometry.
 //!

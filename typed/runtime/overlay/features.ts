@@ -1,4 +1,4 @@
-// Concept picture (SPEC_TURBOUX2 9.8), component insert (9.2) and element tree (9.12).
+// Concept picture (live-contract.md 9.8), component insert (9.2) and element tree (9.12).
 
 import { DESIGN_H, DESIGN_W, O, STAGE_SEL, post } from './ctx';
 import { activeMaps, autoPath, inStageList, insId, insRoot, lookupId, stageBox, stageEl, stateKey } from './page';

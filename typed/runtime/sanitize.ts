@@ -1,4 +1,4 @@
-// Cleaning of a component template on the DOM (SPEC_TURBOUX2 9.2), by ALLOW-LIST.
+// Cleaning of a component template on the DOM (live-contract.md 9.2), by ALLOW-LIST.
 //
 // The template is parsed by the HTML parser in an inert <template> element (no script runs, no
 // resource loads), then this pass keeps only the elements and attributes listed here; anything

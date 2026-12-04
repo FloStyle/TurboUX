@@ -1,4 +1,4 @@
-// Live runtime, gap-closing wave (SPEC_TURBOUX2 9 and 10.1) on a small synthetic page: insert of a
+// Live runtime, gap-closing wave (live-contract.md 9 and 10.1) on a small synthetic page: insert of a
 // component (sanitized clone, stable across re-renders, move, retext, delete), tokens in the Edit
 // property box, proposed records as ghosts, the concept picture, the user name, the tree message,
 // the pulse (no poll when embedded), and the service read at load as the truth for the records.

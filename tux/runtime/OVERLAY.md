@@ -145,7 +145,7 @@ A "set" record (`op` absent or `"set"`) changes an element of the page:
   "note": "", "author": "ann", "date": "2026-12-04T10:00:00.000Z", "status": "pending" }
 ```
 
-An insert record (`op: "insert"`) adds a clone of a component template (SPEC_TURBOUX2 9.2):
+An insert record (`op: "insert"`) adds a clone of a component template (live-contract.md 9.2):
 
 ```json
 { "id": "i-mj3k2a9x7q1c", "op": "insert", "component": "card.item",
@@ -209,8 +209,8 @@ In Edit mode a record with `status: "proposed"` is drawn as a dashed purple box 
 When the build gives `__TUX__.service = { base }` (the application server does), the overlay uses the live API:
 
 - Session key: `GET /api/session` (same origin), then the header `X-TurboUX-Key` on each call (the service also accepts the older `X-TurboUI-Key`). A 401 reads the key again once.
-- **Read at load (SPEC_TURBOUX2 10.1).** The host can serve a cached build, so per-request data in the config is only a first paint hint. At load the overlay reads `GET <base>/overrides`, `GET <base>/provenance` and `GET <base>/feedback` once, and the service answer replaces the config: a record removed on the server goes away after a plain reload, a record added on the server comes. First paint: the bridge applies the records of the config at once (no flash when the cached page is up to date). When the cached page holds a record that the server removed, that record shows until the read answers (one request, a few ms on loopback), then goes; a record that only the server has shows after the read. Without a service (single file, CLI build) the config is the only source.
-- **Pulse (SPEC_TURBOUX2 9.10).** Embedded (`tux-embed=1`), the page never polls: the application sends `{ tux: "reload", what }` when its pulse shows a change. A top-level page reads the comments again every 5 s while Comments is on, and the records every 5 s while Edit is on.
+- **Read at load (live-contract.md 10.1).** The host can serve a cached build, so per-request data in the config is only a first paint hint. At load the overlay reads `GET <base>/overrides`, `GET <base>/provenance` and `GET <base>/feedback` once, and the service answer replaces the config: a record removed on the server goes away after a plain reload, a record added on the server comes. First paint: the bridge applies the records of the config at once (no flash when the cached page is up to date). When the cached page holds a record that the server removed, that record shows until the read answers (one request, a few ms on loopback), then goes; a record that only the server has shows after the read. Without a service (single file, CLI build) the config is the only source.
+- **Pulse (live-contract.md 9.10).** Embedded (`tux-embed=1`), the page never polls: the application sends `{ tux: "reload", what }` when its pulse shows a change. A top-level page reads the comments again every 5 s while Comments is on, and the records every 5 s while Edit is on.
 - **User.** `{ tux: "user", name }` sets the author of comments and override records. Embedded, the name is kept in memory only; at top level it is also stored as the name of the page.
 - Comments: `POST <base>/feedback` with `{ action: "add", comment, author }` or `{ action: "resolve" | "reopen" | "delete", commentId, author }`. `commentId` is the `uid` of the comment. A new comment is kept in the browser first and sent after: when the server does not answer, the panel shows a red line ("N comment(s) kept in this browser, sent again later"), and the next read sends them.
 - Provenance and overrides: see above.

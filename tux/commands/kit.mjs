@@ -1,4 +1,4 @@
-// tux kit: one offline HTML file for a person who prototypes a screen with an LLM (SPEC_TURBOUX2 9.9).
+// tux kit: one offline HTML file for a person who prototypes a screen with an LLM (live-contract.md 9.9).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

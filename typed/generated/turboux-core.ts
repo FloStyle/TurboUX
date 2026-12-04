@@ -143,7 +143,7 @@ build?: BuildConfig,
  */
 split?: SplitConfig, 
 /**
- * Game tree of the read-only adapter (`SPEC_TURBOUX2` 9.4).
+ * Game tree of the read-only adapter (`live-contract.md` 9.4).
  */
 game?: GameConfig, };
 
@@ -152,7 +152,7 @@ game?: GameConfig, };
  */
 export type ProjectSource = { 
 /**
- * Absolute path of the page that the project follows (read only, `SPEC_TURBOUX2` 9.11).
+ * Absolute path of the page that the project follows (read only, `live-contract.md` 9.11).
  */
 path?: string, 
 /**
@@ -832,7 +832,7 @@ reviewer?: string,
 reviewedAt?: string, };
 
 /**
- * Status of an override record (`SPEC_TURBOUX2` 9.3). Only `pending` and `requested` change
+ * Status of an override record (`live-contract.md` 9.3). Only `pending` and `requested` change
  * the page.
  */
 export type RecordStatus = "pending" | "requested" | "rejected" | "proposed" | "applied";
@@ -849,7 +849,7 @@ export type RecordOp = "set" | "insert";
 export type CssProperty = "translate" | "width" | "height" | "color" | "background-color" | "font-size" | "font-weight" | "opacity" | "border-radius" | "visibility" | "display" | "position" | "left" | "top";
 
 /**
- * Groups of the token registry (`SPEC_TURBOUX2` 9.1).
+ * Groups of the token registry (`live-contract.md` 9.1).
  */
 export type TokenGroupName = "color" | "fontSize" | "radius" | "fontFamily";
 
@@ -898,7 +898,7 @@ path?: string, };
 export type OverrideText = string | { [key: string]: string };
 
 /**
- * One override record: a design change request made in Edit mode (`SPEC_TURBOUX2` 6.3, 9.2).
+ * One override record: a design change request made in Edit mode (`live-contract.md` 6.3, 9.2).
  *
  * The field order is the order of `validateRecord`, so a written record has the bytes of the
  * reference. Build one from client input with [`crate::validate::overrides::normalize_record`].
@@ -1624,7 +1624,7 @@ line: number, };
 export type IntentSource = "measured" | "authored";
 
 /**
- * `screens/<screen>/screen.json`: the authored part of a contract (`SPEC_TURBOUX2` 9.5).
+ * `screens/<screen>/screen.json`: the authored part of a contract (`live-contract.md` 9.5).
  */
 export type ScreenSpec = { 
 /**
@@ -1736,7 +1736,7 @@ afterBack: string | null,
 note: string, };
 
 /**
- * Decision of the owner on a lint finding (`SPEC_TURBOUX2` 9.6).
+ * Decision of the owner on a lint finding (`live-contract.md` 9.6).
  */
 export type DecisionKind = "exception" | "fix" | "wontfix";
 
@@ -4469,7 +4469,7 @@ has_more: boolean,
 next_offset: number | null, };
 
 /**
- * The `live` extension field of a canvas screen (`SPEC_TURBOUX2` 4.4).
+ * The `live` extension field of a canvas screen (`live-contract.md` 4.4).
  */
 export type LiveScreenField = { 
 /**

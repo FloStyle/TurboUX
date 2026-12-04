@@ -1,4 +1,4 @@
-// Acceptance of the Rust live service (SPEC_TURBOUX3 section 6.3, agent RS1): the reference HTTP
+// Acceptance of the Rust live service (phase-contract.md section 6.3, agent RS1): the reference HTTP
 // suites of the live service run against the binary turboux-live, unchanged except the start
 // command (tests/rust-live/hooks.mjs). Build the binary first: cargo build -p turboux-live.
 // The suites also call the job module of the Node server directly (planJob, createJobs): those

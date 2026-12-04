@@ -1,4 +1,4 @@
-// Screen spec in tux freeze (SPEC_TURBOUX2 9.5): measured intents, merge with screen.json, contract
+// Screen spec in tux freeze (live-contract.md 9.5): measured intents, merge with screen.json, contract
 // version 2 with Data, Input, Focus, Bindings and Tokens sections. No browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

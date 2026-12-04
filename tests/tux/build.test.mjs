@@ -49,7 +49,7 @@ test('dev build: config at the end of body, overlay switch, harness after the ch
     assert.equal(cfg.project.stage.selector, '#S');
     assert.deepEqual(cfg.ids.map(x => x.screen), ['a', 'b'], 'ids files concatenated in name order');
     assert.equal(cfg.provenance.version, 1);
-    // One place for the grid: the lines of rules/grid.json (SPEC_TURBOUX2 6.3).
+    // One place for the grid: the lines of rules/grid.json (live-contract.md 6.3).
     assert.equal(cfg.project.grid, undefined);
     assert.deepEqual(cfg.grid.v, [0, 100, 900, 1020, 1820, 1920]);
     assert.deepEqual(cfg.grid.h, [0, 540, 1080]);

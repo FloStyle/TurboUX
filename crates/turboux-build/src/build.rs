@@ -933,7 +933,7 @@ pub fn build_html(project: &Project, opts: &BuildOptions<'_>) -> BuildResult<Bui
     let comps = config::load_components(project, warn_ref)?;
     let tokens = config::load_tokens(project, warn_ref)?;
     // With a service, the page reads the overrides from it at load: no per-request data in the
-    // cached page (SPEC_TURBOUX2 10.1).
+    // cached page (live-contract.md 10.1).
     let read_overrides = opts.overrides && opts.service.is_none();
     let ovr = if read_overrides {
         let ids = comps.as_ref().map(|c| c.ids.clone()).unwrap_or_default();

@@ -1,4 +1,4 @@
-// tux components (SPEC_TURBOUX2 9.2): clusters, mapped components, sanitize, registry, lint rule. No browser.
+// tux components (live-contract.md 9.2): clusters, mapped components, sanitize, registry, lint rule. No browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';

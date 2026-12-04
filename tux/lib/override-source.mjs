@@ -1,4 +1,4 @@
-// Override to source (SPEC_TURBOUX2 9.3): source hints for a record, and the two builds that
+// Override to source (live-contract.md 9.3): source hints for a record, and the two builds that
 // `tux overrides verify` compares (A = the page with the chosen records, B = the page as the sources give it).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

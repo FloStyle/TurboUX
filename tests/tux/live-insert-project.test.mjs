@@ -1,4 +1,4 @@
-// Live runtime of the gap-closing wave (SPEC_TURBOUX2 9) on a real project, with a fake service:
+// Live runtime of the gap-closing wave (live-contract.md 9) on a real project, with a fake service:
 // the move of an inline element leaves its neighbors still (position: relative), an insert of a
 // component under a mapped container survives a new render of the state, then goes with Delete;
 // the "selected" message names tokens. The project is found by data only (see live-project.test.mjs).

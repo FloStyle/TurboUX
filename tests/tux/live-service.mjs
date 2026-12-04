@@ -1,5 +1,5 @@
 // Test helper of the live tests: a static file server plus a tiny fake of the live service routes
-// (SPEC_TURBOUX2 4.2) for feedback, provenance and overrides. Not the real server (agent B1):
+// (live-contract.md 4.2) for feedback, provenance and overrides. Not the real server (agent B1):
 // it checks the session key, the revisions (409) and validates override records with the same
 // module as the real server. state.down = true makes every API call fail like a stopped server.
 import { createServer } from 'node:http';

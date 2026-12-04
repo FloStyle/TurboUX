@@ -26,7 +26,7 @@ pub struct LoadedMap {
 }
 
 /// The maps of `<project>/<ids_dir>`, in the order of [`order_id_maps`] (flow `screenOrder`
-/// first: defect 2 of `SPEC_TURBOUX3` section 7). A missing folder gives no map. A file that does
+/// first: defect 2 of `phase-contract.md` section 7). A missing folder gives no map. A file that does
 /// not parse fails.
 pub fn load_id_maps(project_dir: &Path, ids_dir: &str) -> Result<Vec<LoadedMap>, String> {
     let dir = project_dir.join(ids_dir);

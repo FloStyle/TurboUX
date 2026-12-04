@@ -107,7 +107,7 @@ export function diffContracts(a, b, { eps = 0.01 } = {}) {
   return out;
 }
 
-// Sections added by the screen spec (SPEC_TURBOUX2 9.5): format, intents, data, focus, bindings, tokens.
+// Sections added by the screen spec (live-contract.md 9.5): format, intents, data, focus, bindings, tokens.
 // A contract of version 1 has none of them: the first revision with them is a change of format.
 function diffSections(a, b) {
   const out = [];
@@ -228,7 +228,7 @@ export function packMarkdown(c, { findings = [], feedback = [], diff = null, pro
   return L.join('\n');
 }
 
-// Sections of the screen spec (SPEC_TURBOUX2 9.5). Returns the next section number.
+// Sections of the screen spec (live-contract.md 9.5). Returns the next section number.
 function specSections(c, L, n) {
   const sp = c.spec || {};
   const dash = v => (v === null || v === undefined || v === '' ? '-' : escMd(String(v)));

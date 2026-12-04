@@ -1,4 +1,4 @@
-//! Design data of a live project (`SPEC_TURBOUX2` 9.1 to 9.9): tokens, components, game bindings
+//! Design data of a live project (`live-contract.md` 9.1 to 9.9): tokens, components, game bindings
 //! and the Unreal index, screen specs, lint decisions, findings and baseline, concepts, intake.
 //!
 //! Unknown keys:
@@ -558,7 +558,7 @@ text_enum! {
     }
 }
 
-/// `screens/<screen>/screen.json`: the authored part of a contract (`SPEC_TURBOUX2` 9.5).
+/// `screens/<screen>/screen.json`: the authored part of a contract (`live-contract.md` 9.5).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 pub struct ScreenSpec {
     /// Format version (1).
@@ -705,7 +705,7 @@ pub struct Focus {
 // rules/decisions.json, lint findings and baseline
 
 text_enum! {
-    /// Decision of the owner on a lint finding (`SPEC_TURBOUX2` 9.6).
+    /// Decision of the owner on a lint finding (`live-contract.md` 9.6).
     DecisionKind {
         /// Accepted exception: the finding is not an error.
         Exception => "exception",

@@ -3,7 +3,7 @@
 //   (default)        dev folder: index.html + asset folders, overlay injected
 //   --single         one HTML file, all assets inline, works from file:// offline
 //   --single --lite  same, videos replaced by a tiny placeholder clip
-// Injection contract: SPEC section 6, extended by SPEC_TURBOUX2 section 6 (live bridge, overrides).
+// Injection contract: SPEC section 6, extended by live-contract.md section 6 (live bridge, overrides).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { assemble, FILE_MIME, scanBlocks, sha256hex } from '../lib/legacy-html.mjs';
@@ -258,7 +258,7 @@ export function screenOrder(flow) {
   return [...given, ...withWhen.filter(id => !given.includes(id))];
 }
 
-// PROJ/components/components.json (SPEC_TURBOUX2 9.2) for the config: each component with a
+// PROJ/components/components.json (live-contract.md 9.2) for the config: each component with a
 // template, the template sanitized again. null when the file is absent.
 export function loadComponents(project, warn = () => {}) {
   const dir = join(project.dir, 'components');
@@ -276,7 +276,7 @@ export function loadComponents(project, warn = () => {}) {
   };
   return { ids: raw.components.map(c => c && c.id).filter(x => typeof x === 'string'), list: configComponents(raw, read, warn) };
 }
-// PROJ/tokens/tokens.json (SPEC_TURBOUX2 9.1): name and value per group. null when absent.
+// PROJ/tokens/tokens.json (live-contract.md 9.1): name and value per group. null when absent.
 export function loadTokens(project, warn = () => {}) {
   const f = join(project.dir, 'tokens', 'tokens.json');
   if (!existsSync(f)) return null;
@@ -299,7 +299,7 @@ export function loadOverrides(project, warn, components = null) {
 }
 
 // Build in memory. mode: 'exact' | 'dev' | 'single'. Returns { html (latin1 string), info }.
-// Options added for live use (SPEC_TURBOUX2 6): overrides (default true), service ({ base } of the
+// Options added for live use (live-contract.md 6): overrides (default true), service ({ base } of the
 // live API, put in the config), golden (folder of the state-key index, default PROJ/golden).
 export function buildHtml(project, { mode, toolDir, overlay = true, harness = false, lite = false, overrides = true, service = null, golden, warn = () => {} }) {
   const exact = assembleProject(project);

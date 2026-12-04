@@ -72,7 +72,7 @@ pub struct Template {
 }
 
 /// Browser expression of the templates of some jobs (`templateExpression`). Sanitize rules
-/// (`SPEC_TURBOUX2` 9.2): no `<script>`, no `on*` attribute, no `javascript:` URL, no
+/// (`live-contract.md` 9.2): no `<script>`, no `on*` attribute, no `javascript:` URL, no
 /// `<iframe>`, no `<object>`.
 pub fn template_expression(jobs: &[TemplateJob], stage: &str, max_chars: usize) -> String {
     let jobs_json = Value::Array(

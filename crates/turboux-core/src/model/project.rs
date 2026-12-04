@@ -87,7 +87,7 @@ pub struct ProjectManifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub split: Option<SplitConfig>,
-    /// Game tree of the read-only adapter (`SPEC_TURBOUX2` 9.4).
+    /// Game tree of the read-only adapter (`live-contract.md` 9.4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub game: Option<GameConfig>,
@@ -101,7 +101,7 @@ pub struct ProjectManifest {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectSource {
-    /// Absolute path of the page that the project follows (read only, `SPEC_TURBOUX2` 9.11).
+    /// Absolute path of the page that the project follows (read only, `live-contract.md` 9.11).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub path: Option<String>,

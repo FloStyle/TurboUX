@@ -1,4 +1,4 @@
-// tux build for live use (SPEC_TURBOUX2 6): states, screen table, grid, overrides and service in
+// tux build for live use (live-contract.md 6): states, screen table, grid, overrides and service in
 // the config; the live bridge after the config; the override style only when there are records;
 // --no-overrides; buildHtml options of the server (service, golden). No browser.
 import { test } from 'node:test';

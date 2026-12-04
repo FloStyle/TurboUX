@@ -1,4 +1,4 @@
-// Insert records (SPEC_TURBOUX2 9.2): a clone of a component template in the page. The node is a
+// Insert records (live-contract.md 9.2): a clone of a component template in the page. The node is a
 // clone of the template of the component in the build config, never HTML from a record. The
 // template is parsed in an inert <template> and cleaned by allow-list (sanitize.ts) before each
 // clone.

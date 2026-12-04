@@ -1,4 +1,4 @@
-// Contract -> scene document (SPEC_TURBOUX2 9.12). The format is "turboui-scene" v1 of src/interchange.js
+// Contract -> scene document (live-contract.md 9.12). The format is "turboui-scene" v1 of src/interchange.js
 // (the Figma adapter reads it). src/interchange.js exports no validator, so validateScene below repeats
 // the structural checks of its importScene: format, version, coordinate space, node and child limits,
 // unique IDs, finite boxes. Pure functions: no disk, no browser.

@@ -1,4 +1,4 @@
-// Finer modules (SPEC_TURBOUX2 9.11): cut an inline script at its top-level statements, group the
+// Finer modules (live-contract.md 9.11): cut an inline script at its top-level statements, group the
 // chunks into files by name rules, and join them back byte for byte.
 //
 // Layout of one script that is split by declaration:

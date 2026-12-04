@@ -1,4 +1,4 @@
-// Writes of mutable project files from the CLI follow the server rule (SPEC_TURBOUX2 4.2):
+// Writes of mutable project files from the CLI follow the server rule (live-contract.md 4.2):
 // integer `revision` + 1, atomic write (temporary file, then rename), one journal line.
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

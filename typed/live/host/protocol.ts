@@ -1,4 +1,4 @@
-// Host side of the page protocol (SPEC_TURBOUX2 6.2 and 9; tux/runtime/OVERLAY.md). The message
+// Host side of the page protocol (live-contract.md 6.2 and 9; tux/runtime/OVERLAY.md). The message
 // types come from the page runtime (typed/runtime/messages.ts): one definition for both ends, so a
 // change of a message breaks both builds.
 //

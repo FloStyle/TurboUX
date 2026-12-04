@@ -1,4 +1,4 @@
-// Typed client of the live service (/api/live/...). Contract: SPEC_TURBOUX2 sections 4 and 9.13.
+// Typed client of the live service (/api/live/...). Contract: live-contract.md sections 4 and 9.13.
 // - Every call returns an ApiResult: a failure is a value with a kind, never an exception, so a caller
 //   cannot forget the 409 path. A stale revision gives kind "conflict".
 // - Every call carries the session key (X-TurboUX-Key) and has a timeout (AbortController).

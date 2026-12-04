@@ -1,7 +1,7 @@
 //! `turboux-live`: the live service of TurboUX as a native axum router.
 //!
 //! A live project is a folder in which each screen is the real interactive HTML mockup of a
-//! game. This crate serves those folders: the read and write routes of `SPEC_TURBOUX2`
+//! game. This crate serves those folders: the read and write routes of `live-contract.md`
 //! sections 4 and 9.13, uploads, the static content (the live page, assets, thumbnails,
 //! sandboxed intake pages), background jobs, presence and pulse, server-sent events, and the
 //! MCP tools of the live service.

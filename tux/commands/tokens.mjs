@@ -1,4 +1,4 @@
-// tux tokens: derive the token registry of a project from its sources (SPEC_TURBOUX2 9.1).
+// tux tokens: derive the token registry of a project from its sources (live-contract.md 9.1).
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { loadProject } from '../lib/project.mjs';

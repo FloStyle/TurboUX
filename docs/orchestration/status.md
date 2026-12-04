@@ -4,8 +4,7 @@
 
 [Orchestration](README.md) | [Playbook](playbook.md) | [Phase contract](phase-contract.md)
 
-Integration branch: `feat/live-projects` (local). Last merge on this page: `c3c994c`
-(`feat/host-mount`).
+Integration branch: `feat/live-projects`. Last merge on this page: `feat/events-align`.
 
 ## 1. Merged in `feat/live-projects`
 
@@ -24,30 +23,26 @@ claimed it.
 | `feat/live-server` | `crates/turboux-live` (axum router, identity seam, jobs, server-sent events, MCP functions) | Verified: reference HTTP suites 13 of 13. |
 | `feat/capture` | `crates/turboux-capture` (CDP, golden, intake, verify) | Demo verified. Private project: 118 of 119 states per run, with one random timeout under load. Run again on a quiet machine. |
 | `feat/oidc` | Hosted sign-in in `crates/turboux-live/src/oidc` | Verified: tests pass on the merged branch. |
-| `feat/cli` (`a58514c`) | `crates/turboux-cli` (binary `turboux`, 19 commands), `crates/turboux-text` | After the merge, `cargo fmt --check` and clippy were clean. The workspace test totals are not recorded on this page yet. |
-| `feat/host-mount` (`c3c994c`) | Live router mounted in `rust-host`; 11 job kinds in process; packaging updated; fixes of the `rust-http` and `assets-http` tests | Merged. The agent reported the application run 27 of 27 on the Rust host alone. The full gate list of the [playbook](playbook.md) section 6 is not recorded on this page yet. |
+| `feat/cli` | `crates/turboux-cli` (binary `turboux`, 19 commands), `crates/turboux-text` | Verified: format and clippy clean; workspace tests 312 of 312 at that merge. |
+| `feat/host-mount` | Live router mounted in `rust-host`; 11 job kinds in process; packaging updated; fixes of the `rust-http` and `assets-http` tests | Verified: full gate list of the [playbook](playbook.md) section 6; `rust-host` builds, 8 of 8 tests. The agent reported the application run 27 of 27 on the Rust host alone. |
+| `feat/host-ts` | Live host in strict TypeScript (`typed/live/host/`); `src/live-host.js`, `live-view.js` and `live-tools.js` removed; `src/live-layout.js` emitted by `tools/package-typed.mjs` | Verified: full gate list; no merge conflict; generated files fresh. The agent reported end-to-end 44 of 44 on the Node server. |
+| `feat/events-align` | The live host reads the events stream of `turboux-live` (ticket, `hello`, `revision`, `presence`, `job`, `drop`) and falls back to polling; `events` and `exports` capabilities in `turboux-core` | Verified: full gate list. The agent reported 13 of 13 checks in a browser against the Rust host and 8 of 8 against the Node server (`tests/live-host/events-e2e.mjs`). |
+| `feat/orchestration-docs` | The pages of this folder; the citations of the contracts in source files point at them | Verified: tree gate, private marker scan, ASCII scan. |
 
 Known failing tests of public `main`, not caused by this work: the `handoff` shared presets
 test.
 
 ## 2. Reported done, not merged
 
-| Branch | Content | Watch at merge |
-|---|---|---|
-| `feat/host-ts` | Live host in strict TypeScript (`typed/live/host/`); removes `src/live-host.js`, `live-view.js`, `live-tools.js`. The agent reported end-to-end 44 of 44 on the Node server, and a private project smoke run 5 of 5. | Conflicts with `feat/host-mount` in `tests/live-panels/app-run.mjs`. Regenerate `index.html`, `assets/vendor/react-assets.js` and `src/live-layout.js` (then emitted by `tools/package-typed.mjs`). |
-
-The orchestrator updates this page after the `feat/host-ts` merge.
+None.
 
 ## 3. What is left
 
 In order:
 
-1. Merge `feat/host-ts`, then verify ([playbook](playbook.md) section 6).
-2. Fix the events stream mismatch (section 4, item 2).
-3. Wire `turboux-capture` into the binary and the host: the `capture` feature in `crates/turboux-cli/Cargo.toml`, and `jobs::browser_tools()` in `turboux-live`. If the change is more than a few lines, it goes to the next phase.
-4. Full verification of the merged branch ([playbook](playbook.md) section 6).
-5. Quiet-machine run: full capture of the private project with `turboux-capture` (expect 119 of 119).
-6. Pre-push checks ([playbook](playbook.md) section 8). Then one report to the owner.
+1. Quiet-machine run: full capture of the private project with `turboux-capture` (expect 119 of 119).
+2. Wire `turboux-capture` into the binary and the host: the `capture` feature in `crates/turboux-cli/Cargo.toml`, and `jobs::browser_tools()` in `turboux-live`. Gate it by target until the Linux build is proven.
+3. Run `tests/live-host/app-e2e.mjs` against the Rust host.
 
 After the owner's go, the next phase:
 
@@ -55,14 +50,13 @@ After the owner's go, the next phase:
 - Remove the JavaScript reference once Rust runs everything, including the browser jobs.
 - Rename to TurboUX everywhere, with a one-time data migration; update `AGENTS.md`.
 - Containers and Kubernetes manifests (`deploy/`), release packaging of the three targets, a CI workflow.
-- Rewrite the `SPEC_TURBOUX2` and `SPEC_TURBOUX3` citations in source files as links to the [live contract](live-contract.md) and the [phase contract](phase-contract.md).
 
 ## 4. Known gaps
 
 | # | Gap | Detail |
 |---|---|---|
 | 1 | Same-origin gap in hosted mode | The live page shares the application origin, so a mockup script runs with the rights of the viewer. Proposed fix: a separate host name, a short-lived read-only token, and `postMessage` only. Estimate: 3 to 5 days. See [hosted sign-in](../hosted-sign-in.md) section 5.2. |
-| 2 | Events stream mismatch | Server (`turboux-live`): ticket `POST /api/live/<id>/events/ticket`; events `hello`, `revision`, `presence`, `job`, `drop`; capability `events`. Client (`typed/live/host/events.ts`, on `feat/host-ts`): ticket `POST /api/live/<id>/events` with body `{}`; expects the events `pulse` (the JSON of `GET /pulse`) and `ping`. Proposal: keep the server routes, and send a `pulse` event with the pulse JSON on each change, or adapt the client. Add `events` and `exports` to the `Capability` type of `turboux-core`, regenerate the TypeScript types, and test the client against the Rust server. |
+| 2 | Half-open events stream | The heartbeat of the server is a comment line, which `EventSource` does not show to the client. The client cannot detect a half-open connection. Fix: a named `ping` event from the server. |
 | 3 | Tracker draft loss | The tracker editor of the React panels drops an unsaved draft when a remote write arrives (`typed/live/panels/inspector.tsx`, `tracker.tsx`). |
 | 4 | Capture not wired into the binary | `turboux golden`, `intake` and `overrides verify` answer "not available in this build". `jobs::browser_tools()` returns no tool, so the browser jobs still need the JavaScript worker. |
 | 5 | Live service not wired into the binary | `turboux serve` answers "not available in this build". `rust-host` serves the live service. |
@@ -72,13 +66,12 @@ After the owner's go, the next phase:
 | 9 | Hosted sign-in not mounted in `rust-host` | The sign-in code is in `turboux-live/src/oidc`. The host does not mount its routes and gate yet. |
 | 10 | Slow answers during a capture | While a capture job runs, the Node server answers slowly, and the live host shows "Server not reachable" for a while. |
 | 11 | Data of the private project | One screen exports a scene with duplicate IDs. The owner must review `rules/grid.json`, `flow.json`, the provenance values, and 15 states with double navigation. |
-| 12 | Outdated docs | `docs/live-projects.md` and `README.md` say that the Rust host does not serve the live routes. Since the `feat/host-mount` merge, it does. |
+| 12 | Format of `rust-host` | `cargo fmt --check` fails in `rust-host` on files that public `main` already holds unformatted. It is not a CI gate. |
 
 ## 5. Decisions waiting on the owner
 
-1. Push the branch and open a draft pull request?
-2. Fix the same-origin gap before any multi-user hosting?
-3. Keep the tooling as a Rust binary that uses a browser found on the machine (done), or bundle a browser in the container image?
-4. The identity provider tenant data for the real sign-in test (tenant ID, client ID, redirect URL, role mapping).
-5. Restart a review server, and on which version (the Rust host can now serve it)?
-6. Where the private originals of the specs and briefs go: a private repository, or local only.
+1. Fix the same-origin gap before any multi-user hosting?
+2. Keep the tooling as a Rust binary that uses a browser found on the machine (done), or bundle a browser in the container image?
+3. The identity provider tenant data for the real sign-in test (tenant ID, client ID, redirect URL, role mapping).
+4. Restart a review server, and on which version (the Rust host can now serve it)?
+5. Where the private originals of the specs and briefs go: a private repository, or local only.

@@ -1,4 +1,4 @@
-// Read-only Unreal adapter of the live service (SPEC_TURBOUX2 9.4). The index is the file that
+// Read-only Unreal adapter of the live service (live-contract.md 9.4). The index is the file that
 // "tux unreal index" writes to PROJ/.turboux/unreal-index.json; the service never reads the game
 // tree itself. The lookup rules belong to tux/lib/unreal.mjs (shared with the tracker and the
 // provenance plan). This module only keeps the parsed index in memory until the file changes, so

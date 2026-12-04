@@ -1,4 +1,4 @@
-//! Identity: the seam for single sign-on (`SPEC_TURBOUX3` section 6.5).
+//! Identity: the seam for single sign-on (`phase-contract.md` section 6.5).
 //!
 //! Every request of the API resolves to one [`User`] through one [`IdentityProvider`]. No
 //! handler reads a key or an identity header by itself: a handler takes [`AuthUser`], and a

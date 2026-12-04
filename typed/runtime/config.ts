@@ -1,4 +1,4 @@
-// window.__TUX__: the configuration that the build writes into the page (SPEC_TURBOUX2 6.1).
+// window.__TUX__: the configuration that the build writes into the page (live-contract.md 6.1).
 //
 // The config is data from a build: the runtime treats it as untrusted. parseConfig checks each
 // field (type, bounds, enum values) and drops a bad part; it never throws.

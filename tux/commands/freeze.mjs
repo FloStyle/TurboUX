@@ -73,7 +73,7 @@ async function freeze(project, args, ctx) {
     lintCounts, revision: prevN + 1, tool: toolVersion(ctx.toolDir),
   });
   if (typeof f.note === 'string') contract.note = f.note;
-  // Screen spec (SPEC_TURBOUX2 9.5): measured intents merged with the authored part of screen.json.
+  // Screen spec (live-contract.md 9.5): measured intents merged with the authored part of screen.json.
   const spec = specFor(project, screen, golden, stateIds, assetIndex, ctx, !!f['dry-run']);
   contract.version = 2;
   contract.spec = { revision: spec.revision, data: spec.data || [], intents: spec.intents || [], focus: spec.focus || null, dependencies: spec.dependencies || [], reviewer: spec.reviewer || null };

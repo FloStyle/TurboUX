@@ -1,4 +1,4 @@
-//! Payloads of the live service (`SPEC_TURBOUX2` sections 4, 9.10, 9.13): request bodies, read
+//! Payloads of the live service (`live-contract.md` sections 4, 9.10, 9.13): request bodies, read
 //! views, jobs, the journal, the summary, the pulse and presence, capabilities and the canvas
 //! document.
 //!
@@ -1309,7 +1309,7 @@ pub struct Page<T> {
 // ---------------------------------------------------------------------------------------------
 // canvas document
 
-/// The `live` extension field of a canvas screen (`SPEC_TURBOUX2` 4.4).
+/// The `live` extension field of a canvas screen (`live-contract.md` 4.4).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveScreenField {

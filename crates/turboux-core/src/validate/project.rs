@@ -301,7 +301,7 @@ impl MapEntry<'_> {
 /// With `flow.screenOrder`: the screens of `screenOrder`, then the other flow screens in flow
 /// order, then maps of unknown screens, then the shared maps; ties by file name, then input
 /// order. Without it: screen maps by file name, shared maps last. The port uses the flow order
-/// from the start (defect 2 of `SPEC_TURBOUX3` section 7).
+/// from the start (defect 2 of `phase-contract.md` section 7).
 pub fn order_id_maps<'a>(maps: Vec<MapEntry<'a>>, flow: Option<&Flow>) -> Vec<MapEntry<'a>> {
     let order = flow
         .and_then(|f| f.screen_order.as_ref())

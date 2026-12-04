@@ -1,7 +1,7 @@
 //! Storage of a live project: the [`ProjectStore`] trait and its folder implementation
 //! [`FolderStore`].
 //!
-//! The write rule of the reference (`SPEC_TURBOUX2` 4.2): each mutable file has a top-level
+//! The write rule of the reference (`live-contract.md` 4.2): each mutable file has a top-level
 //! integer `revision`; a write with a stale expected revision gives [`CoreError::Conflict`] and
 //! writes nothing; a write is atomic (temporary file, then rename) and appends one line to
 //! `journal.jsonl`. Writes of one project never interleave their read-check-write.

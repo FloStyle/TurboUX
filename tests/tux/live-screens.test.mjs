@@ -1,4 +1,4 @@
-// Screen tracking of the live bridge on a real project folder (SPEC_TURBOUX2 8, row 6): for each
+// Screen tracking of the live bridge on a real project folder (live-contract.md 8, row 6): for each
 // state of states.json, after the state is entered, the bridge names the flow screen that lists
 // this state, through the `when` expressions of flow.json (not through the key table).
 // States are entered as the golden runner enters them: dev build with the harness (virtual clock),

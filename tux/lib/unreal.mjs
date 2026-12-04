@@ -1,4 +1,4 @@
-// Read-only Unreal adapter (SPEC_TURBOUX2 9.4, 9.7). It lists file NAMES of a game tree and reads
+// Read-only Unreal adapter (live-contract.md 9.4, 9.7). It lists file NAMES of a game tree and reads
 // C++ headers. It never opens a .uasset file and never writes in the game tree: the index and the
 // plans go into the project folder. The game facts (root, folders, prefixes) come from
 // project.json "game", so the tool stays generic.

@@ -149,7 +149,7 @@ export function listPlaceholders(shell) {
   return [...shell.matchAll(PLACEHOLDER_RE)].map(m => ({ kind: m[1], file: m[2] }));
 }
 
-// Split by declaration (SPEC_TURBOUX2 9.11): splitHtml, then each inline script becomes a chunk
+// Split by declaration (live-contract.md 9.11): splitHtml, then each inline script becomes a chunk
 // manifest plus group files (lib/chunks.mjs). rules = compileGroups(split.groups.json).
 export function splitHtmlByDeclaration(html, rules) {
   const s = splitHtml(html);

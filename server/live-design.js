@@ -1,4 +1,4 @@
-// Design data of a live project (SPEC_TURBOUX2 9.1 to 9.9): tokens, components, game bindings, lint
+// Design data of a live project (live-contract.md 9.1 to 9.9): tokens, components, game bindings, lint
 // decisions, screen specs, concepts and intake pages. Read views and revision-checked writes. The
 // files are derived by tux commands (tokens, components, the Unreal index) or authored through
 // these routes. Every write goes through mutate() of live.js: revision check, atomic write, one

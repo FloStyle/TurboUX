@@ -1,4 +1,4 @@
-// tux concept diff: map the layers of a concept to the elements of its screen (SPEC_TURBOUX2 9.8).
+// tux concept diff: map the layers of a concept to the elements of its screen (live-contract.md 9.8).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { loadProject } from '../lib/project.mjs';

@@ -1,4 +1,4 @@
-// Fixture additions for the gap-closing wave (SPEC_TURBOUX2 section 9): tokens, components, game
+// Fixture additions for the gap-closing wave (live-contract.md section 9): tokens, components, game
 // bindings, a fake game tree for the Unreal index, and a stub tux CLI for the jobs whose command
 // another agent adds. Generated, like mini-project.mjs.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';

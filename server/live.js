@@ -2,7 +2,7 @@
 // Read routes merge the project files; write routes change the mutable files (comments, provenance,
 // tracker status, overrides, and the design data of live-design.js) with a revision check, an atomic
 // write and one journal line; jobs run the tux CLI. The routes and shapes are the contract of
-// SPEC_TURBOUX2 sections 4 and 9.13.
+// live-contract.md sections 4 and 9.13.
 import { promises as fs, readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -28,7 +28,7 @@ const MAX_TEXT = 2000;
 const MAX_BULK = 500;
 // Read kinds of the design data (section 9.13). spec, concepts and intake take a sub-path.
 const DESIGN_READS = ['tokens', 'components', 'bindings', 'decisions'];
-// Optional routes that this server has (SPEC_TURBOUX2 9.13 and the integration pass). A client reads
+// Optional routes that this server has (live-contract.md 9.13 and the integration pass). A client reads
 // the list in GET projects or the summary, instead of guessing from a 404. A server with no list is
 // an older server: the client keeps its fallback.
 export const CAPABILITIES = ['pulse', 'presence', 'spec', 'components', 'concepts', 'scene', 'bindings', 'tokens', 'decisions', 'intake', 'unreal-index', 'sync-conflicts', 'source'];

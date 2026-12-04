@@ -1,6 +1,6 @@
 //! Cleaner of component templates (`sanitizeTemplate` of `tux/lib/overrides.mjs`).
 //!
-//! A template is HTML that the page clones into the stage in Edit mode (`SPEC_TURBOUX2` 9.2).
+//! A template is HTML that the page clones into the stage in Edit mode (`live-contract.md` 9.2).
 //! The reference cleans it with regular expressions that remove what is known to be bad (a
 //! deny list). This port is an ALLOW list over a small tokenizer of its own:
 //!

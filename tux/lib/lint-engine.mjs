@@ -112,7 +112,7 @@ export function applyRatchet(findings, baseline) {
   return { newCount: findings.filter(f => f.status === 'new').length, fixed };
 }
 
-// Lint decisions (SPEC_TURBOUX2 9.6): rules/decisions.json { version, revision, decisions: { <key>: {
+// Lint decisions (live-contract.md 9.6): rules/decisions.json { version, revision, decisions: { <key>: {
 // decision: exception|fix|wontfix, owner, reason, date } } }. A key is a finding key or a group key
 // "<rule>|<screen>". The finding key wins over the group key. A finding with the decision "exception"
 // is not an error and never fails the run (status "exception").

@@ -3,7 +3,7 @@
 [Orchestration](README.md) | [Live contract](live-contract.md) | [Agent brief](agent-brief.md)
 
 This page is the contract between parallel agents of the port phase. Source files cite it as
-"SPEC_TURBOUX3 section <n>". The section numbers of this page are the numbers of those
+"phase-contract.md section <n>". The section numbers of this page are the numbers of those
 citations: do not renumber them.
 
 Behavior reference: the [live contract](live-contract.md) (sections 4, 6 and 9 give the routes,

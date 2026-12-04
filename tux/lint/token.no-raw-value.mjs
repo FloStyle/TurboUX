@@ -45,7 +45,7 @@ export function scanText(text, allow = {}) {
   return { colors, sizes, styles, first };
 }
 
-// With a token registry (tokens/tokens.json, SPEC_TURBOUX2 9.1): the allowed values are the registry
+// With a token registry (tokens/tokens.json, live-contract.md 9.1): the allowed values are the registry
 // values. One finding per file, group and value that is not in the registry: its key names the value,
 // so a new raw value is a new key and fails the ratchet. Inline style attributes stay a count.
 function checkRegistry(ctx, cfg, reg) {

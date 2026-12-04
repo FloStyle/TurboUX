@@ -1,4 +1,4 @@
-//! The axum router of the live service: every route of `SPEC_TURBOUX2` sections 4 and 9.13,
+//! The axum router of the live service: every route of `live-contract.md` sections 4 and 9.13,
 //! the event stream and the exporters list.
 //!
 //! Each API handler takes [`AuthUser`] first (401 comes before any other check, as in the

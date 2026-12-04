@@ -1,10 +1,10 @@
-// Override records: design change requests made in Edit mode on a live screen (SPEC_TURBOUX2 6.3).
+// Override records: design change requests made in Edit mode on a live screen (live-contract.md 6.3).
 //
 // This module is the ONE implementation of the record format. The live bridge bundles it, and
 // tools/package-runtime.mjs emits it as tux/lib/records.generated.mjs for the build, the server
 // and the command line (tux/lib/overrides.mjs re-exports it). It uses no browser and no Node API.
 //
-// Precedence of an override (SPEC_TURBOUX3 section 7, defect 1). The style element text is one
+// Precedence of an override (phase-contract.md section 7, defect 1). The style element text is one
 // cascade layer, `@layer turboux-override { ... }`, and every declaration is `!important`. For
 // important declarations, the cascade gives precedence to a layer over every unlayered rule,
 // and to an earlier layer over a later one, before it compares specificity or order. The live
@@ -54,7 +54,7 @@ const ALIAS: { readonly [k: string]: CssProp } = { backgroundColor: 'background-
 export const FORBIDDEN_VALUE = /url\(|expression|@import|[<>{};!\\"]|\/\*|[\x00-\x1f\x7f]/i;
 export const FORBIDDEN_SELECTOR = /[{}<;@]|\/\*|[\x00-\x1f\x7f]/;
 
-// Record status (SPEC_TURBOUX2 9.3): pending -> requested -> removed when the source has it, or
+// Record status (live-contract.md 9.3): pending -> requested -> removed when the source has it, or
 // rejected. proposed: made by a tool, shown as a ghost until the owner accepts it (pending).
 // applied: older files only. Only an ACTIVE record changes the page.
 export const STATUS = ['pending', 'requested', 'rejected', 'proposed', 'applied'] as const;
@@ -69,7 +69,7 @@ export const INSERT_ID_RE = /^i-[0-9a-z]{6,40}$/;
 export const COMPONENT_RE = /^[A-Za-z0-9_.:\-]{1,120}$/;
 export const PROP_RE = /^[A-Za-z0-9_.\-]{1,40}$/;
 
-/** Style properties that a token group can name (SPEC_TURBOUX2 9.1). */
+/** Style properties that a token group can name (live-contract.md 9.1). */
 export const TOKEN_GROUP = { color: 'color', 'background-color': 'color', 'font-size': 'fontSize', 'border-radius': 'radius' } as const;
 export type TokenProp = keyof typeof TOKEN_GROUP;
 export type TokenGroup = typeof TOKEN_GROUP[TokenProp];

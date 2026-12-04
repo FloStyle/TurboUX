@@ -1,4 +1,4 @@
-// Token registry (SPEC_TURBOUX2 9.1). The registry is DERIVED from the project sources: it never
+// Token registry (live-contract.md 9.1). The registry is DERIVED from the project sources: it never
 // rewrites them. One scanner serves the extract command, the lint rule and the intake check, so a
 // value that the extract saw is always a known value for the lint.
 // Limits: the scan is text based. Values built at run time (string concatenation) are not seen.

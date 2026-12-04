@@ -1,4 +1,4 @@
-//! Game bindings resolved against the Unreal index (`SPEC_TURBOUX2` 9.4): the port of
+//! Game bindings resolved against the Unreal index (`live-contract.md` 9.4): the port of
 //! `resolveBindings`, `lookup` and `searchIndex` of `tux/lib/unreal.mjs`, of the `bindingsView`
 //! assembly of `server/live-design.js` and of the `search` of `server/live-unreal.js`.
 //!

@@ -1,4 +1,4 @@
-//! Lint engine (`SPEC` section 11, `SPEC_TURBOUX2` 9.6). Generic: each rule is one [`Rule`],
+//! Lint engine (`SPEC` section 11, `live-contract.md` 9.6). Generic: each rule is one [`Rule`],
 //! and every project fact comes from `<project>/<rules>/*.json`. The engine loads the data, runs
 //! the rules, applies the ratchet baseline (accepted finding keys, with an optional count) and
 //! the decisions of the owner.

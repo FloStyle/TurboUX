@@ -1,4 +1,4 @@
-// One-shot kit (SPEC_TURBOUX2 9.9): ONE offline HTML file for a person who prototypes with an LLM.
+// One-shot kit (live-contract.md 9.9): ONE offline HTML file for a person who prototypes with an LLM.
 // It holds the stage with its fit code, the grid overlay, the tokens as CSS variables, the fonts, the
 // component templates with their CSS, an empty example screen and a RULES FOR THE MODEL block.
 // Every fact comes from the project folder; the file makes no network request.

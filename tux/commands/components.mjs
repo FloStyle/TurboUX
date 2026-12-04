@@ -1,4 +1,4 @@
-// tux components: derive the component registry of a project (SPEC_TURBOUX2 9.2).
+// tux components: derive the component registry of a project (live-contract.md 9.2).
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadProject } from '../lib/project.mjs';

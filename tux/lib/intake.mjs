@@ -1,4 +1,4 @@
-// Intake check of an outside one-shot page (SPEC_TURBOUX2 9.9). The page is UNTRUSTED: it runs only in
+// Intake check of an outside one-shot page (live-contract.md 9.9). The page is UNTRUSTED: it runs only in
 // the headless browser, served alone with a CSP that blocks every other origin, and the check reads
 // facts from it: block edges against the grid, double tab navigation, raw values against the
 // tokens, fonts. Pure functions here; the browser part is measureExpression + the command.

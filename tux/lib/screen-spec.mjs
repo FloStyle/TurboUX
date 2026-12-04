@@ -1,4 +1,4 @@
-// Screen spec (SPEC_TURBOUX2 9.5): the authored part of a contract, P/screens/<screen>/screen.json
+// Screen spec (live-contract.md 9.5): the authored part of a contract, P/screens/<screen>/screen.json
 // { version, revision, data, intents, focus, dependencies, reviewer }. freeze measures the intents
 // of each state from the action bar (rules/navigation.json) and merges them with the authored ones.
 import { existsSync, readFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// tux unreal: read-only Unreal adapter (SPEC_TURBOUX2 9.4, 9.7). The index lists asset file names and
+// tux unreal: read-only Unreal adapter (live-contract.md 9.4, 9.7). The index lists asset file names and
 // C++ reflection declarations of the game tree named in project.json "game". Nothing is written in
 // the game tree; the outputs go into the project folder or to --out.
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';

@@ -209,7 +209,7 @@ export function buildTracker(input) {
   for (const f of findings || []) {
     const sc = (f.screen && screenStates.has(f.screen) ? f.screen : null) || (f.state && stateScreen.get(f.state)) || null;
     const bucket = sc ? (lintBy.get(sc) || (lintBy.set(sc, { error: 0, warning: 0, info: 0, fresh: 0, rules: {} }), lintBy.get(sc))) : lintProject;
-    // A finding with the owner decision "exception" is not an error (SPEC_TURBOUX2 9.6): it counts as info.
+    // A finding with the owner decision "exception" is not an error (live-contract.md 9.6): it counts as info.
     const sev = f.status === 'exception' ? 'info' : ['error', 'warning', 'info'].includes(f.severity) ? f.severity : 'info';
     bucket[sev]++;
     // The lint ratchet marks baseline findings "accepted"; only the others are new work (an exception is decided).

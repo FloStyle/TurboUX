@@ -1,4 +1,4 @@
-// Override records: design change requests made in Edit mode on a live screen (SPEC_TURBOUX2 6.3).
+// Override records: design change requests made in Edit mode on a live screen (live-contract.md 6.3).
 // One record per target and state scope. A record is never the final form: an agent turns it
 // into a source change and removes it.
 //
@@ -67,7 +67,7 @@ export function findIdEntry(idMaps, id) {
 }
 
 // ----------------------------------------------------------------------------- templates
-// Sanitize the HTML of a component template (SPEC_TURBOUX2 9.2). The extract pass sanitizes too;
+// Sanitize the HTML of a component template (live-contract.md 9.2). The extract pass sanitizes too;
 // this second pass runs at injection (defence in depth). It removes <script>, <iframe>, <object>,
 // <embed>, <link>, <meta>, <base>, <frame>, <frameset> with their content, every on* attribute,
 // srcdoc, and every attribute whose value is a javascript:, vbscript: or data:text/html URL or a
@@ -107,7 +107,7 @@ export function sanitizeTemplate(html) {
   return s.trim();
 }
 
-// The component registry and the token registry for the page config (SPEC_TURBOUX2 9.1, 9.2).
+// The component registry and the token registry for the page config (live-contract.md 9.1, 9.2).
 // readTemplate(relPath) returns the template text or null; the caller resolves it under the
 // components folder. Only components with a template can be inserted: the others are left out.
 export function configComponents(reg, readTemplate, warn = () => {}) {

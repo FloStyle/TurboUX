@@ -1,4 +1,4 @@
-// Concept intake (SPEC_TURBOUX2 9.8): compare the layers of an artist or Figma concept (scene document
+// Concept intake (live-contract.md 9.8): compare the layers of an artist or Figma concept (scene document
 // format of src/interchange.js) with the measured elements of the screen, and turn the deltas into
 // proposed override records. Pure functions except loadConcept and writeProposals.
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';

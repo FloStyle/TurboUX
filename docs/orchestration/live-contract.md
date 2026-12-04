@@ -3,7 +3,7 @@
 [Orchestration](README.md) | [Live projects](../live-projects.md) | [Live service in the Rust host](../rust-live-service.md)
 
 This page is the behavior contract of live projects: routes, messages, file formats and rules.
-Source files cite it as "SPEC_TURBOUX2 <section>". The section numbers of this page are the
+Source files cite it as "live-contract.md <section>". The section numbers of this page are the
 numbers of those citations: do not renumber them.
 
 Sections 1, 2, 7, 11 and 12 are short. The other sections keep the content of the contract.

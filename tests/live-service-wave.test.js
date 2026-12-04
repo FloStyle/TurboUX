@@ -1,4 +1,4 @@
-// Live service routes of the gap-closing wave (SPEC_TURBOUX2 9.13): tokens, components, bindings,
+// Live service routes of the gap-closing wave (live-contract.md 9.13): tokens, components, bindings,
 // decisions, screen spec, concepts, intake, presence and pulse, Unreal index search, bulk
 // provenance, override status, the new jobs and the MCP additions.
 import test from 'node:test';

@@ -1,4 +1,4 @@
-// tux tokens extract and the registry mode of token.no-raw-value (SPEC_TURBOUX2 9.1), no browser.
+// tux tokens extract and the registry mode of token.no-raw-value (live-contract.md 9.1), no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';

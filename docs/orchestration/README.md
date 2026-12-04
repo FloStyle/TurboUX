@@ -32,7 +32,7 @@ gate list on the merged tree, pause and resume, the pre-push checks, and the nev
 features to the public tree, rewrite the server and the tooling in Rust, and the browser code
 in strict TypeScript. It gives the target layout, the steps with their acceptance lines, the
 rules for Rust code, the defects that the port must fix, and the report format. Source files
-cite it as "SPEC_TURBOUX3 section <n>".
+cite it as "phase-contract.md section <n>".
 
 **[Agent brief](agent-brief.md).** The shared rules that every implementation agent gets for
 Rust work: what to port and from where, what exists in `turboux-core`, the workspace lints, the
@@ -41,7 +41,7 @@ gates and the report.
 
 **[Live contract](live-contract.md).** The behavior contract of live projects: start flags,
 routes, write rules, MCP tools, frontend panels, page runtime messages, override records, the
-gap-closing features, and the Rust architecture. Source files cite it as "SPEC_TURBOUX2
+gap-closing features, and the Rust architecture. Source files cite it as "live-contract.md
 <section>". Its section numbers match those citations.
 
 ## Related pages

@@ -1,4 +1,4 @@
-//! Provenance coverage (`SPEC_TURBOUX2` 9.7). `fill` adds one `unknown` rule per folder and file
+//! Provenance coverage (`live-contract.md` 9.7). `fill` adds one `unknown` rule per folder and file
 //! type for the asset files that match no rule. It never sets another value: only the UI owner
 //! states `game`, `authored` or `ai-*` as a fact.
 //!

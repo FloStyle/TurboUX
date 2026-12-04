@@ -1,4 +1,4 @@
-// tux overrides: override records to source changes (SPEC_TURBOUX2 9.3).
+// tux overrides: override records to source changes (live-contract.md 9.3).
 //   list    each record with its target, selector, change and the source lines to edit
 //   verify  prove that the source now gives what the records asked for, with no regression
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';

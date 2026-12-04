@@ -1,4 +1,4 @@
-// tux intake check (SPEC_TURBOUX2 9.9): pure checks with no browser, then one small browser run.
+// tux intake check (live-contract.md 9.9): pure checks with no browser, then one small browser run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

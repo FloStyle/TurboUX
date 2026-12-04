@@ -1,4 +1,4 @@
-// tux intake check: read facts from an outside one-shot page (SPEC_TURBOUX2 9.9). The page is
+// tux intake check: read facts from an outside one-shot page (live-contract.md 9.9). The page is
 // UNTRUSTED: it is served alone, with a CSP that blocks every other origin, in a headless browser
 // with its own profile, and it is never served inside the application origin.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
