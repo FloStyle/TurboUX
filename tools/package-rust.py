@@ -31,7 +31,7 @@ for name in ["index.html", "assets", "skills", "examples/live-demo", "tux/runtim
             raise ValueError("Symlink refused: " + str(file))
         rel = file.relative_to(ROOT)
         # Service output of a development run is not part of the demo project.
-        if name == "examples/live-demo" and ".turboux" in rel.parts:
+        if name == "examples/live-demo" and (".turboux" in rel.parts or file.name.startswith(".git")):
             continue
         if name == "tux/runtime" and file.suffix != ".js":
             continue
