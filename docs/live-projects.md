@@ -147,6 +147,7 @@ The other identifiers of the application (`turboui-project`, storage keys, `TURB
 |---|---|
 | Service, frontend and integration | `node --test tests/*.test.js` |
 | Panels | `node --test tests/live-panels/*.test.mjs` |
+| Panels in a browser | Start `node tests/live-panels/fake-server.mjs --port 4441 --fixtures`, then `node tests/live-panels/interact.mjs --fake`, `keys.mjs`, `shoot.mjs --out <folder>` and `leaks.mjs` (each with `--base http://127.0.0.1:4441`). |
 | Tooling and page runtime | `node --test --test-timeout=600000 tests/tux/*.test.mjs` |
 
 The data-driven tests run on `examples/live-demo`. Set `TURBOUX_PRIVATE_PROJECT` to a project folder outside the repository to run them on that project too; a test label never shows its path. The browser tests need an installed Edge or Chrome, and skip without one.

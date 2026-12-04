@@ -10,7 +10,7 @@
     "start": "node server/app.js",
     "check": "node --test tests/service.test.js",
     "package": "python tools/package-app.py",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p typed/live",
     "emit:typed": "node tools/package-typed.mjs",
     "bundle:react": "node tools/package-react.mjs"
   },
