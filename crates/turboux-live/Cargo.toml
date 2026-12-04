@@ -1,0 +1,30 @@
+[package]
+name = "turboux-live"
+version = "0.1.0"
+description = "Live service of TurboUX: axum router, jobs, identity, events and MCP tools"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+turboux-core = { path = "../turboux-core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+thiserror = "2.0.21"
+axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio", "query"] }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "signal", "fs", "process", "time", "sync", "io-util"] }
+tower = { version = "=0.5.3", default-features = false, features = ["util"] }
+tower-http = { version = "=0.6.11", default-features = false, features = ["catch-panic"] }
+futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
+bytes = "=1.12.1"
+uuid = { version = "=1.29.2", features = ["v4"] }
+sha2 = "=0.11.1"
+png = "=0.18.1"
+rmcp = { version = "=3.9.0", features = ["transport-streamable-http-server"] }
+
+[dev-dependencies]
+tokio = { version = "=1.54.1", features = ["test-util"] }
