@@ -479,9 +479,10 @@ impl ServerHandler for Mcp {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        let mut result = ListToolsResult::default();
-        result.tools = all_tools();
-        Ok(result)
+        Ok(ListToolsResult {
+            tools: all_tools(),
+            ..ListToolsResult::default()
+        })
     }
     async fn call_tool(
         &self,

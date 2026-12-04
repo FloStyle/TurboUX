@@ -35,10 +35,7 @@ fn copy(src: &Path, dst: &Path) {
 
 fn demo(tag: &str) -> PathBuf {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/live-demo");
-    let dst = std::env::temp_dir().join(format!(
-        "turboux-live-jobs-{}-{tag}",
-        std::process::id()
-    ));
+    let dst = std::env::temp_dir().join(format!("turboux-live-jobs-{}-{tag}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dst);
     copy(&src, &dst);
     dst
@@ -61,7 +58,13 @@ async fn run(st: &LiveState, kind: JobType, args: JobArgs) -> Json {
     let p = st.project("live-demo").unwrap();
     let view = st
         .jobs()
-        .start(p, kind, ObjectMap::new(), move || Ok(args), "test".to_owned())
+        .start(
+            p,
+            kind,
+            ObjectMap::new(),
+            move || Ok(args),
+            "test".to_owned(),
+        )
         .unwrap();
     let id = view.get("jobId").and_then(Json::as_str).unwrap().to_owned();
     for _ in 0..1200 {
@@ -160,8 +163,7 @@ class DEMO_API UMenuWidget : public UUserWidget
 ",
     );
     let file = dir.join("project.json");
-    let mut m: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    let mut m: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
     m["game"] = serde_json::json!({ "root": game.to_string_lossy(), "content": ["Content"],
         "source": ["Source"], "assetPrefixes": ["WBP_", "T_"] });
     std::fs::write(&file, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
@@ -207,7 +209,10 @@ async fn unreal_index_and_concept_diff_run_in_process() {
     let v = run(&st, JobType::UnrealIndex, JobArgs::UnrealIndex).await;
     assert_eq!(status(&v), "done", "{}", log_of(&v));
     let index = std::fs::read_to_string(dir.join(".turboux/unreal-index.json")).unwrap();
-    assert!(index.contains("WBP_MainMenu") && index.contains("UMenuWidget"), "{index}");
+    assert!(
+        index.contains("WBP_MainMenu") && index.contains("UMenuWidget"),
+        "{index}"
+    );
     let v = run(
         &st,
         JobType::Freeze,
@@ -247,9 +252,13 @@ async fn browser_jobs_answer_worker_not_available() {
         (JobType::Components, JobArgs::Components),
         (JobType::Sync, JobArgs::Sync),
     ] {
-        let r = st
-            .jobs()
-            .start(p.clone(), kind, ObjectMap::new(), move || Ok(args), "t".into());
+        let r = st.jobs().start(
+            p.clone(),
+            kind,
+            ObjectMap::new(),
+            move || Ok(args),
+            "t".into(),
+        );
         let e = r.expect_err(kind.as_str());
         assert!(
             e.to_string().contains("worker not available") || kind == JobType::Sync,
