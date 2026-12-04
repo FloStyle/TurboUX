@@ -1,0 +1,69 @@
+{
+ "format": "turboux-lint",
+ "version": 1,
+ "date": "2026-12-03T09:00:00.000Z",
+ "project": "demo.mini",
+ "golden": "golden",
+ "summary": [
+  {
+   "id": "grid.block-on-grid",
+   "describe": "Blocks sit on the grid.",
+   "configured": true,
+   "notes": [],
+   "stats": {
+    "edgesChecked": 10,
+    "screens": {
+     "shop": "80% of 10 in 1 states"
+    }
+   },
+   "counts": {
+    "error": 1,
+    "warning": 0,
+    "info": 0
+   }
+  }
+ ],
+ "ratchet": {
+  "new": 1,
+  "fixed": [
+   "old|key"
+  ]
+ },
+ "findings": [
+  {
+   "rule": "grid.block-on-grid",
+   "severity": "error",
+   "state": "shop.main",
+   "element": "shop.buy",
+   "key": "grid.block-on-grid|shop.main|.buy",
+   "message": "Left edge 1.5 px off the grid",
+   "status": "exception",
+   "decision": {
+    "key": "grid.block-on-grid|shop",
+    "decision": "exception",
+    "owner": "Ana",
+    "reason": "Popup frame",
+    "date": "2026-12-03T09:00:00.000Z"
+   }
+  },
+  {
+   "rule": "token.no-raw-value",
+   "severity": "warning",
+   "file": "styles/01_base.css",
+   "line": 3,
+   "count": 14,
+   "key": "token.no-raw-value|styles/01_base.css",
+   "message": "Raw colors",
+   "status": "new",
+   "grewFrom": 12
+  },
+  {
+   "rule": "id.coverage",
+   "severity": "info",
+   "screen": "shop",
+   "key": "id.coverage|shop",
+   "message": "60 % coverage",
+   "status": "accepted"
+  }
+ ]
+}

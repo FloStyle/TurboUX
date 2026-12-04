@@ -6,3 +6,6 @@
 *.ico binary
 *.zip binary
 *.turboui binary
+# Rust contract fixtures and generated TypeScript types are compared byte for byte.
+crates/turboux-core/tests/fixtures/** -text
+typed/generated/** text eol=lf

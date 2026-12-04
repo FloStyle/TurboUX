@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "values": [
+    "game",
+    "authored",
+    "ai-placeholder",
+    "ai-accepted",
+    "unknown"
+  ],
+  "note": "Rules are tried in order.",
+  "assets": [
+    {
+      "match": "img/*.svg",
+      "provenance": "unknown",
+      "hint": "drawn by an agent",
+      "standsFor": null
+    },
+    {
+      "match": "img/logo.png",
+      "provenance": "game",
+      "hint": "from the game",
+      "standsFor": "Logo",
+      "note": "checked",
+      "reviewer": "Ana",
+      "reviewedAt": "2026-12-02T10:00:00.000Z"
+    }
+  ],
+  "elements": [
+    {
+      "selector": ".aura",
+      "provenance": "unknown",
+      "hint": "CSS effect",
+      "standsFor": "Aura effect"
+    }
+  ],
+  "revision": 3
+}

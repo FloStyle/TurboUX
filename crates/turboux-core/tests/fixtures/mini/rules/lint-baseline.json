@@ -1,0 +1,10 @@
+{
+ "format": "turboux-lint-baseline",
+ "version": 1,
+ "date": "2026-12-03T09:00:00.000Z",
+ "project": "demo.mini",
+ "keys": {
+  "grid.block-on-grid|shop.main|.buy": null,
+  "token.no-raw-value|styles/01_base.css": 12
+ }
+}

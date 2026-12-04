@@ -1,0 +1,93 @@
+{
+  "format": "turboux-project",
+  "version": 2,
+  "id": "demo.mini",
+  "title": "Mini demo project",
+  "kind": "legacy-html",
+  "source": {
+    "file": "mini.html",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "splitAt": "2026-12-01T00:00:00.000Z"
+  },
+  "viewport": {
+    "width": 640,
+    "height": 360
+  },
+  "stage": {
+    "selector": "#S",
+    "designWidth": 640,
+    "designHeight": 360,
+    "chrome": {
+      "note": "Side tools of the page.",
+      "hide": [
+        ".side"
+      ],
+      "css": ".side{display:none}"
+    }
+  },
+  "shell": "shell.html",
+  "assetDirs": [
+    "img",
+    "fonts"
+  ],
+  "runtime": {
+    "ready": "typeof render === 'function'",
+    "stateKey": "st.screen + '/' + st.tab",
+    "clock": "2026-12-01T12:00:00Z",
+    "seed": 7
+  },
+  "states": "states.json",
+  "ids": "ids",
+  "provenance": "provenance.json",
+  "rules": "rules",
+  "build": {
+    "single": {
+      "patches": [
+        {
+          "note": "Drop the dev banner.",
+          "find": "<b>dev</b>",
+          "replace": "",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "split": {
+    "granularity": "declaration",
+    "groups": "split.groups.json",
+    "shell": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "parts": [
+      {
+        "file": "styles/01_base.css",
+        "bytes": 42,
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "file": "modules/core.js",
+        "bytes": 1234,
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    ],
+    "embedded": [
+      "embedded/0123456789ab.png"
+    ]
+  },
+  "game": {
+    "root": "C:/Game",
+    "content": [
+      "Game/Content"
+    ],
+    "source": [
+      "Game/Source"
+    ],
+    "assetPrefixes": [
+      "WBP_",
+      "T_"
+    ],
+    "skipDirs": [
+      "Cache"
+    ],
+    "note": "Read only."
+  },
+  "ownerNote": "An unknown key that the model keeps (any text)."
+}

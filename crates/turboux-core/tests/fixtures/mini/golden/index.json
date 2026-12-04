@@ -1,0 +1,91 @@
+{
+ "tool": "tux-golden/1",
+ "date": "2026-12-03T09:00:00.000Z",
+ "source": {
+  "label": "mini.html",
+  "url": "http://127.0.0.1:1/mini.html",
+  "sha256": null
+ },
+ "project": {
+  "id": "demo.mini",
+  "title": "Mini demo project"
+ },
+ "browser": {
+  "product": "HeadlessBrowser/1.0",
+  "flags": [
+   "--headless=new"
+  ]
+ },
+ "config": {
+  "stage": "#S",
+  "design": [
+   640,
+   360
+  ],
+  "viewport": [
+   640,
+   360
+  ],
+  "scale": 1,
+  "clock": "2026-12-01T12:00:00Z",
+  "seed": 7,
+  "locale": "en-US",
+  "timezone": "UTC",
+  "stateKey": null,
+  "ready": "true"
+ },
+ "totalMs": 1234,
+ "summary": {
+  "states": 2,
+  "ok": 1,
+  "errors": 1,
+  "pageErrors": 1
+ },
+ "states": [
+  {
+   "id": "shop.main",
+   "title": "Shop",
+   "status": "ok",
+   "stateKey": "shop/featured",
+   "errors": [],
+   "ms": 812,
+   "phases": {
+    "load": 100,
+    "setup": 200,
+    "settle": 300,
+    "freeze": 10,
+    "shot": 150,
+    "measure": 52
+   },
+   "shots": 2,
+   "scale": 1,
+   "ids": 3,
+   "elements": 4
+  },
+  {
+   "id": "pop.main",
+   "title": "Confirm popup",
+   "status": "error",
+   "stateKey": null,
+   "errors": [
+    "TypeError: x is undefined"
+   ],
+   "ms": 90,
+   "phases": {
+    "load": 90
+   },
+   "setupError": "expect failed: x",
+   "shots": 8,
+   "unstable": true,
+   "scale": 1,
+   "stageMoved": [
+    0,
+    1.5
+   ],
+   "badIdSelectors": [
+    "shop.buy"
+   ],
+   "elements": 0
+  }
+ ]
+}

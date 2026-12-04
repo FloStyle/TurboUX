@@ -1,0 +1,150 @@
+{
+ "format": "turboux-contract",
+ "version": 2,
+ "screen": "shop",
+ "revision": 1,
+ "date": "2026-12-03T09:00:00.000Z",
+ "source": {
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "golden": "2026-12-03T09:00:00.000Z"
+ },
+ "tool": "tux 0.1.0",
+ "states": [
+  {
+   "id": "shop.main",
+   "title": "Shop",
+   "stateKey": "shop/featured"
+  },
+  {
+   "id": "shop.empty",
+   "title": "Shop, empty",
+   "stateKey": null
+  }
+ ],
+ "elements": [
+  {
+   "id": "shop.buy",
+   "component": "button",
+   "selector": ".buy",
+   "map": "shop",
+   "repeat": 1,
+   "states": {
+    "shop.main": [
+     {
+      "rect": [
+       10.5,
+       20,
+       120.25,
+       48
+      ],
+      "text": "Buy",
+      "style": {
+       "color": "rgb(232, 232, 232)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "Noto Sans",
+       "fontSize": "19.5px",
+       "fontWeight": "700",
+       "opacity": "1",
+       "borderRadius": "6px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "shop.empty": [
+     {
+      "rect": null,
+      "text": "",
+      "style": {
+       "color": "rgb(0, 0, 0)"
+      },
+      "visible": false
+     }
+    ]
+   }
+  }
+ ],
+ "absent": [
+  "shop.tabs"
+ ],
+ "assets": [
+  {
+   "path": "img/logo.png",
+   "provenance": "game",
+   "standsFor": "Logo"
+  },
+  {
+   "path": "img/x.svg",
+   "provenance": "none",
+   "standsFor": null
+  }
+ ],
+ "unmapped": {
+  "shop.main": 3,
+  "shop.empty": 0
+ },
+ "lint": {
+  "grid.block-on-grid": 2
+ },
+ "note": "First freeze.",
+ "spec": {
+  "revision": 2,
+  "data": [],
+  "intents": [
+   {
+    "id": "back",
+    "label": "Back",
+    "pad": "Gamepad_FaceButton_Right",
+    "key": "Escape",
+    "states": [
+     "shop.main"
+    ],
+    "source": "measured"
+   }
+  ],
+  "focus": {
+   "onOpen": null,
+   "afterBack": null,
+   "note": ""
+  },
+  "dependencies": [],
+  "reviewer": null
+ },
+ "bindings": {
+  "screen": {
+   "binding": "WBP_Shop",
+   "status": "found"
+  },
+  "elements": {
+   "shop.buy": {
+    "binding": {
+     "widget": "BuyButton",
+     "note": ""
+    },
+    "status": "inner"
+   }
+  },
+  "coverage": {
+   "bound": 1,
+   "ids": 2
+  }
+ },
+ "tokens": {
+  "registryRevision": 2,
+  "onToken": 3,
+  "offToken": 1,
+  "elements": {
+   "shop.buy": {
+    "color": {
+     "value": "rgb(232, 232, 232)",
+     "token": null
+    },
+    "fontSize": {
+     "value": "19.5px",
+     "token": "size.19_5"
+    }
+   }
+  }
+ }
+}

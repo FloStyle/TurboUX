@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "note": "Four screens, one popup.",
+  "start": "home",
+  "screenOrder": [
+    "pop",
+    "shop"
+  ],
+  "groups": [
+    {
+      "id": "main",
+      "title": "Main"
+    },
+    {
+      "id": "popups",
+      "title": "Popups"
+    }
+  ],
+  "screens": [
+    {
+      "id": "home",
+      "when": "st.screen === 'home'",
+      "title": "Home",
+      "group": "main",
+      "pattern": "list",
+      "default": "home.main",
+      "states": [
+        "home.main"
+      ]
+    },
+    {
+      "id": "shop",
+      "when": "st.screen === 'shop'",
+      "title": "Shop",
+      "group": "main",
+      "pattern": [
+        "tabs",
+        "tile.grid"
+      ],
+      "default": "shop.main",
+      "states": [
+        "shop.main",
+        "shop.empty"
+      ],
+      "tabs": [
+        "Featured",
+        "Parts"
+      ],
+      "note": "Store with tabs."
+    },
+    {
+      "id": "pop",
+      "when": "st.modal === 'pop'",
+      "title": "Confirm",
+      "group": "popups",
+      "pattern": "popup",
+      "states": [
+        "pop.main"
+      ]
+    },
+    {
+      "id": "credits",
+      "title": "Credits",
+      "group": "main",
+      "pattern": "scroller",
+      "states": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "home",
+      "to": "shop",
+      "via": "SHOP tile",
+      "input": "A / Space"
+    },
+    {
+      "from": "shop",
+      "to": "home",
+      "via": "Back",
+      "input": "B / Esc",
+      "kind": "back"
+    },
+    {
+      "from": "shop",
+      "to": "pop",
+      "via": "Buy",
+      "input": "A"
+    },
+    {
+      "from": "pop",
+      "to": "shop",
+      "via": "Cancel",
+      "input": "B",
+      "kind": "back"
+    },
+    {
+      "from": "home",
+      "to": "pop",
+      "via": "Menu",
+      "input": "Menu",
+      "kind": "global",
+      "note": "From anywhere."
+    }
+  ]
+}

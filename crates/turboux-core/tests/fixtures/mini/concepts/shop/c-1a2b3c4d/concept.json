@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "revision": 2,
+  "id": "c-1a2b3c4d",
+  "screen": "shop",
+  "state": "shop.main",
+  "title": "Shop v2",
+  "author": "Ana",
+  "date": "2026-12-03T09:00:00.000Z",
+  "image": "image.png",
+  "layers": null,
+  "provenance": "authored",
+  "status": "open"
+}
