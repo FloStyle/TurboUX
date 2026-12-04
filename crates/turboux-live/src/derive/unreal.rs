@@ -6,6 +6,13 @@
 //! module never reads the game tree. Every input is a JSON tree of a project file: a value of a
 //! wrong type is skipped or reported as a missing name, never a panic. The reference throws on
 //! some of these values (an index entry with no `name`); this port skips them instead.
+//!
+//! Why this is not `turboux_contract::unreal::resolve_bindings` and `search_index`: the tool
+//! functions take the typed `UnrealIndex` of a strict parse and a project of the tool model.
+//! The service serves the index that a job wrote, from a tree cached per file stamp: a damaged
+//! entry gives a missing name instead of a refused index, and a search or a bindings read never
+//! parses the index again. The `bindingsView` assembly (coverage per flow screen, unassigned
+//! names, summary) exists only in the service.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 

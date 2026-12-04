@@ -13,10 +13,11 @@ use turboux_core::validate::{
     is_safe_name, text_field, MAX_AUTHORED_FILE, MAX_INTAKE_REPORT, MAX_TOOL_FILE,
 };
 
-use crate::derive::canvas::{self, CanvasInput, SummaryScreen};
-use crate::derive::feedback::{self, FeedbackFile};
+use crate::derive::feedback;
+use turboux_contract::feedback::{merge_feedback, validate_feedback, FeedbackFile};
 use crate::derive::tracker::{self, ContractRef, TrackerInput};
-use crate::derive::{scene, unreal};
+use crate::derive::unreal;
+use turboux_contract::scene;
 use crate::error::{ApiError, ApiResult};
 use crate::jobs::Jobs;
 use crate::obj;
@@ -110,18 +111,23 @@ pub fn feedback_view(p: &Project) -> ApiResult<Json> {
             continue;
         }
         let rel = format!("feedback/{}", e.name);
-        let doc = match p.read_bytes(&rel, MAX_AUTHORED_FILE) {
-            Ok(Some(b)) => json::parse(&b, MAX_AUTHORED_FILE, &rel).ok(),
-            _ => None,
+        let raw = match p.read_bytes(&rel, MAX_AUTHORED_FILE) {
+            Ok(Some(b)) => b,
+            _ => Vec::new(),
         };
-        files.push(FeedbackFile { file: e.name, doc });
+        let doc = json::parse(&raw, MAX_AUTHORED_FILE, &rel).ok();
+        files.push(FeedbackFile {
+            file: e.name,
+            raw,
+            doc,
+        });
     }
     let bad: Vec<String> = files
         .iter()
         .filter(|f| {
             f.doc
                 .as_ref()
-                .is_none_or(|d| !feedback::validate(d).is_empty())
+                .is_none_or(|d| !validate_feedback(d).is_empty())
         })
         .map(|f| f.file.clone())
         .collect();
@@ -132,7 +138,7 @@ pub fn feedback_view(p: &Project) -> ApiResult<Json> {
         .iter()
         .map(feedback::comment_key)
         .collect();
-    let comments: Vec<Json> = feedback::merge(&files)
+    let comments: Vec<Json> = merge_feedback(&files)
         .into_iter()
         .map(|c| {
             let key = feedback::comment_key(&c);
@@ -716,9 +722,9 @@ fn source_view(m: &Json) -> Json {
     }
 }
 
-/// The summary and the summary screens (the canvas reads both).
+/// The summary (cached until a file that it reads changes).
 #[allow(clippy::too_many_lines)]
-pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec<SummaryScreen>)> {
+pub fn summary(st: &LiveState, p: &Project) -> ApiResult<Json> {
     let m = p.manifest()?;
     let decisions = format!("{}/decisions.json", m.rules_dir());
     let files = [
@@ -759,15 +765,15 @@ pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec
         v
     };
     // The running job lives in memory, not in a file: it is set on every answer.
-    let mut summary = value.0.clone();
+    let mut summary = (*value).clone();
     if let Some(Json::Object(jobs)) = summary.as_object_mut().and_then(|s| s.get_mut("jobs")) {
         jobs.insert("running".into(), st.jobs().running(p.id.as_str()));
     }
-    Ok((summary, value.1.clone()))
+    Ok(summary)
 }
 
 /// The summary, computed from the files (no cache).
-fn build_summary(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec<SummaryScreen>)> {
+fn build_summary(st: &LiveState, p: &Project) -> ApiResult<Json> {
     let flow = p.flow()?;
     let m = p.manifest()?;
     let status = p.read_service("tracker/status.json")?;
@@ -839,7 +845,6 @@ fn build_summary(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec<SummaryScr
         .unwrap_or_default();
     let facts = facts(st, p, &flow, &findings)?;
     let mut screens = Vec::with_capacity(t.screens.len());
-    let mut canvas_screens = Vec::with_capacity(t.screens.len());
     for s in &t.screens {
         let mine: Vec<&Json> = comments
             .iter()
@@ -881,12 +886,6 @@ fn build_summary(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec<SummaryScr
             set(&mut row, k, v);
         }
         screens.push(row);
-        canvas_screens.push(SummaryScreen {
-            id: s.id.clone(),
-            default_state: s.default_state.clone(),
-            evidence: s.evidence.clone(),
-            states,
-        });
     }
     let tt = &t.totals;
     let mut counts = obj! {
@@ -959,12 +958,7 @@ fn build_summary(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec<SummaryScr
         "warnings" => warnings,
         "screens" => screens,
     };
-    Ok((summary, canvas_screens))
-}
-
-/// `GET /summary`.
-pub fn summary(st: &LiveState, p: &Project) -> ApiResult<Json> {
-    summary_with_screens(st, p).map(|(s, _)| s)
+    Ok(summary)
 }
 
 fn tracked_review(st: &LiveState, p: &Project) -> ApiResult<Json> {
@@ -1032,17 +1026,20 @@ pub fn thumbs(p: &Project) -> HashSet<String> {
 pub fn canvas(st: &LiveState, p: &Project, strict: bool) -> ApiResult<Json> {
     let flow = p.flow()?;
     let m = p.manifest()?;
-    let (_, sum) = summary_with_screens(st, p)?;
+    let sum = summary(st, p)?;
     let thumbs = thumbs(p);
-    let doc = canvas::build(&CanvasInput {
-        manifest: &m.tree,
-        flow: &flow.tree,
-        states: &flow.states_tree,
-        summary: Some(&sum),
-        live_field: !strict,
-        thumbs: Some(&thumbs),
-    })
-    .map_err(ApiError::bad)?;
+    let doc = turboux_contract::canvas::build_canvas_doc(
+        &m.tree,
+        &flow.tree,
+        &flow.states_tree,
+        Some(&sum),
+        &turboux_contract::canvas::CanvasOptions {
+            live_field: !strict,
+            thumbs: Some(&thumbs),
+            base: None,
+        },
+    )
+    .map_err(|e| ApiError::bad(e.to_string()))?;
     let saved = match &st.inner().canvas_store {
         None => None,
         Some(store) => store
@@ -1066,7 +1063,7 @@ pub fn canvas(st: &LiveState, p: &Project, strict: bool) -> ApiResult<Json> {
         }
     }
     if positions.is_empty() {
-        for (id, x, y) in &doc.positions {
+        for (id, x, y) in &doc.layout.positions {
             if ids.contains(id) {
                 positions.insert(
                     id.as_str().into(),
@@ -1290,14 +1287,12 @@ pub fn scene_view(
         &scene::SceneOptions {
             project_id: p.id.as_str(),
             state: state.filter(|s| !s.is_empty()),
-            tokens: &tokens,
+            viewport: obj! { "width" => num(w), "height" => num(h), "safeArea" => num(0.06) },
+            tokens: Json::Object(tokens),
             title: flow_screen.title.as_deref().filter(|t| !t.is_empty()),
-            width: w,
-            height: h,
-            safe_area: 0.06,
         },
     )
-    .map_err(|e| ApiError::status(404, e))?;
+    .map_err(|e| ApiError::status(404, e.to_string()))?;
     let errs = scene::validate_scene(&doc);
     if !errs.is_empty() {
         let shown: Vec<&str> = errs.iter().take(5).map(String::as_str).collect();

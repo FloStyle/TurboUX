@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use turboux_core::ids::ScreenId;
+use turboux_core::ids::{ItemName, ScreenId};
 use turboux_core::json::{Json, ObjectMap};
 use turboux_core::model::service::{JobArgs, JobType};
 use turboux_live::jobs::{host_tools, ToolRunner, ToolSet};
@@ -136,6 +136,105 @@ async fn in_process_jobs_run_with_no_worker() {
     assert_eq!(page, source, "publish-page is the exact build");
     st.shutdown(Duration::from_secs(5)).await;
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn put(path: &Path, text: &str) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// A fake game tree (names only: the index never opens an asset) named in `project.json`.
+fn add_game(dir: &Path) -> PathBuf {
+    let game = dir.with_extension("game");
+    let _ = std::fs::remove_dir_all(&game);
+    for rel in ["Content/UI/WBP_MainMenu.uasset", "Content/UI/T_Icon.uasset"] {
+        put(&game.join(rel), "not a real asset");
+    }
+    put(
+        &game.join("Source/Demo/Public/MenuWidget.h"),
+        "#pragma once
+UCLASS()
+class DEMO_API UMenuWidget : public UUserWidget
+{
+};
+",
+    );
+    let file = dir.join("project.json");
+    let mut m: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    m["game"] = serde_json::json!({ "root": game.to_string_lossy(), "content": ["Content"],
+        "source": ["Source"], "assetPrefixes": ["WBP_", "T_"] });
+    std::fs::write(&file, serde_json::to_vec_pretty(&m).unwrap()).unwrap();
+    game
+}
+
+/// A concept of the menu screen: the layers are the scene of the frozen contract, with one
+/// layer moved, as the concept tests of the reference make it.
+fn add_concept(dir: &Path) {
+    let bytes = std::fs::read(dir.join("screens/menu/rev-1/contract.json")).unwrap();
+    let contract = turboux_core::json::parse(&bytes, 1 << 26, "contract.json").unwrap();
+    let scene = turboux_contract::scene::contract_to_scene(
+        &contract,
+        &turboux_contract::scene::SceneOptions {
+            project_id: "live-demo",
+            state: None,
+            viewport: Json::Null,
+            tokens: Json::Null,
+            title: None,
+        },
+    )
+    .unwrap();
+    let mut layers: serde_json::Value = serde_json::to_value(&scene).unwrap();
+    if let Some(first) = layers["nodes"][0]["children"][0]["box"]["x"].as_f64() {
+        layers["nodes"][0]["children"][0]["box"]["x"] = serde_json::json!(first + 10.0);
+    }
+    let c = dir.join("concepts/menu/c1");
+    put(&c.join("layers.json"), &layers.to_string());
+    put(
+        &c.join("concept.json"),
+        &serde_json::json!({ "version": 1, "id": "c1", "screen": "menu", "state": "menu.main",
+            "title": "Menu v2", "author": "artist", "date": "2026-12-04", "image": "image.png",
+            "layers": "layers.json", "provenance": "authored", "status": "open" })
+        .to_string(),
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unreal_index_and_concept_diff_run_in_process() {
+    let dir = demo("game");
+    let game = add_game(&dir);
+    let st = state(&dir);
+    let v = run(&st, JobType::UnrealIndex, JobArgs::UnrealIndex).await;
+    assert_eq!(status(&v), "done", "{}", log_of(&v));
+    let index = std::fs::read_to_string(dir.join(".turboux/unreal-index.json")).unwrap();
+    assert!(index.contains("WBP_MainMenu") && index.contains("UMenuWidget"), "{index}");
+    let v = run(
+        &st,
+        JobType::Freeze,
+        JobArgs::Freeze {
+            screen: ScreenId::new("menu").unwrap(),
+            note: None,
+        },
+    )
+    .await;
+    assert_eq!(status(&v), "done", "{}", log_of(&v));
+    add_concept(&dir);
+    let v = run(
+        &st,
+        JobType::ConceptDiff,
+        JobArgs::ConceptDiff {
+            screen: ScreenId::new("menu").unwrap(),
+            concept: ItemName::new("c1").unwrap(),
+            propose: false,
+        },
+    )
+    .await;
+    assert_eq!(status(&v), "done", "{}", log_of(&v));
+    let diff = std::fs::read_to_string(dir.join("concepts/menu/c1/diff.json")).unwrap();
+    assert!(diff.contains("matched"), "{diff}");
+    st.shutdown(Duration::from_secs(5)).await;
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&game);
 }
 
 #[tokio::test(flavor = "multi_thread")]
