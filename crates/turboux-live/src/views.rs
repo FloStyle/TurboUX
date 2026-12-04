@@ -751,13 +751,12 @@ pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec
         .get(&id)
         .filter(|(s, _)| *s == sig)
         .map(|(_, v)| v.clone());
-    let value = match hit {
-        Some(v) => v,
-        None => {
-            let v = Arc::new(build_summary(st, p)?);
-            crate::state::lock(&st.inner().summary_cache).insert(id, (sig, v.clone()));
-            v
-        }
+    let value = if let Some(v) = hit {
+        v
+    } else {
+        let v = Arc::new(build_summary(st, p)?);
+        crate::state::lock(&st.inner().summary_cache).insert(id, (sig, v.clone()));
+        v
     };
     // The running job lives in memory, not in a file: it is set on every answer.
     let mut summary = value.0.clone();
