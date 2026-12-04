@@ -1,0 +1,21 @@
+[package]
+name = "turboux-contract"
+version = "0.1.0"
+description = "Screen contracts, bindings, scene export, flow and tracker pages, kit and feedback of TurboUX live projects"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+turboux-core = { path = "../turboux-core" }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+thiserror = "=2.0.21"
+# Linear-time matching for the patterns of the reference (header scan, selectors, CSS rules).
+regex = { version = "=1.13.1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+# Inflate of the golden PNG pictures (thumbnails of the flow and tracker pages).
+miniz_oxide = "=0.8.9"
