@@ -1,6 +1,3 @@
-// DOM helpers and the stylesheet of the live panels. All class names start with "lv-" and every
-// color reads an application custom property first, so the panels follow the chrome theme.
-export const LIVE_CSS = `
 .lv{font:13px/1.4 system-ui,"Segoe UI",sans-serif;color:var(--chrome-ink,#ededed);min-width:0}
 .lv *{box-sizing:border-box}
 .lv :focus-visible{outline:2px solid var(--chrome-accent,#bbb);outline-offset:1px}
@@ -210,63 +207,3 @@ export const LIVE_CSS = `
 .lv-layer[aria-selected=true]{background:var(--chrome-active,#404040);box-shadow:inset 2px 0 0 var(--chrome-accent,#bbb)}
 .lv-layer .lv-badge{height:15px;font-size:10px;max-width:40%;overflow:hidden;text-overflow:ellipsis}
 .lv-kv-style dd{display:grid;gap:0}
-`;
-
-// h('div', {class: 'x', onclick: fn, 'aria-label': 'y'}, child, 'text', [more])
-export function lvH(tag, props, ...kids) {
- const el = document.createElement(tag);
- if (props) for (const [k, v] of Object.entries(props)) {
-  if (v == null || v === false) continue;
-  if (k === 'class') el.className = v;
-  else if (k === 'text') el.textContent = v;
-  else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-  else if (k === 'value') el.value = v;
-  else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'open' || k === 'hidden') el[k] = !!v;
-  else el.setAttribute(k, v === true ? '' : String(v));
- }
- lvAppend(el, kids);
- return el;
-}
-export function lvAppend(el, kids) {
- for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
- return el;
-}
-export const lvBtn = (label, onclick, cls = '', props = {}) => lvH('button', { type: 'button', class: ('lv-btn ' + cls).trim(), onclick, ...props }, label);
-export function lvSelect(options, value, props = {}) {
- const s = lvH('select', props);
- for (const o of options) { const [v, label] = Array.isArray(o) ? o : [o, o]; s.append(lvH('option', { value: v, selected: v === value }, label)); }
- if (value != null && !options.some(o => (Array.isArray(o) ? o[0] : o) === value)) s.append(lvH('option', { value, selected: true }, value));
- return s;
-}
-export const lvField = (label, control) => lvH('label', { class: 'lv-field' }, label, control);
-export const lvEmpty = text => lvH('p', { class: 'lv-empty' }, text);
-export const lvLoading = (text = 'Loading') => lvH('p', { class: 'lv-loading', role: 'status' }, text);
-export function lvError(error, retry) {
- const text = error && error.offline ? 'The service does not answer. Check that the TurboUX server runs.' : 'Could not load: ' + ((error && error.message) || error);
- return lvH('div', { class: 'lv-error', role: 'alert' }, lvH('div', null, text), retry ? lvBtn('Retry', retry) : null);
-}
-export function lvMsg() { return lvH('output', { class: 'lv-msg', 'aria-live': 'polite' }); }
-export function lvSay(out, text, kind = '') { out.textContent = text || ''; if (kind) out.dataset.kind = kind; else delete out.dataset.kind; }
-export function lvHead(title, sub, ...tools) {
- return lvH('div', { class: 'lv-head' }, lvH('h2', null, title), sub ? lvH('span', { class: 'lv-sub' }, sub) : null, ...tools);
-}
-export function lvDetails(label, count, open, ontoggle, ...body) {
- const d = lvH('details', { class: 'lv-details', open }, lvH('summary', null, lvH('span', { class: 'lv-clip' }, label), count != null ? lvH('span', { class: 'lv-sum-count' }, count) : null), lvH('div', null, ...body));
- if (ontoggle) d.addEventListener('toggle', () => ontoggle(d.open, d));
- return d;
-}
-// Two-step button: the first press arms it, the second within 4 s does the action.
-export function lvConfirmBtn(label, confirmLabel, action, cls = '') {
- let timer = null;
- const b = lvBtn(label, () => {
-  if (!timer) { b.textContent = confirmLabel; b.classList.add('lv-btn-danger'); timer = setTimeout(reset, 4000); return; }
-  reset(); action();
- }, cls);
- function reset() { clearTimeout(timer); timer = null; b.textContent = label; b.classList.remove('lv-btn-danger'); }
- return b;
-}
-export function lvStore(key, value) {
- try { if (value === undefined) return localStorage.getItem(key) || ''; localStorage.setItem(key, value); } catch { /* storage can be blocked */ }
- return value || '';
-}
-export function lvColor(value) { return /^(#|rgb|hsl)/i.test(String(value || '').trim()); }
