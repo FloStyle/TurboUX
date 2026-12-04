@@ -17,6 +17,7 @@ import { buildSurface, syncSurface, focusSurface, node, promptButton } from './v
 import { connectInput, intentGlyphs } from './input.js';
 import { createGuide } from './guide.js';
 import { packageText, setLocalAssets, startupFlow } from './package-data.js';
+import { createLiveHost } from './live-host.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -146,12 +147,21 @@ function selectScreen(id, edit = false) {
   else if (editor.isEditing()) $('edit-toggle').click();
 }
 const shell = mountShell();
-const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true) });
+// The live host needs the service key, which connectService reads after the canvas exists.
+let resolveService; const serviceForLive = new Promise(resolve => { resolveService = resolve; });
+const liveMessage = text => { $('canvas-feedback').textContent = text; };
+const liveHost = createLiveHost({ service: serviceForLive, getFlow: () => flowEditor, getEditor: () => editor, message: liveMessage, openCanvas: async (project, revision) => {
+  await load(() => JSON.stringify(project));
+  const service = await serviceReady;
+  if (editor.snapshot()?.working.id === project.working.id) service?.adopt?.(project.working.id, revision);
+} });
+const flowEditor = createFlow({ editor, preview: id => selectScreen(id), editScreen: id => selectScreen(id, true), liveCanvas: liveHost.canvas });
 shell.compactCommands();
 decorateShell();
 document.addEventListener('turboui-assets-ready',()=>{flowEditor.show();if(state)render(false);});
 const openAssets=mountAssetLibrary(editor,()=>flowEditor.selectionContext());document.addEventListener('turboui-assets',openAssets);
 const serviceReady=connectService(editor, async (data,options={}) => load(() => JSON.stringify({format:'turboui-project',version:1,baseline:data.baseline,working:data.working,editor:data.editor,revision:data.revision}), undefined, true,false,null,options.guard),()=>flowEditor.captureCamera().selected,()=>flowEditor.selectionContext(),()=>[...sessions.values()].map(entry=>entry.project.working.id));
+serviceReady.then(resolveService,()=>resolveService(null));liveHost.onProjects(()=>renderProjects());
 function rememberProject() {
   if (!currentSession) return;
   sessions.set(currentSession, { project: editor.snapshot(), files: selectedLocalFiles, private: privateActive, camera: flowEditor.captureCamera(), representation: canvas.dataset.mode });
@@ -164,7 +174,8 @@ function renderProjects() {
   const actions = [...(startupFlow?[["project-example",startupFlow.title]]:[]), ['demo', 'Signal Range example'], ['new', 'New project…'], ['import', 'Import project…'], ['folder', 'Open capture folder…'], ['remove', 'Remove current project']].map(([id, label]) => { const option = node('option', '', label); option.value = id; return option; });
   const group = node('optgroup'); group.label = 'Open projects (this session)'; group.append(...entries);
   const library = node('optgroup'); library.label = 'Examples and project actions'; library.append(...actions);
-  picker.replaceChildren(group, library); picker.value = currentSession ?? (startupFlow ? 'project-example' : 'demo');
+  const live = node('optgroup'); live.label = 'Live projects (local service)'; live.append(...liveHost.projects().map(item => { const option = node('option', '', item.title + ' \u00b7 ' + item.screens + ' screens'); option.value = 'live:' + item.id; return option; }));
+  picker.replaceChildren(group, ...(live.children.length ? [live] : []), library); picker.value = currentSession ?? (startupFlow ? 'project-example' : 'demo');
   shell.renderTabs([...sessions].map(([id,item])=>({id,title:item.project.working.title,dirty:Boolean(item.project.sessionDirty)})),currentSession,{select:id=>{if(id!==currentSession){picker.value=id;picker.dispatchEvent(new Event('change'));}},close:closeProject,create:()=>{picker.value='new';picker.dispatchEvent(new Event('change'));}});
 
 }
@@ -185,6 +196,12 @@ $('project-selector').addEventListener('change', async event => {
   if (choice === 'import') { importFile.click(); renderProjects(); return; }
   if (choice === 'folder') { attachingImages = false; privateFolder.click(); renderProjects(); return; }
   if(choice==='remove'){await closeProject(currentSession);return;}
+  if (choice.startsWith('live:')) {
+    const id = choice.slice(5), open = [...sessions.values()].find(item => item.project.working.screens.some(screen => screen.live?.project === id));
+    try { if (open) await load(() => JSON.stringify({ format: 'turboui-project', version: 1, ...open.project }), open.files, false, open.private, open); else await liveHost.open(id); }
+    catch (error) { $('authoring-status').textContent = 'Live project not opened. ' + error.message; }
+    renderProjects(); return;
+  }
 
   let entry = sessions.get(choice);
   if (!entry && ['project-example', 'demo'].includes(choice)) {
@@ -626,6 +643,7 @@ async function load(source, localFiles, preserveAssets = false, bundledPrivate =
   projectInputProfile = project.working.authoring?.deviceProfile ?? null;
   registerProjectPresets(project.working.authoring?.presets??[]);
   editor.accept(project);
+  liveHost.attach(project.working);
   rememberProject(); renderProjects();
   const { width, height, safeArea } = spec.viewport;
   canvas.style.setProperty('--ratio', width / height);
@@ -747,14 +765,30 @@ async function recoverTabs(){
 function offerRecovery(){
  if(!pendingRecovery?.tabs.length){pendingRecovery=null;return;}
  const restore=node('button','','Recover '+pendingRecovery.tabs.length+' tabs');restore.type='button';restore.title='Restore local models and camera state. Browser-selected image files need reattachment.';
- const dismiss=node('button','','Discard recovery');dismiss.type='button';dismiss.title='Delete the previous local tab recovery copy';const wrap=node('div','tab-recovery');wrap.append(restore,dismiss);shell.tabs.after(wrap);
+ const dismiss=node('button','','Discard recovery');dismiss.type='button';dismiss.title='Delete the previous local tab recovery copy';const wrap=node('div','tab-recovery');wrap.setAttribute('role','status');wrap.append(node('span','','Tabs of the last session are kept in this browser.'),restore,dismiss);shell.tabs.after(wrap);
  dismiss.onclick=()=>{if(!confirm('Delete the previous local tab recovery copy? Saved service revisions and exported files remain.'))return;try{discardRecovery();}catch(error){$('authoring-status').textContent=error.message;}};
  restore.onclick=async()=>{restore.disabled=true;try{await recoverTabs();}catch(error){$('authoring-status').textContent='Recovery retained. '+error.message;}finally{restore.disabled=false;}};
 }
 const workspaces=mountWorkspaces(editor,flowEditor);
 offerRecovery();
-if (startupFlow) load(() => JSON.stringify(startupFlow), undefined, false, true);
-else openExample();
+// A link can name a live project: index.html?live=<project id>. Without one, a served application opens the
+// first live project of the service (the demo project on a first start). A file has no service.
+const requestedLive = new URLSearchParams(location.search).get('live');
+const served = location.protocol === 'http:' || location.protocol === 'https:';
+const liveFailed = error => { $('authoring-status').textContent = 'Live project not opened. ' + error.message; };
+if (startupFlow) { load(() => JSON.stringify(startupFlow), undefined, false, true); if (requestedLive) liveHost.ready.then(api => api && liveHost.open(requestedLive)).catch(liveFailed); }
+else if (!served) openExample();
+else {
+  // The generic example is the fallback only: no live project, or a failed open. A tab that the user restored meanwhile wins.
+  const fallback = () => { if (!sessions.size) return openExample(); };
+  liveHost.ready.then(async api => {
+    if (sessions.size) return;
+    const id = requestedLive || liveHost.projects()[0]?.id;
+    if (!api || !id) return fallback();
+    try { await liveHost.open(id); } catch (error) { liveFailed(error); }
+    if (!sessions.size) await fallback();
+  }, fallback);
+}
 
 serviceReady.then(service=>{if(service)mountSessionBridge({servicePanel:service,recovery:recoverySnapshot,guide:guideReader,api:service.api,withAgent:service.withAgent,editor,flow:flowEditor,workspaces,offline:openAssets,representation:()=>canvas.dataset.mode,
  tabs:()=>[...sessions].map(([id,entry])=>({id,projectId:entry.project.working.id,title:entry.project.working.title,active:id===currentSession,dirty:!!entry.project.sessionDirty})),
