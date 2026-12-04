@@ -23,6 +23,16 @@ Project folders remain separate from the application. Use Export / Import → Im
 
 Save writes a revision to the local service. Project JSON retains authored models; portable export also binds and verifies referenced image/font assets. Importing a portable project opens an unsaved draft. Existing `turboui-project` JSON, `.turboui` archives, MCP tool names, storage keys and authentication headers remain compatible; `turboux-project` is accepted as a JSON format alias.
 
+## Open a live project
+
+A live project is a project folder (format v2) in which each screen is the real interactive page of the mockup. The Node server serves live projects; the Rust host does not serve them yet.
+
+1. Run `npm ci`, then `node server/app.js`. The first start copies the generic demo project `examples/live-demo` into the data root and serves the copy. To open your own project, run `node server/app.js --project "<project folder>"`.
+2. Open the printed address. The application opens the first live project. **Project** lists the live projects under **Live projects (local service)**.
+3. Double-click a frame to open its Live view (states, Inspect, Comment, AI content, Grid, Edit). Use **Play** to play the whole flow: the canvas follows the current screen. **Alt+Shift+X** or **Exit Play** stops Play. The live panels are in **Panels**.
+
+The `tux` command line (`node tux/bin/tux.mjs help`) splits a single-file page into a project, builds it, captures and compares its golden set, and runs the lint rules. See [live projects](docs/live-projects.md) and [tux](tux/README.md).
+
 See [SVG reference and Figma interchange limits](docs/figma-adapter.md). SVG/browser and adapter-fixture checks do not establish live Figma acceptance.
 
 ## Build and verification
