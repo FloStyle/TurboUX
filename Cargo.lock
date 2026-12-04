@@ -1898,19 +1898,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "turboux-cli"
-version = "0.1.0"
-dependencies = [
- "regex",
- "serde_json",
- "sha2",
- "turboux-build",
- "turboux-contract",
- "turboux-core",
- "turboux-lint",
-]
-
-[[package]]
 name = "turboux-capture"
 version = "0.1.0"
 dependencies = [
@@ -1926,6 +1913,19 @@ dependencies = [
  "turboux-build",
  "turboux-core",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "turboux-cli"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "sha2",
+ "turboux-build",
+ "turboux-contract",
+ "turboux-core",
+ "turboux-lint",
 ]
 
 [[package]]
@@ -1963,14 +1963,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "turboux-text"
-version = "0.1.0"
-dependencies = [
- "regex",
- "turboux-core",
-]
-
-[[package]]
 name = "turboux-live"
 version = "0.1.0"
 dependencies = [
@@ -1996,6 +1988,14 @@ dependencies = [
  "turboux-lint",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "turboux-text"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "turboux-core",
 ]
 
 [[package]]
