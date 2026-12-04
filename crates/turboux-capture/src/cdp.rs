@@ -532,48 +532,44 @@ impl Page {
         load.borrow_and_update();
         lock(&self.state.inner).inflight.clear();
         let t0 = Instant::now();
-        // The navigation commits only when the old document lets go. A script of the old
-        // document that runs for a long time holds it: stop that script once and try again.
-        let half = timeout / 2;
-        let nav = match self
-            .send_with("Page.navigate", json!({ "url": url }), half)
-            .await
-        {
-            Err(CaptureError::Timeout(_)) => {
-                let _ = self
-                    .send_with(
-                        "Runtime.terminateExecution",
-                        json!({}),
-                        Duration::from_secs(2),
-                    )
-                    .await;
-                self.send_with(
-                    "Page.navigate",
-                    json!({ "url": url }),
-                    timeout
-                        .saturating_sub(t0.elapsed())
-                        .max(Duration::from_secs(1)),
-                )
-                .await?
-            }
-            other => other?,
-        };
-        if let Some(e) = s(&nav, "errorText") {
-            return Err(CaptureError::Invalid(format!(
-                "navigate {}: {e}",
-                cut(url, 200)
-            )));
-        }
-        let left = timeout.saturating_sub(t0.elapsed());
-        match tokio::time::timeout(left, load.changed()).await {
-            Ok(Ok(())) => {}
-            Ok(Err(_)) => return Err(CaptureError::Connection("page closed".to_owned())),
-            Err(_) => {
-                return Err(CaptureError::Timeout(format!(
-                    "load timeout ({} ms): {}",
-                    timeout.as_millis(),
-                    cut(url, 200)
-                )))
+        // The load event, not the answer of `Page.navigate`, ends the wait: the browser can send
+        // the answer late (or never) when the page starts a navigation of its own at the same
+        // time, while the new document loads normally.
+        let nav = self.send_with("Page.navigate", json!({ "url": url }), timeout);
+        tokio::pin!(nav);
+        let mut nav_done = false;
+        let deadline = tokio::time::sleep(timeout);
+        tokio::pin!(deadline);
+        loop {
+            tokio::select! {
+                r = &mut nav, if !nav_done => {
+                    nav_done = true;
+                    match r {
+                        Ok(v) => {
+                            if let Some(e) = s(&v, "errorText") {
+                                return Err(CaptureError::Invalid(format!(
+                                    "navigate {}: {e}",
+                                    cut(url, 200)
+                                )));
+                            }
+                        }
+                        Err(CaptureError::Timeout(_)) => {}
+                        Err(e) => return Err(e),
+                    }
+                }
+                c = load.changed() => {
+                    if c.is_err() {
+                        return Err(CaptureError::Connection("page closed".to_owned()));
+                    }
+                    break;
+                }
+                () = &mut deadline => {
+                    return Err(CaptureError::Timeout(format!(
+                        "load timeout ({} ms): {}",
+                        timeout.as_millis(),
+                        cut(url, 200)
+                    )));
+                }
             }
         }
         if let Some(ready) = ready {
