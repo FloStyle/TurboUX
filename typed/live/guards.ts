@@ -182,7 +182,9 @@ export function flow(v: unknown): V.FlowView | null {
   });
   return { screens, groups: mapList(v['groups'], x => { const t = idTitle(x); return t ? { id: t.id, title: t.title } : null; }) };
 }
-function issue(x: unknown): C.TrackerIssue | null {
+// An older tracker file gives an issue as a plain text: it reads as an open issue with a numbered ID.
+function issue(x: unknown, n: number): C.TrackerIssue | null {
+  if (typeof x === 'string' && x.trim()) return { id: 'issue-' + String(n + 1).padStart(2, '0'), text: x, class: null, source: null, state: 'open' };
   if (!isObj(x) || typeof x['id'] !== 'string') return null;
   const i: C.TrackerIssue = { id: x['id'], text: str(x['text']), class: strOrNull(x['class']), source: strOrNull(x['source']) };
   const st = ISSUE_STATE.find(s => s === x['state']);
@@ -191,7 +193,7 @@ function issue(x: unknown): C.TrackerIssue | null {
 }
 function screenStatus(x: unknown): C.ScreenStatus | null {
   if (!isObj(x)) return null;
-  return { evidence: evidence(x['evidence']), game: strOrNull(x['game']), owner: strOrNull(x['owner']), native: strings(x['native']), notes: str(x['notes']), issues: mapList(x['issues'], issue) };
+  return { evidence: evidence(x['evidence']), game: strOrNull(x['game']), owner: strOrNull(x['owner']), native: strings(x['native']), notes: str(x['notes']), issues: list(x['issues']).map(issue).filter((y): y is C.TrackerIssue => y !== null) };
 }
 export function tracker(v: unknown): V.TrackerView | null {
   if (!isObj(v)) return null;
