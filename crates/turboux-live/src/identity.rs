@@ -168,8 +168,38 @@ impl IdentityProvider for LocalKey {
     }
 }
 
-/// The user of a request, resolved by the provider of the state. Rejection: 401 with the
-/// message of the reference.
+/// A user that a session layer in front of the router authenticated (the hosted sign-in,
+/// [`crate::oidc::gate`]). Only that layer puts it in the request extensions; a client cannot
+/// set an extension.
+#[derive(Clone, Debug)]
+pub struct SessionUser(User);
+
+impl SessionUser {
+    pub(crate) fn new(user: User) -> Self {
+        SessionUser(user)
+    }
+
+    /// The user.
+    pub fn user(&self) -> &User {
+        &self.0
+    }
+}
+
+/// The user of a request: the [`SessionUser`] of the extensions when a session layer put one
+/// there, else the provider's answer for the headers.
+pub fn request_user(
+    provider: &dyn IdentityProvider,
+    headers: &HeaderMap,
+    extensions: &axum::http::Extensions,
+) -> Option<User> {
+    extensions
+        .get::<SessionUser>()
+        .map(|s| s.0.clone())
+        .or_else(|| provider.resolve(headers))
+}
+
+/// The user of a request, resolved by [`request_user`]. Rejection: 401 with the message of
+/// the reference.
 #[derive(Clone, Debug)]
 pub struct AuthUser(pub User);
 
@@ -183,9 +213,7 @@ impl<S: HasIdentity + Send + Sync> FromRequestParts<S> for AuthUser {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
-        state
-            .identity()
-            .resolve(&parts.headers)
+        request_user(state.identity().as_ref(), &parts.headers, &parts.extensions)
             .map(AuthUser)
             .ok_or(ApiError::Unauthorized)
     }
