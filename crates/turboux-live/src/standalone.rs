@@ -34,6 +34,8 @@ use turboux_core::json::{self, Json};
 use crate::error::{json_response, ApiError, ApiResult};
 use crate::identity::{IdentityProvider, LocalKey, Role, User};
 use crate::jobs::{ToolRunner, WorkerProcess};
+use crate::oidc::config::{AuthMode, OidcConfig};
+use crate::oidc::{self, Oidc};
 use crate::security::{constant_time_eq, HostPolicy};
 use crate::state::{CanvasStore, LiveConfig, LiveState, SavedProject};
 use crate::{obj, tree};
@@ -65,6 +67,13 @@ pub struct Args {
     pub no_demo: bool,
     /// Options given on the command line, for `--dry-run`.
     pub given: Vec<&'static str>,
+    /// Authentication mode (`--auth local|oidc`; default: `TURBOUX_AUTH`, else `local`).
+    pub auth: Option<String>,
+    /// External origin of a hosted service (`--public-url`; default: `TURBOUX_PUBLIC_URL`).
+    pub public_url: Option<String>,
+    /// Proxy hops trusted for `X-Forwarded-For` (`--trust-proxy`; default:
+    /// `TURBOUX_TRUST_PROXY`, else 0).
+    pub trust_proxy: Option<String>,
 }
 
 /// Default port of the binary (the port range of this service is 4431 to 4439).
@@ -135,9 +144,12 @@ pub fn parse_args(argv: &[String], cwd: &Path) -> Result<Args, String> {
             "--worker" => a.worker = Some(value),
             "--data-root" => a.data_root = Some(abs(&value)),
             "--token" => a.token = Some(value),
+            "--auth" => a.auth = Some(value),
+            "--public-url" => a.public_url = Some(value),
+            "--trust-proxy" => a.trust_proxy = Some(value),
             other => {
                 return Err(format!(
-                    "Unknown argument {other} (use --project, --port, --host, --app-root, --worker, --data-root, --token, --stop-on-stdin-eof)"
+                    "Unknown argument {other} (use --project, --port, --host, --app-root, --worker, --data-root, --token, --auth, --public-url, --trust-proxy, --stop-on-stdin-eof)"
                 ))
             }
         }
@@ -283,6 +295,8 @@ struct Host {
     live: LiveState,
     store: Arc<MiniStore>,
     key: Arc<LocalKey>,
+    identity: Arc<dyn IdentityProvider>,
+    oidc: Option<Arc<Oidc>>,
     token: Arc<String>,
     policy: Arc<HostPolicy>,
     app_root: Option<Arc<PathBuf>>,
@@ -290,13 +304,19 @@ struct Host {
 }
 
 async fn guard(State(h): State<Host>, request: Request, next: Next) -> Response {
-    if !h.policy.allows(request.headers()) {
+    // Probes of a container platform reach the pod address, not the public host name. These
+    // two routes give no data.
+    let probe =
+        h.oidc.is_some() && [oidc::HEALTH_PATH, oidc::READY_PATH].contains(&request.uri().path());
+    if !probe && !h.policy.allows(request.headers()) {
         return json_response(
             StatusCode::FORBIDDEN,
             &obj! { "error" => "Host/origin rejected", "code" => "forbidden" },
         );
     }
-    if request.uri().path() == "/mcp" || request.uri().path().starts_with("/mcp/") {
+    // A hosted service has no MCP endpoint (and no MCP token): the gate answers there.
+    let mcp = request.uri().path() == "/mcp" || request.uri().path().starts_with("/mcp/");
+    if h.oidc.is_none() && mcp {
         let auth = request
             .headers()
             .get(header::AUTHORIZATION)
@@ -317,17 +337,23 @@ async fn session(State(h): State<Host>) -> Response {
     json_response(StatusCode::OK, &obj! { "key" => h.key.key() })
 }
 
-fn session_user(h: &Host, request_headers: &axum::http::HeaderMap) -> Option<User> {
-    h.key.resolve(request_headers)
+fn session_user(h: &Host, request: &Request) -> Option<User> {
+    crate::identity::request_user(h.identity.as_ref(), request.headers(), request.extensions())
 }
 
 async fn projects_save(State(h): State<Host>, request: Request) -> Response {
-    let Some(user) = session_user(&h, request.headers()) else {
+    let Some(user) = session_user(&h, &request) else {
         return ApiError::Unauthorized.into_response();
     };
     if let Err(e) = user.require(Role::Editor) {
         return e.into_response();
     }
+    // A hosted session names the actor; the local application keeps the reference text.
+    let actor = if h.identity.trusts_client_names() {
+        "human".to_owned()
+    } else {
+        user.name.clone()
+    };
     let bytes = match crate::security::read_body(request.into_body(), None, MAX_RECORD).await {
         Ok(b) => b,
         Err(e) => return e.into_response(),
@@ -344,7 +370,7 @@ async fn projects_save(State(h): State<Host>, request: Request) -> Response {
             &id,
             expected,
             body.get("data").cloned().unwrap_or(Json::Null),
-            "human",
+            &actor,
         )
     })
     .await;
@@ -355,7 +381,7 @@ async fn projects_save(State(h): State<Host>, request: Request) -> Response {
 }
 
 async fn projects_read(State(h): State<Host>, request: Request) -> Response {
-    if session_user(&h, request.headers()).is_none() {
+    if session_user(&h, &request).is_none() {
         return ApiError::Unauthorized.into_response();
     }
     let path = request.uri().path().to_owned();
@@ -376,7 +402,7 @@ async fn projects_read(State(h): State<Host>, request: Request) -> Response {
 async fn app_file(State(h): State<Host>, request: Request) -> Response {
     if request.uri().path().starts_with("/api/") {
         // An unknown API route still needs the key first, as in the reference.
-        return if session_user(&h, request.headers()).is_some() {
+        return if session_user(&h, &request).is_some() {
             ApiError::NotFound
         } else {
             ApiError::Unauthorized
@@ -542,6 +568,8 @@ pub struct Running {
     pub token: String,
     /// The live state (tests read its caches).
     pub live: LiveState,
+    /// The hosted sign-in, in `oidc` mode.
+    pub oidc: Option<Arc<Oidc>>,
     stop: tokio::sync::watch::Sender<bool>,
     task: tokio::task::JoinHandle<Result<(), String>>,
 }
@@ -578,9 +606,57 @@ fn token_of(args: &Args, data: &Path) -> Result<String, String> {
     }
 }
 
-/// Starts the server on the arguments. Fails with a plain message (bad host, project, port).
+/// How a server authenticates requests.
+#[derive(Debug)]
+pub enum AuthSetup {
+    /// The local session key (`TURBOUX_AUTH=local`).
+    Local,
+    /// Hosted sign-in with this configuration (`TURBOUX_AUTH=oidc`).
+    Oidc(Box<OidcConfig>),
+}
+
+/// The authentication of the arguments and the environment: `--auth` (else `TURBOUX_AUTH`),
+/// and in `oidc` mode the `TURBOUX_*` variables, with `--public-url` and `--trust-proxy` in
+/// place of their variables. Fails with a message that names the variable.
+pub fn auth_from(args: &Args, env: &dyn Fn(&str) -> Option<String>) -> Result<AuthSetup, String> {
+    let mode = args
+        .auth
+        .clone()
+        .or_else(|| env("TURBOUX_AUTH"))
+        .unwrap_or_default();
+    match AuthMode::parse(&mode).map_err(|e| e.0)? {
+        AuthMode::Local => Ok(AuthSetup::Local),
+        AuthMode::Oidc => {
+            let get = |k: &str| match k {
+                "TURBOUX_PUBLIC_URL" => args.public_url.clone().or_else(|| env(k)),
+                "TURBOUX_TRUST_PROXY" => args.trust_proxy.clone().or_else(|| env(k)),
+                _ => env(k),
+            };
+            OidcConfig::from_vars(&get)
+                .map(|c| AuthSetup::Oidc(Box::new(c)))
+                .map_err(|e| e.0)
+        }
+    }
+}
+
+/// Starts the server on the arguments and the environment. Fails with a plain message (bad
+/// host, project, port, configuration).
 pub async fn start(args: &Args) -> Result<Running, String> {
-    if ["0.0.0.0", "::", "", "[::]"].contains(&args.host.as_str()) {
+    let auth = auth_from(args, &|k| std::env::var(k).ok())?;
+    start_with(args, auth, None).await
+}
+
+/// Starts the server with an explicit authentication, on `listener` when given (a test binds
+/// port 0 first, so the public URL can name the port), else on `--host` and `--port`.
+pub async fn start_with(
+    args: &Args,
+    auth: AuthSetup,
+    listener: Option<tokio::net::TcpListener>,
+) -> Result<Running, String> {
+    let hosted = matches!(auth, AuthSetup::Oidc(_));
+    // A hosted service sits behind a TLS proxy and checks the Host of its public URL, so it
+    // may bind any address. The local application keeps a named host.
+    if !hosted && ["0.0.0.0", "::", "", "[::]"].contains(&args.host.as_str()) {
         return Err("--host needs the name or address that clients use; a wildcard address cannot pass the Host check".to_owned());
     }
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
@@ -588,8 +664,31 @@ pub async fn start(args: &Args) -> Result<Running, String> {
         .data_root
         .clone()
         .unwrap_or_else(|| cwd.join(".runtime-live"));
-    let token = token_of(args, &data)?;
     let key = Arc::new(LocalKey::generate());
+    let oidc = match auth {
+        AuthSetup::Local => None,
+        AuthSetup::Oidc(cfg) => {
+            let store = oidc::session::FileStore::open(
+                &data,
+                cfg.max_sessions,
+                cfg.session_idle.as_secs(),
+                cfg.session_absolute.as_secs(),
+            )
+            .map_err(|e| e.to_string())?;
+            let audit = oidc::audit::Audit::open(&data)?;
+            Some(Oidc::new(*cfg, Arc::new(store), Arc::new(audit))?)
+        }
+    };
+    // The MCP token is a local-application secret: a hosted service has no MCP endpoint.
+    let token = if hosted {
+        String::new()
+    } else {
+        token_of(args, &data)?
+    };
+    let identity: Arc<dyn IdentityProvider> = match &oidc {
+        Some(o) => o.clone(),
+        None => key.clone(),
+    };
     let store = Arc::new(MiniStore::new(&data));
     let tool_root = args.app_root.clone();
     // Lint, tokens and provenance fill run in process; the other commands go to the worker.
@@ -607,81 +706,116 @@ pub async fn start(args: &Args) -> Result<Running, String> {
 
     let live = LiveState::new(LiveConfig {
         projects: args.projects.clone(),
-        identity: key.clone() as Arc<dyn IdentityProvider>,
+        identity: identity.clone(),
         runner,
         canvas_store: Some(store.clone() as Arc<dyn CanvasStore>),
         tool_root,
         limits: crate::Limits::default(),
     })?;
-    let bind_host = if args.host == "localhost" {
-        "127.0.0.1"
+    let listener = if let Some(l) = listener {
+        l
     } else {
-        args.host.trim_start_matches('[').trim_end_matches(']')
+        let bind_host = if args.host == "localhost" {
+            "127.0.0.1"
+        } else {
+            args.host.trim_start_matches('[').trim_end_matches(']')
+        };
+        let addrs: Vec<SocketAddr> = tokio::net::lookup_host((bind_host, args.port))
+            .await
+            .map_err(|e| format!("{}: {e}", args.host))?
+            .collect();
+        let addr = addrs
+            .first()
+            .copied()
+            .ok_or_else(|| format!("{}: no address", args.host))?;
+        tokio::net::TcpListener::bind(addr)
+            .await
+            .map_err(|e| e.to_string())?
     };
-    let addrs: Vec<SocketAddr> = tokio::net::lookup_host((bind_host, args.port))
-        .await
-        .map_err(|e| format!("{}: {e}", args.host))?
-        .collect();
-    let addr = addrs
-        .first()
-        .copied()
-        .ok_or_else(|| format!("{}: no address", args.host))?;
-    let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let host_text = if args.host.contains(':') && !args.host.starts_with('[') {
         format!("[{}]", args.host)
     } else {
         args.host.clone()
     };
-    let origin = format!("http://{host_text}:{port}");
+    let origin = match &oidc {
+        Some(o) => o.config().public_url.origin.clone(),
+        None => format!("http://{host_text}:{port}"),
+    };
     let host = Host {
         live: live.clone(),
         store,
         key: key.clone(),
+        identity,
+        oidc: oidc.clone(),
         token: Arc::new(token.clone()),
         policy: Arc::new(HostPolicy::for_origin(&origin)),
         app_root: args.app_root.clone().map(Arc::new),
         origin: Arc::new(origin.clone()),
     };
-    let factory = host.clone();
-    let mut mcp_config = StreamableHttpServerConfig::default();
-    mcp_config.allowed_hosts = vec![format!("{host_text}:{port}"), host_text.clone()];
-    let mcp = StreamableHttpService::new(
-        move || Ok(Mcp(factory.clone())),
-        LocalSessionManager::default().into(),
-        mcp_config,
-    );
-    let app = Router::new()
-        .route("/api/session", get(session))
+    let mut app = Router::new()
         .route("/api/projects/save", post(projects_save))
         .route("/api/projects", get(projects_read))
-        .route("/api/projects/{id}", get(projects_read))
-        .nest_service("/mcp", mcp)
+        .route("/api/projects/{id}", get(projects_read));
+    if oidc.is_none() {
+        let factory = host.clone();
+        let mut mcp_config = StreamableHttpServerConfig::default();
+        mcp_config.allowed_hosts = vec![format!("{host_text}:{port}"), host_text.clone()];
+        let mcp = StreamableHttpService::new(
+            move || Ok(Mcp(factory.clone())),
+            LocalSessionManager::default().into(),
+            mcp_config,
+        );
+        app = app
+            .route("/api/session", get(session))
+            .nest_service("/mcp", mcp);
+    }
+    let mut app = app
         .fallback(app_file)
         .with_state(host.clone())
-        .merge(crate::router(live.clone()))
-        .layer(axum::middleware::from_fn_with_state(host.clone(), guard));
+        .merge(crate::router(live.clone()));
+    if let Some(o) = &oidc {
+        // The gate stands in front of every route, the sign-in routes included (it lets
+        // only `oidc::PUBLIC_PATHS` through with no session).
+        app = app
+            .merge(oidc::routes(o.clone()))
+            .layer(axum::middleware::from_fn_with_state(o.clone(), oidc::gate));
+        let warm = o.clone();
+        tokio::spawn(async move { warm.warm_up().await });
+    }
+    let app = app.layer(axum::middleware::from_fn_with_state(host.clone(), guard));
     let (stop, mut stop_rx) = tokio::sync::watch::channel(false);
     let live2 = live.clone();
+    let oidc2 = oidc.clone();
     let task = tokio::spawn(async move {
         let signal = async move {
             let _ = stop_rx.wait_for(|v| *v).await;
             // Event streams end first, so the graceful stop does not wait for them.
             live2.shutdown(Duration::from_secs(5)).await;
         };
-        axum::serve(listener, app)
-            .with_graceful_shutdown(signal)
-            .await
-            .map_err(|e| e.to_string())
+        let served = axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .with_graceful_shutdown(signal)
+        .await
+        .map_err(|e| e.to_string());
+        if let Some(o) = oidc2 {
+            o.audit().flush();
+        }
+        served
     });
     let _ = host.origin;
     Ok(Running {
         origin,
-        key: key.key().to_owned(),
+        key: if hosted {
+            String::new()
+        } else {
+            key.key().to_owned()
+        },
         token,
         live,
+        oidc,
         stop,
         task,
     })

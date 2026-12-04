@@ -680,11 +680,16 @@ async fn events_stream(
     Path(id): Path<String>,
     Query(q): Q,
     headers: HeaderMap,
+    extensions: axum::http::Extensions,
 ) -> Response {
     let run = async {
         let user = match q.get("ticket") {
             Some(t) => st.hub().redeem(&id, t),
-            None => st.identity_provider().resolve(&headers),
+            None => crate::identity::request_user(
+                st.identity_provider().as_ref(),
+                &headers,
+                &extensions,
+            ),
         }
         .ok_or(ApiError::Unauthorized)?;
         viewer(&user)?;

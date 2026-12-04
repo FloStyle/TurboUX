@@ -39,6 +39,7 @@ pub mod http;
 pub mod identity;
 pub mod jobs;
 pub mod mcp;
+pub mod oidc;
 pub mod project;
 pub mod pulse;
 pub mod security;
