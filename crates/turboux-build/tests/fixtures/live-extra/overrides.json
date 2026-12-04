@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "revision": 7,
+  "records": [
+    {
+      "target": {
+        "id": "menu.play"
+      },
+      "css": {
+        "translate": "5px 0px",
+        "backgroundColor": "#123"
+      },
+      "author": "ann",
+      "date": "2026-12-03T00:00:00.000Z",
+      "status": "pending",
+      "note": "n </script>",
+      "id": "o-dbc9883d"
+    },
+    {
+      "target": {
+        "path": "#stage > div:nth-child(2)"
+      },
+      "text": "Hello   </script>",
+      "date": "2026-12-03T00:00:00.000Z",
+      "status": "requested",
+      "id": "o-14e7f3d6"
+    },
+    {
+      "target": {
+        "path": "#x"
+      },
+      "css": {
+        "color": "red"
+      },
+      "date": "2026-12-03T00:00:00.000Z",
+      "status": "rejected",
+      "id": "o-1b2899d1"
+    },
+    {
+      "op": "insert",
+      "id": "i-abcdef1",
+      "component": "badge",
+      "target": {
+        "path": "#stage"
+      },
+      "css": {
+        "translate": "1px 2px"
+      },
+      "date": "2026-12-03T00:00:00.000Z",
+      "status": "pending",
+      "text": {
+        "label": "Hi"
+      }
+    },
+    {
+      "op": "insert",
+      "id": "i-abcdef2",
+      "component": "nope",
+      "target": {
+        "path": "#stage"
+      },
+      "date": "2026-12-03T00:00:00.000Z"
+    },
+    {
+      "target": {
+        "id": "menu.play"
+      },
+      "css": {
+        "color": "url(x)"
+      }
+    },
+    {
+      "target": {
+        "id": "menu.play"
+      },
+      "css": {
+        "translate": "5px 0px",
+        "backgroundColor": "#123"
+      },
+      "author": "ann",
+      "date": "2026-12-03T00:00:00.000Z",
+      "status": "pending",
+      "note": "n </script>",
+      "id": "o-dbc9883d"
+    }
+  ]
+}

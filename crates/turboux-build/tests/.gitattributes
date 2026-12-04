@@ -1,0 +1,3 @@
+# Fixtures and expected outputs are bytes: no line-end conversion.
+fixtures/** -text
+expected/** -text

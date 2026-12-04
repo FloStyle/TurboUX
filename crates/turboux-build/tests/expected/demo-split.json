@@ -1,0 +1,22 @@
+{
+ "code": 0,
+ "lines": [
+  "split <ROOT>/examples/live-demo/source/demo.html",
+  "  source sha256 ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627 (21337 bytes)",
+  "  project <TMP>/demo-split (new)",
+  "  granularity declaration; parts: 8 (3 styles, 5 module files), embedded: 0",
+  "  files written: 9, stale files deleted: 0"
+ ],
+ "tree": {
+  "modules/01_data.chunks.json": "08e285f3e5f482d2481ba2c430e4ad9b0672bcbb35368d4a2fba155e93e06782",
+  "modules/02_app.chunks.json": "de704401fde32d8bcaef8bd84a5dffd3542ec04fcf8efb664c5c7e08656df4b5",
+  "modules/02_app.js": "2e3dfef7e5fc2d5e9bc8ca51af2a9bc1445cc98ff19247c7fe50d8cdb4365216",
+  "modules/g.a-m.js": "dc22c3208002ba54fb7cc3ce063ff63e51a567cb5c7bdc6fafb0d18c2ae38e6d",
+  "modules/g.rest.js": "f8ac8e212b47431b7878326cfe69b72a4ae2a39922d72db3113671e77be4db51",
+  "project.json": "ae9fffedf273ff078c20cbd2b9e6da516adcff2ab1b9d3d64b5a27d38ff25b60",
+  "shell.html": "4591f8e8c3d5370581429aeaef261427ea950396f80e5e93a8172c2ee83974a8",
+  "styles/01_tokens.css": "cf08dd7c8faa720c5742ad8b6c38dd813e8104019ffca59b8056c2c235d1e8f4",
+  "styles/02_layout.css": "a3702087019bbdc91add6c0040af3fe8c931bba585e135f21cbc4b7f130c59a8",
+  "styles/03_screens.css": "11934c37deb5bb3abe406d2a283307e7724b0ed5ad4924e74f3cb8cd9621330d"
+ }
+}

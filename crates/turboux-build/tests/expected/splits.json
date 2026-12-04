@@ -1,0 +1,596 @@
+{
+ "legacy": {
+  "shell": "5689c825e2350cbb97eb63b70c7752ca0263d78794a780a50191ec269a125219",
+  "parts": [
+   {
+    "kind": "style",
+    "file": "styles/01_font-face.css",
+    "sha256": "53b807a8a793557248712a06be171523dae6564453f95082126c5660024d4f6d"
+   },
+   {
+    "kind": "script",
+    "file": "modules/02_data-layer.js",
+    "sha256": "330bc30540b9e02bb6090d553aba56fc46d9c3583cacb06907a1db29a78e3cf2"
+   },
+   {
+    "kind": "style",
+    "file": "styles/02_late-style.css",
+    "sha256": "c56cee81b096fd5050d5cbb37a02255079749e0a6144c407c408aa884e32247f"
+   },
+   {
+    "kind": "script",
+    "file": "modules/03_module-b.js",
+    "sha256": "1e749c327ca6bc474fc24a22b1183cc876d19977d8dd936099cb63a3a74f4f81"
+   },
+   {
+    "kind": "script",
+    "file": "modules/04_render.js",
+    "sha256": "850967a3da739e6c1d1e5669076433e19ed998d1130ca6eefda576bd80c4b449"
+   }
+  ],
+  "embedded": [
+   {
+    "name": "fa937c817dc8.png",
+    "sha256": "fa937c817dc85421ab0e70172b8f9882fb017993e57d914799f6a0637cd4ab52"
+   },
+   {
+    "name": "b1de85224d13.otf",
+    "sha256": "b1de85224d1328168ae2920db7fbfe05e6d31d088ad68ca0ff8f0bf7779ab9c9"
+   }
+  ],
+  "blocks": [
+   [
+    "style",
+    142,
+    149,
+    1187,
+    1195,
+    false
+   ],
+   [
+    "script",
+    1197,
+    1225,
+    1225,
+    1234,
+    true
+   ],
+   [
+    "script",
+    1304,
+    1312,
+    2823,
+    2832,
+    false
+   ],
+   [
+    "style",
+    2834,
+    2851,
+    2893,
+    2901,
+    false
+   ],
+   [
+    "script",
+    2903,
+    2911,
+    3102,
+    3111,
+    false
+   ],
+   [
+    "script",
+    3113,
+    3121,
+    3130,
+    3139,
+    false
+   ]
+  ]
+ },
+ "mixed-eol": {
+  "shell": "e9ccba43fc65464423c719c624a39dd92192a706304661018697bd8896da0157",
+  "parts": [
+   {
+    "kind": "style",
+    "file": "styles/01_a.css",
+    "sha256": "79fcaf1de9a0bbd4cfdf2027f3a62f5570035cbbdeece5bbc778b0e0f2d14c3a"
+   },
+   {
+    "kind": "script",
+    "file": "modules/01_var.js",
+    "sha256": "7185e6c9d569256e31d4531b326ebb3698ff6ef2fb7feb96558c0b364f25c569"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "style",
+    15,
+    22,
+    28,
+    36,
+    false
+   ],
+   [
+    "script",
+    37,
+    45,
+    56,
+    65,
+    false
+   ]
+  ]
+ },
+ "script-in-string": {
+  "shell": "d90cff9b9b944008c58913e71aaab3ce49e42bb74347cc392dfa8c3fcabd2599",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/01_var.js",
+    "sha256": "f9105d7f07c01d39530ec1bcf6b2e9e7e32863a5731767d68077e7b6658273ba"
+   },
+   {
+    "kind": "script",
+    "file": "modules/02_x.js",
+    "sha256": "0fa2064bc54cbc2a32691fe5d21f6d111ac14c04d8d350a83d2ee5eb10efd242"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    0,
+    8,
+    55,
+    64,
+    false
+   ],
+   [
+    "script",
+    64,
+    72,
+    75,
+    84,
+    false
+   ]
+  ]
+ },
+ "comment-tags": {
+  "shell": "82ebb8018476985bc8437b0ab9db4497f3acd6088e60504efdd453a389bfd93e",
+  "parts": [
+   {
+    "kind": "style",
+    "file": "styles/01_b.css",
+    "sha256": "ef2a875407aca2dd75a7a1dccc3b202918a9bc8e543e0b3def3f34ccd5e56a7b"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "style",
+    69,
+    76,
+    79,
+    87,
+    false
+   ]
+  ]
+ },
+ "non-utf8": {
+  "shell": "e8232f249240a8e0d080c33f7199c087c122e89c377c87d4d8a439c5565a150f",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/01_var.js",
+    "sha256": "63bfee03abf823964d9abf65c1ac34cccbfd7f8d68b8b7a0eaf39e6b7313b99b"
+   },
+   {
+    "kind": "style",
+    "file": "styles/01_style.css",
+    "sha256": "41232b8889ca2ac0103198c9c539dfe8d24f893b32e0ff6f34736182e7224473"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    12,
+    20,
+    32,
+    41,
+    false
+   ],
+   [
+    "style",
+    41,
+    48,
+    54,
+    62,
+    false
+   ]
+  ]
+ },
+ "empty-blocks": {
+  "shell": "f2314f2af8d183d403680215e028c36290d471b0dc6fdeb86dddedcfe307c497",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/02_script.js",
+    "sha256": "36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068"
+   },
+   {
+    "kind": "style",
+    "file": "styles/02_style.css",
+    "sha256": "96148ea6dbe6c55a86c2153635d5feb42c9054fc51894bac35988c99602ecb02"
+   },
+   {
+    "kind": "script",
+    "file": "modules/03_script.js",
+    "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    0,
+    8,
+    8,
+    17,
+    false
+   ],
+   [
+    "style",
+    17,
+    24,
+    24,
+    32,
+    false
+   ],
+   [
+    "script",
+    32,
+    40,
+    41,
+    50,
+    false
+   ],
+   [
+    "style",
+    50,
+    57,
+    61,
+    69,
+    false
+   ],
+   [
+    "script",
+    69,
+    77,
+    78,
+    87,
+    false
+   ]
+  ]
+ },
+ "templates-regex": {
+  "shell": "78c579c9161d7c1a47c6cb26d76a5a95cd1be262d1304a3a4f2cf53adfd96f39",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/01_const.js",
+    "sha256": "91cb6a4c59f22e4deae6b8badb06a6f37478044b2735cd9703f0a2b2129e725a"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    0,
+    8,
+    157,
+    166,
+    false
+   ]
+  ]
+ },
+ "uppercase-nbsp": {
+  "shell": "90804e76e819caf828ecd6592140dfe1ea5459bc47a78ab09d6b1d169af6ab65",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/01_a.js",
+    "sha256": "b9ee44d39137ad72fb72086d588215dc00a601ffc9c606f705230b76bb43a501"
+   },
+   {
+    "kind": "style",
+    "file": "styles/01_b.css",
+    "sha256": "ef2a875407aca2dd75a7a1dccc3b202918a9bc8e543e0b3def3f34ccd5e56a7b"
+   },
+   {
+    "kind": "script",
+    "file": "modules/02_c.js",
+    "sha256": "bafe815f182e44a841aa078eb5cc93be9a40d95b6d71e877edd528ef1c12f148"
+   },
+   {
+    "kind": "script",
+    "file": "modules/03_d.js",
+    "sha256": "e3306bf1406913d7839cbcf6ac7348068cfb1ec6153e387fbec4e90e93d29800"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    0,
+    8,
+    11,
+    21,
+    false
+   ],
+   [
+    "style",
+    21,
+    28,
+    31,
+    39,
+    false
+   ],
+   [
+    "script",
+    39,
+    56,
+    59,
+    68,
+    false
+   ],
+   [
+    "script",
+    89,
+    98,
+    101,
+    110,
+    false
+   ]
+  ]
+ },
+ "data-uri-limits": {
+  "shell": "fd3e3238219e197d8bd35df5f90dc3f8c9be1181425e0cfa2955a0ef63405cb1",
+  "parts": [
+   {
+    "kind": "style",
+    "file": "styles/01_a.css",
+    "sha256": "4544d3e04c91cf31ddfc51ef14554052b651f290ba5c6ede5404dc95df38e8a3"
+   },
+   {
+    "kind": "script",
+    "file": "modules/01_var.js",
+    "sha256": "e7a13e527d6b99a0c1743b3eb88dd9ece9b0bdb966cb5452488a9f859c8f4b38"
+   }
+  ],
+  "embedded": [
+   {
+    "name": "bfee5a4551e3.png",
+    "sha256": "bfee5a4551e3ac0b27d35741993247a28c5e954f0f3caa3b35a66e0183273bc2"
+   },
+   {
+    "name": "a836bd037134.png",
+    "sha256": "a836bd03713454cff6bab35e5a0796438e8854a7b03ab8b36b01914c4624c1c2"
+   },
+   {
+    "name": "ae4305113208.png",
+    "sha256": "ae4305113208786145870a400c16e20eede7e9945a230a9643773b044cbe462b"
+   }
+  ],
+  "blocks": [
+   [
+    "style",
+    0,
+    7,
+    1609,
+    1617,
+    false
+   ],
+   [
+    "script",
+    1617,
+    1625,
+    3923,
+    3932,
+    false
+   ]
+  ]
+ },
+ "external-and-attrs": {
+  "shell": "1ee32735c74abb782932dc41995658d1c4d26f8608101336c52a2d898a563a51",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/03_my-tool.js",
+    "sha256": "021f9c036803e08baf3b9281b27314e3e27e5d073065fe1e0daa7868ffdcfcf4"
+   },
+   {
+    "kind": "script",
+    "file": "modules/04_q.js",
+    "sha256": "fb4e54bda3c139acd9888a4745ee8b8440d318baac8ddb09a60f99a11968d743"
+   },
+   {
+    "kind": "style",
+    "file": "styles/01_loopcss.css",
+    "sha256": "8fb9f03b7ac16b364af27882abe7813fde81aee633a94782f2025af9d38e74c8"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    0,
+    19,
+    28,
+    37,
+    true
+   ],
+   [
+    "script",
+    37,
+    58,
+    67,
+    76,
+    true
+   ],
+   [
+    "script",
+    76,
+    97,
+    100,
+    109,
+    false
+   ],
+   [
+    "script",
+    109,
+    138,
+    141,
+    150,
+    false
+   ],
+   [
+    "style",
+    150,
+    168,
+    171,
+    179,
+    false
+   ]
+  ]
+ },
+ "banners": {
+  "shell": "eb4e1101eafde80035e9720e8f61c6bc72bba52105057ba4d3644efa552a258f",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/01_one.js",
+    "sha256": "5e280d3e892bbe419a7aa1a580fe4097b98de59a67aeca0d04c957beece12c09"
+   },
+   {
+    "kind": "script",
+    "file": "modules/02_two-quoted-more.js",
+    "sha256": "886856b0e68c508d65d211a361e6962b3afd598228051d90b4bed3c83001a5ed"
+   },
+   {
+    "kind": "style",
+    "file": "styles/01_style.css",
+    "sha256": "b6036298c3c5a2d35137977bdf277e63615e9fdc34421e03078ad21cdf8152e4"
+   },
+   {
+    "kind": "script",
+    "file": "modules/03_script.js",
+    "sha256": "7d844b8baad33efa1a56269ccca86db997eacea3302daea924659d083dc77100"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    0,
+    8,
+    36,
+    45,
+    false
+   ],
+   [
+    "script",
+    45,
+    53,
+    93,
+    102,
+    false
+   ],
+   [
+    "style",
+    102,
+    109,
+    125,
+    133,
+    false
+   ],
+   [
+    "script",
+    133,
+    141,
+    169,
+    178,
+    false
+   ]
+  ]
+ },
+ "cr-only": {
+  "shell": "c6353742e992ea902a080f63e2b66e2d7f6a54f8992ccf7f66982ca26c65a306",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/01_function.js",
+    "sha256": "8a2261ffc09b128b30d56ace1fa1c103fda666346b179ba157ec60e9ab184e36"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    7,
+    15,
+    54,
+    63,
+    false
+   ]
+  ]
+ },
+ "attr-gt": {
+  "shell": "3f6d23baa3cd649856305457198dba8e4aa3e43a2103511d63aaff90ef0ec17c",
+  "parts": [
+   {
+    "kind": "script",
+    "file": "modules/01_b.js",
+    "sha256": "f99c8350a69b3e2d159f8804717cbb872247e853e12a33a53110f856e0841681"
+   },
+   {
+    "kind": "style",
+    "file": "styles/01_s.css",
+    "sha256": "db42bb8c91b2a090542c6dc97a3477b206a8d36f27a96c3f06645afa7dc669cf"
+   }
+  ],
+  "embedded": [],
+  "blocks": [
+   [
+    "script",
+    0,
+    17,
+    23,
+    32,
+    false
+   ],
+   [
+    "style",
+    32,
+    63,
+    66,
+    74,
+    false
+   ]
+  ]
+ },
+ "fail-unclosed-script": {
+  "error": "unclosed <script> at offset 0"
+ },
+ "fail-token-inside": {
+  "error": "the page already contains the text \"tux-embedded:\": cannot split it without loss"
+ },
+ "fail-placeholder-inside": {
+  "error": "the page already contains a <!--tux:...--> placeholder: cannot split it without loss"
+ },
+ "fail-marker-inside": {
+  "error": "the page already contains the text \"/*tux:chunk \": cannot split it without loss"
+ }
+}

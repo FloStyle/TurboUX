@@ -1,0 +1,85 @@
+{
+ "exact": {
+  "flags": [
+   "--exact",
+   "--verify"
+  ],
+  "code": 0,
+  "lines": [
+   "build exact: <TMP>/demo-exact/page.html",
+   "  size 21337 bytes (20.8 KB), sha256 ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627",
+   "  source sha256 ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627",
+   "  identical to the source page"
+  ],
+  "sha256": "ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627"
+ },
+ "dev": {
+  "flags": [],
+  "code": 0,
+  "lines": [
+   "build dev: <TMP>/demo-dev/index.html",
+   "  size 187611 bytes (183.2 KB), sha256 e637973b949fabce4b123f3b7a3f6280291c11c52a608676d8b54de6d37706a3",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total 184.2 KB",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "6e94dff181c325350ca1c2e045b6cd5293592f218be5f6970d6ef400859b741f"
+ },
+ "harness": {
+  "flags": [
+   "--harness",
+   "--no-overlay"
+  ],
+  "code": 0,
+  "lines": [
+   "build dev: <TMP>/demo-harness/index.html",
+   "  size 82990 bytes (81.0 KB), sha256 c9b1d3f7f3e225c5893e694fd3afbd8a3b787b2986aae047405281eebe6d7bce",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total 82.0 KB",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "a3a839c3cf8aa5496684d28e72745f6e555d8350ca898b4f34cdffc0a45bd13c"
+ },
+ "noovr": {
+  "flags": [
+   "--no-overrides"
+  ],
+  "code": 0,
+  "lines": [
+   "build dev: <TMP>/demo-noovr/index.html",
+   "  size 187559 bytes (183.2 KB), sha256 1dc6edd0de47caedb57db9000a5a31d6c5b0f67e5d1e254f592441e50e7a2d97",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total 184.1 KB",
+   "  overrides: left out (--no-overrides); components: none; tokens: none"
+  ],
+  "sha256": "4a1d1edf7e862ffa0e233846b44ce74509a29312e98b78c6ec0b0f1267702f50"
+ },
+ "single": {
+  "flags": [
+   "--single"
+  ],
+  "code": 0,
+  "lines": [
+   "build single: <TMP>/demo-single/page.html",
+   "  size 199972 bytes (195.3 KB), sha256 343479def33a98dcbb2cf28a5b6b54781d4eb14cd5f5cad6944f7674d8657050",
+   "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "ce5fb034eee15341ef56bd235156cf6b33c5e56aa189bd1d7d349931a6ccfc42"
+ },
+ "lite": {
+  "flags": [
+   "--single",
+   "--lite"
+  ],
+  "code": 0,
+  "lines": [
+   "build single (lite): <TMP>/demo-lite/page.html",
+   "  size 202033 bytes (197.3 KB), sha256 a6263f7538860edaff76d8661dcd8bb3a6137d324a2e16d4cec274988cf9b3b5",
+   "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
+   "  lite: 0 videos (0.0 KB) replaced by a placeholder clip; a full single file is about 197.3 KB",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "251ea9f0a64273d2e05743e15617b0560e459c8cbc68675439e8b4cc35c93c87"
+ }
+}
