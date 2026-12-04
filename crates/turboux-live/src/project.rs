@@ -239,6 +239,54 @@ impl Project {
             .collect()
     }
 
+    /// A cheap signature of files and folders: name, size and modified time of each, from
+    /// `stat` and folder listings only (no file read, no link resolution: the signature only
+    /// decides whether a cached answer is fresh; every read still goes through the store).
+    /// `dirs` are walked to the given depth; links are skipped.
+    pub fn quick_signature(&self, files: &[&str], dirs: &[(&str, u8)]) -> String {
+        fn walk(abs: &std::path::Path, rel: &str, depth: u8, out: &mut String) {
+            let Ok(rd) = std::fs::read_dir(abs) else {
+                return;
+            };
+            let mut entries: Vec<(String, std::fs::DirEntry)> = rd
+                .filter_map(Result::ok)
+                .filter_map(|e| e.file_name().into_string().ok().map(|n| (n, e)))
+                .collect();
+            entries.sort_by(|a, b| a.0.cmp(&b.0));
+            for (name, e) in entries.into_iter().take(10_000) {
+                let Ok(ft) = e.file_type() else { continue };
+                if ft.is_symlink() {
+                    continue;
+                }
+                if ft.is_dir() {
+                    if depth > 0 {
+                        walk(&e.path(), &format!("{rel}/{name}"), depth - 1, out);
+                    }
+                } else if let Ok(m) = e.metadata() {
+                    let st = Stamp {
+                        modified: m.modified().ok(),
+                        len: m.len(),
+                    };
+                    let _ = write!(out, "{rel}/{name}:{}:{}|", st.len, st.millis());
+                }
+            }
+        }
+        let mut out = String::with_capacity(4096);
+        for rel in files {
+            if ProjectPath::new(rel).is_err() {
+                continue;
+            }
+            let st = Stamp::of(&self.root().join(rel));
+            let _ = write!(out, "{rel}:{:?}|", st.map(|s| (s.len, s.millis())));
+        }
+        for (rel, depth) in dirs {
+            if ProjectPath::new(rel).is_ok() {
+                walk(&self.root().join(rel), rel, *depth, &mut out);
+            }
+        }
+        out
+    }
+
     /// True when the file exists.
     pub fn exists(&self, rel: &str) -> bool {
         self.stamp(rel).is_some()

@@ -719,6 +719,56 @@ fn source_view(m: &Json) -> Json {
 /// The summary and the summary screens (the canvas reads both).
 #[allow(clippy::too_many_lines)]
 pub fn summary_with_screens(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec<SummaryScreen>)> {
+    let m = p.manifest()?;
+    let decisions = format!("{}/decisions.json", m.rules_dir());
+    let files = [
+        "project.json",
+        "flow.json",
+        m.states_file(),
+        "tracker/status.json",
+        m.provenance_file(),
+        "golden/index.json",
+        ".turboux/lint/findings.json",
+        "overrides.json",
+        "bindings/unreal.json",
+        "tokens/tokens.json",
+        "components/components.json",
+        decisions.as_str(),
+        ".turboux/unreal-index.json",
+        ".turboux/report/tracker.json",
+        ".turboux/jobs.json",
+    ];
+    let dirs = [
+        ("feedback", 0),
+        (m.ids_dir(), 0),
+        ("screens", 2),
+        ("concepts", 2),
+        ("intake", 1),
+    ];
+    let sig = p.quick_signature(&files, &dirs);
+    let id = p.id.as_str().to_owned();
+    let hit = crate::state::lock(&st.inner().summary_cache)
+        .get(&id)
+        .filter(|(s, _)| *s == sig)
+        .map(|(_, v)| v.clone());
+    let value = match hit {
+        Some(v) => v,
+        None => {
+            let v = Arc::new(build_summary(st, p)?);
+            crate::state::lock(&st.inner().summary_cache).insert(id, (sig, v.clone()));
+            v
+        }
+    };
+    // The running job lives in memory, not in a file: it is set on every answer.
+    let mut summary = value.0.clone();
+    if let Some(Json::Object(jobs)) = summary.as_object_mut().and_then(|s| s.get_mut("jobs")) {
+        jobs.insert("running".into(), st.jobs().running(p.id.as_str()));
+    }
+    Ok((summary, value.1.clone()))
+}
+
+/// The summary, computed from the files (no cache).
+fn build_summary(st: &LiveState, p: &Project) -> ApiResult<(Json, Vec<SummaryScreen>)> {
     let flow = p.flow()?;
     let m = p.manifest()?;
     let status = p.read_service("tracker/status.json")?;

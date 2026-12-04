@@ -91,6 +91,15 @@ pub(crate) struct Inner {
     pub contract_cache: FileCache<(Json, Json)>,
     pub visible_cache: FileCache<Vec<String>>,
     pub review_cache: FileCache<Json>,
+    pub summary_cache: Mutex<
+        HashMap<
+            String,
+            (
+                String,
+                Arc<(Json, Vec<crate::derive::canvas::SummaryScreen>)>,
+            ),
+        >,
+    >,
     pub builds: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     pub audit: Mutex<()>,
     pub stop: watch::Sender<bool>,
@@ -159,6 +168,7 @@ impl LiveState {
             contract_cache: Mutex::new(HashMap::new()),
             visible_cache: Mutex::new(HashMap::new()),
             review_cache: Mutex::new(HashMap::new()),
+            summary_cache: Mutex::new(HashMap::new()),
             builds: Mutex::new(HashMap::new()),
             audit: Mutex::new(()),
             stop: watch::channel(false).0,
