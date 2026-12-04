@@ -77,7 +77,7 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
   const show = button('Show on canvas', 'Show the canvas and keep the game in a small box', () => { if (session) setPip(!session.pip); });
   const mapToggle = button('Map', 'Show or hide the mini map of the screens', () => { minimap.hidden = !minimap.hidden; drawMap(); focusGame(); });
   const reload = button('Reload', 'Load the live page again', () => { if (session) navigate(session.state); });
-  const exit = button('Close · Esc', 'Return to the canvas (Escape when the focus is outside the page, or ' + LIVE_LEAVE.label + ')', () => { close(); }, 'live-exit');
+  const exit = button('Close \u00b7 Esc', 'Return to the canvas (Escape when the focus is outside the page, or ' + LIVE_LEAVE.label + ')', () => { close(); }, 'live-exit');
   const toolButtons = new Map<Mode, HTMLButtonElement>();
   for (const key of MODES) {
     const [label, title] = MODE_INFO[key];
@@ -211,7 +211,7 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
   function drawPeople(): void {
     const list = session?.people ?? [];
     people.hidden = !list.length;
-    people.replaceChildren(...list.slice(0, 6).map(item => { const chip = el('span', 'live-person', liveInitials(item.name)); chip.title = item.name + (item.state ? ' · ' + item.state : ''); return chip; }));
+    people.replaceChildren(...list.slice(0, 6).map(item => { const chip = el('span', 'live-person', liveInitials(item.name)); chip.title = item.name + (item.state ? ' \u00b7 ' + item.state : ''); return chip; }));
     people.title = list.length ? 'Also on this screen: ' + list.map(item => item.name).join(', ') : '';
   }
   /** Insert a component of the registry (Edit mode turns on). at: design pixels, or null for the page default. */
@@ -237,10 +237,10 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
     const trail = s.trail.slice(-5);
     crumbs.replaceChildren(...trail.flatMap((item, index) => {
       const last = index === trail.length - 1;
-      const part = button(item.title, last ? 'Current screen' + (s.key ? ' · ' + s.key : '') : 'Visited screen', () => hooks.reveal(item.id), last ? 'live-crumb current' : 'live-crumb');
+      const part = button(item.title, last ? 'Current screen' + (s.key ? ' \u00b7 ' + s.key : '') : 'Visited screen', () => hooks.reveal(item.id), last ? 'live-crumb current' : 'live-crumb');
       return index ? [el('span', 'live-sep', '>'), part] : [part];
     }));
-    if (!trail.length) crumbs.append(el('span', 'live-crumb', s.key ? 'Unknown screen · ' + s.key : 'Waiting for the page'));
+    if (!trail.length) crumbs.append(el('span', 'live-crumb', s.key ? 'Unknown screen \u00b7 ' + s.key : 'Waiting for the page'));
   }
   function drawMap(): void {
     if (minimap.hidden || !session) return;
@@ -284,8 +284,8 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
       people: previous?.people ?? [], map: null,
     };
     layer.hidden = false; layer.dataset['play'] = String(request.play); layer.dataset['pip'] = 'false';
-    heading.textContent = request.play ? 'Play' : 'Live · ' + request.title;
-    exit.textContent = request.play ? 'Exit Play · ' + LIVE_LEAVE.label : 'Close · Esc';
+    heading.textContent = request.play ? 'Play' : 'Live \u00b7 ' + request.title;
+    exit.textContent = request.play ? 'Exit Play \u00b7 ' + LIVE_LEAVE.label : 'Close \u00b7 Esc';
     states.hidden = tools.hidden = request.play; show.hidden = mapToggle.hidden = !request.play; crumbs.hidden = !request.play; minimap.hidden = !request.play;
     show.textContent = 'Show on canvas';
     for (const [key, item] of toolButtons) item.setAttribute('aria-pressed', String(session.modes[key]));

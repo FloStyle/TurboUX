@@ -36,14 +36,13 @@ if (new URLSearchParams(location.search).get('leaks')) {
 <div class="hx-row" id="hx"></div>
 <div id="hx-log" aria-live="polite"></div>
 <script type="module">
-const { createLiveApi, createLivePanels } = window.TurboUIAssets;
+const { createLiveClient, createLiveMount, LIVE_CSS } = window.TurboUIAssets;
 const q = new URLSearchParams(location.search);
 const log = text => { const el = document.getElementById('hx-log'); el.textContent = (text + '\n' + el.textContent).split('\n').slice(0, 6).join('\n'); window.__events.push(text); };
 window.__events = [];
-const api = createLiveApi({});
-window.__api = api;
-const projects = await api.projects();
-const projectId = q.get('project') || projects[0].id;
+const client = createLiveClient({});
+const listed = await client.projects();
+const projectId = q.get('project') || (listed.ok ? listed.value[0].id : '');
 const on = {
  openScreen: (s, st) => log('openScreen ' + s + ' ' + st),
  selectElement: (id, index) => log('selectElement ' + id + (index != null ? ' ' + index : '')),
@@ -57,7 +56,7 @@ const on = {
   openIntake: n => log('openIntake ' + n),
  }),
 };
-const make = () => createLivePanels({ api, projectId, on });
+const make = () => createLiveMount({ client, projectId, on });
 const host = document.getElementById('hx');
 const view = q.get('view') || 'all';
 const width = Number(q.get('w')) || 0;
@@ -73,14 +72,14 @@ if (view === 'leaks') {
  const n = Number(q.get('n')) || 100;
  const box = col('Leaks', 300);
  // A first mount makes the one-time listeners of React (selectionchange on the document): they are not per mount.
- { const w = make(); w.sections[0].render(box); await new Promise(r => setTimeout(r, 50)); w.dispose(); box.replaceChildren(); }
+ { const w = make(); w.mountSection(box, w.sections[0].id); await new Promise(r => setTimeout(r, 50)); w.dispose(); box.replaceChildren(); }
  const before = { timeouts: window.__leaks.timeouts.size, intervals: window.__leaks.intervals.size, listeners: window.__leaks.listeners };
  for (let i = 0; i < n; i++) {
   const p = make();
   // One container per region, as in the application.
   const c = () => { const d = document.createElement('div'); box.append(d); return d; };
-  for (const s of p.sections) s.render(c());
-  p.inspector(c(), 'menu'); p.element(c(), element); p.layers(c(), tree).select('shared.bar'); p.palette(c());
+  for (const s of p.sections) p.mountSection(c(), s.id);
+  p.mountInspector(c(), 'menu'); p.mountElement(c(), element); p.mountLayers(c(), tree); p.selectLayer('shared.bar'); p.mountPalette(c());
   await new Promise(r => setTimeout(r, i % 10 === 0 ? 120 : 5));
   p.dispose();
   window.__leakRoots = Math.max(window.__leakRoots ?? 0, box.querySelectorAll('.lv-root').length);
@@ -90,19 +89,19 @@ if (view === 'leaks') {
  window.__leakResult = { n, before, after: { timeouts: window.__leaks.timeouts.size, intervals: window.__leaks.intervals.size, listeners: window.__leaks.listeners }, nodes: window.__leakRoots };
 } else {
  panels = make();
- const style = document.createElement('style'); style.id = 'live-panels-css'; style.textContent = panels.css; document.head.append(style);
+ const style = document.createElement('style'); style.id = 'live-panels-css'; style.textContent = LIVE_CSS; document.head.append(style);
  window.__panels = panels;
  if (view === 'all') {
-  for (const s of panels.sections) s.render(col(s.title, width || 220));
-  panels.inspector(col('Inspector', 300), q.get('screen') || 'menu');
-  panels.element(col('Element', 300), element);
+  for (const s of panels.sections) panels.mountSection(col(s.title, width || 220), s.id);
+  panels.mountInspector(col('Inspector', 300), q.get('screen') || 'menu');
+  panels.mountElement(col('Element', 300), element);
  } else if (view === 'section') {
   const s = panels.sections.find(x => x.id === q.get('id'));
-  s.render(col(s.title, width || 220));
- } else if (view === 'inspector') panels.inspector(col('Inspector', width || 300), q.get('screen') || 'menu');
- else if (view === 'element') panels.element(col('Element', width || 300), element);
- else if (view === 'layers') { const t0 = performance.now(); window.__layers = panels.layers(col('Layers', width || 220), q.get('empty') ? null : tree); requestAnimationFrame(() => { window.__layersMs = performance.now() - t0; }); }
- else if (view === 'palette') panels.palette(col('Palette', width || 220));
+  panels.mountSection(col(s.title, width || 220), s.id);
+ } else if (view === 'inspector') panels.mountInspector(col('Inspector', width || 300), q.get('screen') || 'menu');
+ else if (view === 'element') panels.mountElement(col('Element', width || 300), element);
+ else if (view === 'layers') { const t0 = performance.now(); panels.mountLayers(col('Layers', width || 220), q.get('empty') ? null : tree); window.__layers = { select: (id, index = null) => panels.selectLayer(id, index) }; requestAnimationFrame(() => { window.__layersMs = performance.now() - t0; }); }
+ else if (view === 'palette') panels.mountPalette(col('Palette', width || 220));
 }
 window.__ready = true;
 </script>

@@ -39,7 +39,7 @@ export function createUserMenu(scope: Scope, onSave: (name: string) => void): Us
 export interface InputsData { screen: string | null; state: string | null; intents: readonly C.Intent[]; reason: string }
 /** The inputs of the current state: pad and key per intent. */
 export function drawInputs(container: HTMLElement, data: InputsData, onClose: () => void): void {
-  const head = el('h3', '', 'Inputs · ' + (data.state ?? data.screen ?? ''));
+  const head = el('h3', '', 'Inputs \u00b7 ' + (data.state ?? data.screen ?? ''));
   head.append(button('Close', 'Hide the Inputs table', onClose, 'live-inputs-close'));
   container.replaceChildren(head);
   if (!data.intents.length) { container.append(el('p', 'live-empty', data.reason || 'No intent is declared for this state.')); return; }

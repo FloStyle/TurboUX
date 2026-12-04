@@ -1,7 +1,10 @@
 // Pure helpers of the live host: badges, initials, back-off, the frame box, the drop point, the
 // pulse changes, presence, intents and the concept choice. No DOM: node tests import this module.
 import type { C } from '../views.ts';
-import { isObj, type PulseView } from '../guards.ts';
+import * as G from '../guards.ts';
+import { projectId, screenId, stateId, type ProjectId, type ScreenId } from './ids.ts';
+const isObj = G.isObj;
+type PulseView = G.PulseView;
 
 /** The user name of the live features. LIVE_USER_KEY_OLD is the key of earlier builds, read as a fallback. */
 export const LIVE_USER_KEY = 'turboux.user';
@@ -115,4 +118,20 @@ export function screenFacts(v: unknown): ScreenFacts | null {
   if (isObj(l) && typeof l['error'] === 'number') out.lint = { error: l['error'] };
   if (Array.isArray(s)) out.states = s;
   return out;
+}
+
+/** A canvas screen with its live field, checked. */
+export interface LiveScreen { id: ScreenId; title: string; project: ProjectId; states: C.IdTitle[]; defaultState: C.StateId | null }
+export function liveScreen(v: unknown): LiveScreen | null {
+  if (!G.isObj(v) || !G.isObj(v['live'])) return null;
+  const id = screenId(v['id']), project = projectId(v['live']['project']);
+  if (!id || !project) return null;
+  const states = G.mapList(v['live']['states'], (s): C.IdTitle | null => { const sid = G.isObj(s) ? stateId(s['id']) : null; return G.isObj(s) && sid ? { id: sid, title: G.str(s['title']) } : null; });
+  return { id, title: G.str(v['title']) || id, project, states, defaultState: stateId(v['live']['defaultState']) };
+}
+/** The live project of a canvas document: the project of its first live screen. */
+export function liveProjectOf(working: unknown): ProjectId | null {
+  if (!G.isObj(working)) return null;
+  for (const s of G.list(working['screens'])) { const l = liveScreen(s); if (l) return l.project; }
+  return null;
 }

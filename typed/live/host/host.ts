@@ -10,7 +10,8 @@ import type { LiveHooks } from '../store.ts';
 import type { C, ProjectEntryView } from '../views.ts';
 import { el, downloadText, Scope } from './dom.ts';
 import { conceptUrl, fileName, intakeUrl, itemName, liveFilesPrefix, projectId, safePath, screenId, stateId, type Place, type ProjectId, type ScreenId } from './ids.ts';
-import { liveBadges, liveChangedKinds, liveIntentsOf, livePickConcept, livePresenceOn, screenFacts, type Badge, type ScreenFacts } from './logic.ts';
+import { liveBadges, liveChangedKinds, liveProjectOf, liveIntentsOf, livePickConcept, livePresenceOn, liveScreen, screenFacts, type Badge, type LiveScreen, type ScreenFacts } from './logic.ts';
+export { liveProjectOf } from './logic.ts';
 import { canvasProject, startFeed, userStore, type CanvasProject, type Feed, type ServiceConnection } from './project.ts';
 import { createExportEntries, createUserMenu, drawInputs, umgReport } from './tools.ts';
 import { createLiveView, type CanvasLayout, type SelectedElement } from './view.ts';
@@ -64,22 +65,6 @@ export interface LiveHostApi {
   open(id: string): Promise<void>;
   canvas: CanvasHooks;
   dispose(): void;
-}
-
-/** A canvas screen with its live field, checked. */
-interface LiveScreen { id: ScreenId; title: string; project: ProjectId; states: C.IdTitle[]; defaultState: C.StateId | null }
-function liveScreen(v: unknown): LiveScreen | null {
-  if (!G.isObj(v) || !G.isObj(v['live'])) return null;
-  const id = screenId(v['id']), project = projectId(v['live']['project']);
-  if (!id || !project) return null;
-  const states = G.mapList(v['live']['states'], s => (G.isObj(s) && typeof s['id'] === 'string' ? { id: s['id'] as C.StateId, title: G.str(s['title']) } : null)).filter(s => stateId(s.id) !== null);
-  return { id, title: G.str(v['title']) || id, project, states, defaultState: stateId(v['live']['defaultState']) };
-}
-/** The live project of a canvas document: the project of its first live screen. */
-export function liveProjectOf(working: unknown): ProjectId | null {
-  if (!G.isObj(working)) return null;
-  for (const s of G.list(working['screens'])) { const l = liveScreen(s); if (l) return l.project; }
-  return null;
 }
 
 const SECTION_MESSAGE = 'Select a live screen first (canvas or Live view).';

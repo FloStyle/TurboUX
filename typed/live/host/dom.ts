@@ -1,5 +1,5 @@
 // DOM helpers of the host. `el` makes an element with a class and a text node: the host never
-// parses HTML (no innerHTML, outerHTML, insertAdjacentHTML or document.write), so a string of the
+// parses HTML text (no raw HTML sink of the DOM), so a string of the
 // server or of the page is always text. `Scope` owns every listener, timer and observer that a
 // part of the host starts: dispose() releases all of them, so a dispose leaves nothing running.
 

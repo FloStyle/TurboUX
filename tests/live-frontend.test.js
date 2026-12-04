@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { forbiddenNames } from './tux/helpers/markers.mjs';
 import { parseSpec } from '../src/spec.js';
-import { liveFrameBox, LIVE_LEAVE } from '../src/live-view.js';
-import { liveBadges, liveProjectOf } from '../src/live-host.js';
-import { liveSeedLayout, liveGraphOf } from '../src/live-layout.js';
+// The live host is TypeScript (typed/live/host): node runs its pure modules directly.
+import * as T from '../typed/live/host/logic.ts';
+import { liveSeedLayout, liveGraphOf } from '../typed/live/host/layout.ts';
+const { liveFrameBox, LIVE_LEAVE, liveBadges, liveProjectOf } = T;
 import { buildCanvasDoc } from '../tux/lib/canvas-doc.mjs';
 
 const evidence = { status: 'proposed', method: 'source-review', note: 'Test document.' };
@@ -46,8 +47,9 @@ test('live badges and project detection read only the given data', () => {
   const screen = liveDoc().screens[0];
   assert.equal(liveProjectOf(liveDoc()), 'demo.live');
   assert.equal(liveProjectOf({ screens: [{ id: 'a' }] }), null);
-  assert.deepEqual(liveBadges(screen, null).map(b => b.kind), ['states']);
-  const badges = liveBadges(screen, { evidence: 'E2', comments: { open: 3, total: 5 }, lint: { error: 2, warning: 1 } });
+  assert.equal(T.liveScreen(screen).states.length, 2);
+  assert.deepEqual(liveBadges(T.liveScreen(screen).states.length, null).map(b => b.kind), ['states']);
+  const badges = liveBadges(2, T.screenFacts({ evidence: 'E2', comments: { open: 3, total: 5 }, lint: { error: 2, warning: 1 } }));
   assert.deepEqual(badges.map(b => b.text), ['2 st', 'E2', '3 c', '2 err']);
 });
 
@@ -59,6 +61,7 @@ test('the tool source names no private project and no page function', () => {
     ...readdirSync(new URL('../src/', import.meta.url)).filter(f => /\.(js|json|css|html)$/.test(f)).map(f => '../src/' + f),
     ...readdirSync(new URL('../server/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => '../server/' + f),
     ...readdirSync(new URL('../tux/', import.meta.url), { recursive: true }).filter(f => /\.(js|mjs)$/.test(f)).map(f => '../tux/' + f.split('\\').join('/')),
+    ...readdirSync(new URL('../typed/live/host/', import.meta.url)).map(f => '../typed/live/host/' + f),
   ];
   assert.ok(files.length > 60, files.length + ' files');
   for (const file of files) assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), names, file);
@@ -85,31 +88,36 @@ test('seeded layout: compact group blocks, no overlap, start first, same result 
   assert.deepEqual(liveSeedLayout(liveGraphOf(doc)).positions, seeded.positions);
 });
 
-test('gap-closing wave helpers: initials, back-off, drop point, changed kinds, presence, intents, concept pick', async () => {
-  const t = await import('../src/live-tools.js');
+test('gap-closing wave helpers: initials, back-off, drop point, changed kinds, presence, intents, concept pick', () => {
+  const t = T;
   assert.deepEqual(['Ada Lovelace', 'ada', 'jean-paul.sartre', '  ', null].map(t.liveInitials), ['AL', 'AD', 'JS', '?', '?']);
   assert.deepEqual([0, 1, 2, 3, 4, 9].map(n => t.liveNextDelay(3000, n)), [3000, 6000, 12000, 24000, 30000, 30000]);
   assert.deepEqual(t.liveDropPoint(150, 120, { left: 50, top: 20 }, .5), [200, 200]);
   assert.equal(t.liveDropPoint(10, 10, { left: 50, top: 20 }, .5), null);
   assert.equal(t.liveDropPoint(100, 100, { left: 0, top: 0 }, 0), null);
-  assert.deepEqual(t.liveChangedKinds(null, { revision: 3 }), []);
-  assert.deepEqual(t.liveChangedKinds({ revision: 3 }, { revision: 3 }), []);
-  assert.deepEqual(t.liveChangedKinds({ revision: 3 }, { revision: 4 }), t.LIVE_KINDS);
+  assert.equal(t.liveDropPoint(100, 100, null, 1), null);
+  assert.equal(t.liveDropPoint(NaN, 100, { left: 0, top: 0 }, 1), null);
+  assert.deepEqual(t.liveChangedKinds(null, { revision: 3, revisions: {} }), []);
+  assert.deepEqual(t.liveChangedKinds({ revision: 3, revisions: {} }, { revision: 3, revisions: {} }), []);
+  assert.deepEqual(t.liveChangedKinds({ revision: 3, revisions: null }, { revision: 4, revisions: null }), [...t.LIVE_KINDS]);
+  assert.deepEqual(t.liveChangedKinds({ revision: 3, revisions: {} }, { revision: 4, revisions: {} }), [...t.LIVE_KINDS]);
   assert.deepEqual(t.liveChangedKinds({ revision: 3, revisions: { feedback: 1, overrides: 2 } }, { revision: 4, revisions: { feedback: 2, overrides: 2 } }), ['feedback']);
-  const presence = [{ name: 'Ada', screen: 'home', state: 'home.main' }, { name: 'Bob', screen: 'home' }, { name: 'Bob', screen: 'home' }, { name: 'Cy', screen: 'store' }, { name: '', screen: 'home' }];
+  const presence = [{ name: 'Ada', screen: 'home', state: 'home.main', seen: '' }, { name: 'Bob', screen: 'home', state: null, seen: '' }, { name: 'Bob', screen: 'home', state: null, seen: '' }, { name: 'Cy', screen: 'store', state: null, seen: '' }, { name: ' ', screen: 'home', state: null, seen: '' }];
   assert.deepEqual(t.livePresenceOn(presence, 'home', 'Ada').map(p => p.name), ['Bob']);
-  assert.deepEqual(t.livePresenceOn(null, 'home', 'Ada'), []);
-  const spec = { intents: [{ id: 'back', states: [] }, { id: 'buy', states: ['store.main'] }, { id: 'tab', states: ['home.main'] }] };
-  assert.deepEqual(t.liveIntentsOf(spec, 'home.main').map(i => i.id), ['back', 'tab']);
-  assert.deepEqual(t.liveIntentsOf(null, 'x'), []);
-  const concepts = [{ id: 'a', image: 'image.png', state: 'home.news', status: 'dropped' }, { id: 'b', image: 'image.jpg' }, { id: 'c', image: 'image.png', state: 'home.main' }];
+  assert.deepEqual(t.livePresenceOn([], 'home', 'Ada'), []);
+  const intents = [{ id: 'back', states: [] }, { id: 'buy', states: ['store.main'] }, { id: 'tab', states: ['home.main'] }];
+  assert.deepEqual(t.liveIntentsOf(intents, 'home.main').map(i => i.id), ['back', 'tab']);
+  assert.deepEqual(t.liveIntentsOf([], 'x'), []);
+  const concepts = [{ id: 'a', image: 'image.png', state: 'home.news', status: 'dropped' }, { id: 'b', image: 'image.jpg', state: null, status: 'open' }, { id: 'c', image: 'image.png', state: 'home.main', status: 'open' }, { id: 'd', image: null, state: 'home.main', status: 'open' }];
   assert.equal(t.livePickConcept(concepts, 'home.main').id, 'c');
-  assert.equal(t.livePickConcept({ concepts }, 'other').id, 'b');
+  assert.equal(t.livePickConcept(concepts, 'other').id, 'b');
   assert.equal(t.livePickConcept([], 'x'), null);
+  assert.equal(t.cleanUserName('  Ann\u0007 Lee  ' + 'x'.repeat(100)).length, 60);
+  assert.equal(t.cleanUserName('  Ann\u0007 Lee '), 'Ann Lee');
 });
 
 test('presence initials become frame badges', () => {
   const screen = liveDoc().screens[0];
-  const badges = liveBadges(screen, null, [{ name: 'Bob Ross', state: 'home.main' }]);
+  const badges = liveBadges(T.liveScreen(screen).states.length, null, [{ name: 'Bob Ross', state: 'home.main' }]);
   assert.deepEqual(badges.map(b => [b.kind, b.text]), [['states', '2 st'], ['user', 'BR']]);
 });
