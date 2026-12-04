@@ -1071,29 +1071,26 @@ fn or_empty(v: Option<&Json>) -> Json {
     }
 }
 
-/// The milliseconds of a file time as Node gives `stats.mtime`: `Math.round` of
-/// `sec * 1000 + nsec / 1e6`. A file system with sub-millisecond times (NTFS: 100 ns) has
-/// times that round up; truncation gave 1 ms less for them.
+/// The milliseconds of a file time as the reference writes them: `new Date(st.mtimeMs)`, where
+/// `mtimeMs` is the float `sec * 1000 + nsec / 1e6` and `Date` truncates it. The float sum
+/// rounds a time a few hundred nanoseconds below a millisecond up to it; an exact truncation
+/// of the duration gave 1 ms less for those times.
 fn mtime_ms(d: std::time::Duration) -> u64 {
     let ms = d.as_secs() as f64 * 1000.0 + f64::from(d.subsec_nanos()) / 1e6;
-    crate::js::js_round(ms) as u64
+    ms.trunc() as u64
 }
 
 #[cfg(test)]
 mod tests {
 
     #[test]
-    fn file_times_round_as_node_does() {
+    fn file_times_truncate_as_node_does() {
         use std::time::Duration;
-        assert_eq!(
-            mtime_ms(Duration::new(1_752_135_566, 768_900_000)),
-            1_752_135_566_769
-        );
-        assert_eq!(
-            mtime_ms(Duration::new(1_752_135_566, 768_400_000)),
-            1_752_135_566_768
-        );
-        assert_eq!(mtime_ms(Duration::new(1, 500_000)), 1_001);
+        // Values printed by Node: new Date(sec * 1e3 + nsec / 1e6).getTime().
+        assert_eq!(mtime_ms(Duration::new(1_752_135_566, 768_900_000)), 1_752_135_566_768);
+        assert_eq!(mtime_ms(Duration::new(1_752_135_566, 768_999_900)), 1_752_135_566_769);
+        assert_eq!(mtime_ms(Duration::new(1_741_774_073, 981_624_900)), 1_741_774_073_981);
+        assert_eq!(mtime_ms(Duration::new(1, 500_000)), 1_000);
         assert_eq!(mtime_ms(Duration::ZERO), 0);
     }
     use super::*;
