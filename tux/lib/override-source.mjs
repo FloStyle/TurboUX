@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listSourceFiles } from './tokens.mjs';
-import { findIdEntry, cssText, selectorFor, validateOverrides } from './overrides.mjs';
+import { findIdEntry, cssText, selectorFor, validateOverrides, wrapLayer } from './overrides.mjs';
 import { loadSideData } from './project.mjs';
 
 // Class names and attribute values that a selector names: ".a.b[data-x=\"y\"]" -> { classes: [a, b], attrs: [y] }.
@@ -95,7 +95,7 @@ export function withRecords(html, project, records) {
   const cfg = JSON.parse(m[1]);
   cfg.overrides = doc;
   const css = cssText(doc.records, { idMaps: side.ids, stage: project.stage.selector });
-  const tag = `<script id="tux-config">window.__TUX__ = ${jsonForScript(cfg)};</script>` + (css ? `<style id="tux-overrides">${css}</style>` : '');
+  const tag = `<script id="tux-config">window.__TUX__ = ${jsonForScript(cfg)};</script>` + (css ? `<style id="tux-overrides">${wrapLayer(css)}</style>` : '');
   return { html: html.slice(0, m.index) + tag + html.slice(m.index + m[0].length), css, records: doc.records.length };
 }
 
