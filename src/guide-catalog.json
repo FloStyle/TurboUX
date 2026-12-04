@@ -8,6 +8,11 @@
         "docs/turboux-guide.md"
       ],
       [
+        "live",
+        "Live projects",
+        "docs/live-projects.md"
+      ],
+      [
         "example",
         "Example JSON",
         "examples/pause-settings.json",
