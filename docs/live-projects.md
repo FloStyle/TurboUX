@@ -98,12 +98,20 @@ When the service does not answer, each poll doubles its delay, up to 30 s. The t
 
 ## Events stream (optional)
 
-When the project list names the capability `events`, the application reads the live updates from a server-sent events stream instead of the 3 s pulse. The route is not in the generated contract yet. The client (`typed/live/host/events.ts`) expects:
+When the project list names the capability `events`, the application reads the live updates from a server-sent events stream instead of the 3 s pulse. The Rust live service (`crates/turboux-live/src/events.rs`) gives the stream; the Node server does not, and the application polls the pulse there. The client is `typed/live/host/events.ts`:
 
-1. `POST /api/live/<id>/events` with the session key and the body `{}`. The answer is `{ "ticket": "<8 to 200 characters of A-Z a-z 0-9 . _ ~ ->" }`. A ticket is single use, valid at most 60 s, and bound to the session of the POST.
-2. `GET /api/live/<id>/events?ticket=<ticket>` gives `text/event-stream`. The event `pulse` carries the JSON of `GET /pulse`: one at the start, then one at each change. The event `ping` (or a comment line) comes at least every 15 s.
+1. `POST /api/live/<id>/events/ticket` with the session key and the body `{}`. The answer is `{ ticket, expiresIn, url }`. A ticket is single use, valid 60 s, and bound to the user of the POST.
+2. `GET /api/live/<id>/events?ticket=<ticket>` gives `text/event-stream`. Each event has one JSON object as data:
 
-The client takes a new ticket for each connection. After an error it waits 6 s, then doubles the delay up to 30 s. It also reconnects after 45 s with no event. A 404 on the ticket route makes the application poll the pulse.
+| Event | Data | Client action |
+|---|---|---|
+| `hello` | The JSON of `GET /pulse`. Always the first event. | Confirms the stream, then applies the pulse. |
+| `revision` | `kind` (`disk` for a change by another program), `revision`, `revisions`, `op`, `actor` | Reads `GET /pulse` once (150 ms debounce). |
+| `presence` | `presence` (the user list) | Reads `GET /pulse` once (150 ms debounce). |
+| `job` | `jobId`, `type`, `status`, `started`, `finished` | Reads `GET /pulse` once (150 ms debounce). |
+| `drop` | `reason`, `missed`: the client fell behind | Reconnects with a new ticket. |
+
+A guard checks each payload (`typed/live/guards.ts`); the client ignores a payload that the guard refuses. The server also sends a comment line every 15 s, which `EventSource` does not expose. The client takes a new ticket for each connection. After an error or a `drop` it waits 6 s, then doubles the delay up to 30 s. A 404 on the ticket route makes the application poll the pulse. When three streams in a row open without `hello` in 15 s, the application also polls the pulse.
 
 ## Live host
 
@@ -194,5 +202,5 @@ When the browser keeps tabs of an earlier session, a strip under the tabs offers
 
 - The application closes the page when you leave the Live view or Play: a hidden page keeps its videos and sound. The next open loads the page again.
 - A page can stop each keydown in its own capture listener. The application then detects Alt+Shift+X on the key release.
-- The Node server is the reference of the live service. The Rust host does not serve the live routes yet.
+- The Rust host serves the live routes (`rust-host/src/live.rs`, see [the live service in the Rust host](rust-live-service.md)). The Node server stays the reference for the tests until it is removed; it has no events stream.
 - The gamepad path is not verified with hardware.

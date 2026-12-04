@@ -25,7 +25,7 @@ Save writes a revision to the local service. Project JSON retains authored model
 
 ## Open a live project
 
-A live project is a project folder (format v2) in which each screen is the real interactive page of the mockup. The Node server serves live projects; the Rust host does not serve them yet.
+A live project is a project folder (format v2) in which each screen is the real interactive page of the mockup. The Rust host serves live projects (see [the live service in the Rust host](docs/rust-live-service.md)); the Node server also serves them and stays the test reference until it is removed.
 
 1. Run `npm ci`, then `node server/app.js`. The first start copies the generic demo project `examples/live-demo` into the data root and serves the copy. To open your own project, run `node server/app.js --project "<project folder>"`.
 2. Open the printed address. The application opens the first live project. **Project** lists the live projects under **Live projects (local service)**.
