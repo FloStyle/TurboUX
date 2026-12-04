@@ -1911,7 +1911,7 @@ dependencies = [
  "tokio",
  "turboux-build",
  "turboux-core",
- "windows-sys",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
