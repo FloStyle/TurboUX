@@ -1,8 +1,8 @@
-//! Minimal WebSocket client (RFC 6455) for the DevTools endpoint of a browser that this crate
+//! Minimal WebSocket client (RFC 6455) for the `DevTools` endpoint of a browser that this crate
 //! started.
 //!
 //! Scope, and why it is enough: the endpoint is on loopback (`ws://127.0.0.1:<port>/...`), with
-//! no TLS, no extension and no subprotocol. DevTools sends text frames; this client also reads
+//! no TLS, no extension and no subprotocol. `DevTools` sends text frames; this client also reads
 //! binary, fragmented, ping and close frames. A full library (`tokio-tungstenite`) would add
 //! about ten crates (`http`, `httparse`, `sha1`, `rand`, `bytes`, `utf-8`, `data-encoding`, ...)
 //! for features that this connection never uses.
@@ -111,8 +111,7 @@ pub async fn connect(url: &str) -> Result<(WsReader, WsWriter), String> {
 fn seed() -> u32 {
     let n = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.subsec_nanos() ^ (d.as_secs() as u32))
-        .unwrap_or(0x9e37_79b9);
+        .map_or(0x9e37_79b9, |d| d.subsec_nanos() ^ (d.as_secs() as u32));
     n ^ std::process::id().rotate_left(16)
 }
 
@@ -121,7 +120,7 @@ fn short(s: &str) -> String {
 }
 
 impl WsReader {
-    /// Reads the next data message. Answers nothing to a ping (the writer is elsewhere): DevTools
+    /// Reads the next data message. Answers nothing to a ping (the writer is elsewhere): `DevTools`
     /// does not send pings. Fails on a socket error, a protocol error, a message over the
     /// limit, or text that is not UTF-8.
     pub async fn next(&mut self) -> Result<Message, String> {
@@ -233,12 +232,12 @@ impl WsWriter {
         frame.push(0x80 | opcode);
         let len = payload.len();
         if len < 126 {
-            frame.push(0x80 | len as u8);
+            frame.push(0x80 | u8::try_from(len).unwrap_or(0));
         } else if let Ok(n) = u16::try_from(len) {
-            frame.push(0x80 | 126);
+            frame.push(0xFE);
             frame.extend_from_slice(&n.to_be_bytes());
         } else {
-            frame.push(0x80 | 127);
+            frame.push(0xFF);
             frame.extend_from_slice(&(len as u64).to_be_bytes());
         }
         // The mask only defeats proxy cache poisoning (RFC 6455 10.3); loopback has no proxy, so

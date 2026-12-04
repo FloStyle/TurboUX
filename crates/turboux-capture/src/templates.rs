@@ -81,7 +81,7 @@ pub fn template_expression(jobs: &[TemplateJob], stage: &str, max_chars: usize) 
             .collect(),
     );
     format!(
-        r#"(function(jobs, stageSel, maxChars){{
+        r"(function(jobs, stageSel, maxChars){{
   var S = document.querySelector(stageSel); var out = {{}};
   var DROP = {{ SCRIPT:1, IFRAME:1, OBJECT:1, EMBED:1, FRAME:1, FRAMESET:1, BASE:1, META:1, LINK:1, NOSCRIPT:1 }};
   var URLATTR = /^(href|src|xlink:href|action|formaction|poster|srcset|data|background)$/i;
@@ -126,7 +126,7 @@ pub fn template_expression(jobs: &[TemplateJob], stage: &str, max_chars: usize) 
       rect: [Math.round((r.left - sr.left) * 100) / 100, Math.round((r.top - sr.top) * 100) / 100, Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100] }};
   }});
   return out;
-}})({jobs_json}, {}, {max_chars})"#,
+}})({jobs_json}, {}, {max_chars})",
         Value::String(stage.to_owned())
     )
 }
@@ -269,7 +269,7 @@ impl Session {
                     json!({ "timezoneId": cfg.timezone }),
                 )
                 .await;
-            page.add_init_script(&harness_source(&cfg.clock, cfg.seed))
+            page.add_init_script(&harness_source(&cfg.clock, cfg.seed)?)
                 .await?;
             fit_viewport(&mut page, url, &cfg, origin.as_deref(), log).await?;
             CaptureResult::Ok(page)
@@ -343,7 +343,7 @@ pub struct TemplateOptions {
     pub asset_dirs: Vec<String>,
     /// HTTP ports.
     pub http_ports: Vec<u16>,
-    /// DevTools port.
+    /// `DevTools` port.
     pub cdp_port: u16,
     /// Browser executable.
     pub executable: Option<PathBuf>,
@@ -382,7 +382,7 @@ pub async fn capture_templates(
             None => order.push((j.state.clone(), vec![j.clone()])),
         }
     }
-    order.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+    order.sort_by_key(|o| std::cmp::Reverse(o.1.len()));
     let srv = serve_page(
         project_dir,
         page_html,

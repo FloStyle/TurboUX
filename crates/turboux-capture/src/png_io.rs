@@ -55,7 +55,7 @@ pub fn decode(bytes: &[u8]) -> CaptureResult<Image> {
         png::ColorType::Rgba => src.to_vec(),
         png::ColorType::Rgb => {
             let mut out = Vec::with_capacity(n * 4);
-            for px in src.chunks_exact(3) {
+            for px in src.as_chunks::<3>().0 {
                 out.extend_from_slice(px);
                 out.push(255);
             }
@@ -70,10 +70,9 @@ pub fn decode(bytes: &[u8]) -> CaptureResult<Image> {
         }
         png::ColorType::GrayscaleAlpha => {
             let mut out = Vec::with_capacity(n * 4);
-            for px in src.chunks_exact(2) {
-                if let [g, a] = *px {
-                    out.extend_from_slice(&[g, g, g, a]);
-                }
+            for px in src.as_chunks::<2>().0 {
+                let [g, a] = *px;
+                out.extend_from_slice(&[g, g, g, a]);
             }
             out
         }

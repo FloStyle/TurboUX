@@ -14,11 +14,12 @@ pub fn files_dir(report: &Path) -> PathBuf {
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("report");
-    let lower = name.to_ascii_lowercase();
-    let stem = if lower.ends_with(".html") {
-        name.get(..name.len() - 5).unwrap_or(name)
-    } else if lower.ends_with(".htm") {
-        name.get(..name.len() - 4).unwrap_or(name)
+    let ext = Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("");
+    let stem = if ext.eq_ignore_ascii_case("html") || ext.eq_ignore_ascii_case("htm") {
+        name.get(..name.len() - ext.len() - 1).unwrap_or(name)
     } else {
         name
     };
@@ -141,7 +142,11 @@ pub fn write_report(
                 } else {
                     String::new()
                 };
-                let lines: Vec<String> = g.diffs.iter().map(|d| d.to_js_text()).collect();
+                let lines: Vec<String> = g
+                    .diffs
+                    .iter()
+                    .map(super::compare::GeomDiff::to_js_text)
+                    .collect();
                 format!("<details open><summary>Geometry: {} difference(s){first}</summary><pre>{}</pre></details>", g.count, esc(&lines.join("\n")))
             }
             _ => String::new(),

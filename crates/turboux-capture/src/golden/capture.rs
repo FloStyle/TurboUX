@@ -69,7 +69,7 @@ pub struct CaptureOptions {
     pub out_dir: PathBuf,
     /// HTTP ports tried in order (0 = any free port).
     pub http_ports: Vec<u16>,
-    /// DevTools port (0 = any free port).
+    /// `DevTools` port (0 = any free port).
     pub cdp_port: u16,
     /// Headless.
     pub headless: bool,
@@ -418,7 +418,11 @@ pub async fn capture_state(page: &Page, ctx: &StateContext<'_>, state: &State) -
         rec.capture_error = Some(e.to_string());
     }
     rec.phases = Some(lap.phases);
-    rec.errors = page.errors();
+    rec.errors = page
+        .errors()
+        .into_iter()
+        .map(turboux_core::model::capture::PageErrorEntry::Record)
+        .collect();
     rec.ms = Some(ms(t0.elapsed()) as f64);
     rec
 }
@@ -495,8 +499,9 @@ async fn shoot(
             .map_err(|x| CaptureError::Invalid(format!("measure element: {x}")))?;
         elements.push(el);
     }
-    let stage: GeomStage = serde_json::from_value(g.get("stage").cloned().unwrap_or(Value::Null))
-        .map_err(|x| CaptureError::Invalid(format!("measure stage: {x}")))?;
+    let geom_stage: GeomStage =
+        serde_json::from_value(g.get("stage").cloned().unwrap_or(Value::Null))
+            .map_err(|x| CaptureError::Invalid(format!("measure stage: {x}")))?;
     let ids = if ctx.id_maps.is_empty() {
         None
     } else {
@@ -585,7 +590,7 @@ async fn shoot(
         },
         mask: state.mask.clone(),
         masks,
-        stage,
+        stage: geom_stage,
         design: [f64::from(cfg.design[0]), f64::from(cfg.design[1])],
         elements,
         id_screens,
@@ -895,7 +900,7 @@ async fn run(
             json!({ "timezoneId": cfg.timezone }),
         )
         .await;
-    page.add_init_script(&harness_source(&cfg.clock, cfg.seed))
+    page.add_init_script(&harness_source(&cfg.clock, cfg.seed)?)
         .await?;
     let fit = fit_viewport(&mut page, url, cfg, origin, log).await?;
     let pos = measure_stage(&page, &cfg.stage).await?;

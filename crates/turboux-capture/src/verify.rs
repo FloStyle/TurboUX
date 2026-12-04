@@ -76,7 +76,7 @@ pub struct VerifyOptions {
     pub close: bool,
     /// HTTP ports.
     pub http_ports: Vec<u16>,
-    /// DevTools port.
+    /// `DevTools` port.
     pub cdp_port: u16,
     /// Browser executable.
     pub executable: Option<PathBuf>,
@@ -411,17 +411,16 @@ pub async fn verify(
         .map(|s| s.id.clone())
         .filter(|id| !affected.contains(id) && golden.ids.contains(id))
         .collect();
-    let out = match &opts.out {
-        Some(o) => o.clone(),
-        None => {
-            let store = FolderStore::open(pdir)?;
-            let name: String = ids.join("_").chars().take(60).collect();
-            let rel = ProjectPath::join(&[".turboux", "verify", &name])?;
-            // The check refuses a name or a link that leaves the project; the folder keeps the
-            // path form of the project folder (no `\\?\` prefix in logs and reports).
-            store.resolve(&rel)?;
-            rel.segments().fold(pdir.clone(), |p, s| p.join(s))
-        }
+    let out = if let Some(o) = &opts.out {
+        o.clone()
+    } else {
+        let store = FolderStore::open(pdir)?;
+        let name: String = ids.join("_").chars().take(60).collect();
+        let rel = ProjectPath::join(&[".turboux", "verify", &name])?;
+        // The check refuses a name or a link that leaves the project; the folder keeps the
+        // path form of the project folder (no `\\?\` prefix in logs and reports).
+        store.resolve(&rel)?;
+        rel.segments().fold(pdir.clone(), |p, s| p.join(s))
     };
     match std::fs::remove_dir_all(&out) {
         Ok(()) => {}

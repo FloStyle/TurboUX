@@ -36,7 +36,11 @@ pub fn load_id_maps(project_dir: &Path, ids_dir: &str) -> Result<Vec<LoadedMap>,
     let mut names: Vec<String> = std::fs::read_dir(&dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
         .filter_map(|e| e.ok().and_then(|e| e.file_name().into_string().ok()))
-        .filter(|n| n.ends_with(".json"))
+        .filter(|n| {
+            std::path::Path::new(n)
+                .extension()
+                .is_some_and(|e| e == "json")
+        })
         .collect();
     names.sort();
     let mut docs: Vec<(String, IdMapFile)> = Vec::with_capacity(names.len());

@@ -2389,7 +2389,7 @@ stateKey?: string | null,
 /**
  * Page errors: script exceptions, console errors and browser log errors.
  */
-errors: Array<PageError>, 
+errors: Array<PageErrorEntry>, 
 /**
  * Time of the state in ms.
  */
@@ -2459,6 +2459,12 @@ url?: string,
  * Line number of an exception.
  */
 line?: number, };
+
+/**
+ * One entry of the page errors of a state: the record that the capture writes, or a plain
+ * text (older or hand-made index files).
+ */
+export type PageErrorEntry = PageError | string;
 
 /**
  * Format marker of a contract.

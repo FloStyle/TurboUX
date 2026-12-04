@@ -93,8 +93,7 @@ pub fn prompt_axes_from_hints(hints: &[String], nav: Option<&Value>) -> Vec<Axis
     for ax in nav
         .and_then(|n| n.get("axes"))
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+        .map_or(&[][..], Vec::as_slice)
     {
         let glyphs: Vec<String> = ax
             .get("glyphs")
@@ -368,12 +367,11 @@ impl Counter {
         }
     }
     fn add(&mut self, v: &str) {
-        match self.counts.get_mut(v) {
-            Some(n) => *n += 1,
-            None => {
-                self.counts.insert(v.to_owned(), 1);
-                self.order.push(v.to_owned());
-            }
+        if let Some(n) = self.counts.get_mut(v) {
+            *n += 1;
+        } else {
+            self.counts.insert(v.to_owned(), 1);
+            self.order.push(v.to_owned());
         }
     }
     /// Sorted by count, high first; equal counts keep the first-seen order (stable sort).
@@ -386,7 +384,7 @@ impl Counter {
                 value: v,
             })
             .collect();
-        out.sort_by(|a, b| b.count.cmp(&a.count));
+        out.sort_by_key(|c| std::cmp::Reverse(c.count));
         out
     }
 }
@@ -770,7 +768,7 @@ pub fn build_report(i: &ReportInput<'_>) -> IntakeReport {
             rule: rule.to_owned(),
             severity: severity.to_owned(),
             message,
-        })
+        });
     };
     if tab.len() > 1 {
         add(
@@ -932,7 +930,7 @@ pub fn report_markdown(r: &IntakeReport) -> String {
             md_cell(&f.message)
         ));
     }
-    l.extend(["".to_owned(), "## Grid".to_owned(), String::new()]);
+    l.extend([String::new(), "## Grid".to_owned(), String::new()]);
     if r.grid.configured {
         l.push(format!(
             "{} blocks, {} edges: {} on a line, {} near miss, {} off the grid.",
@@ -956,7 +954,7 @@ pub fn report_markdown(r: &IntakeReport) -> String {
     } else {
         l.push("The project has no grid (rules/grid.json).".to_owned());
     }
-    l.extend(["".to_owned(), "## Navigation".to_owned(), String::new()]);
+    l.extend([String::new(), "## Navigation".to_owned(), String::new()]);
     if r.navigation.axes.is_empty() {
         l.push("- No tab axis prompt is seen.".to_owned());
     } else {
@@ -974,7 +972,7 @@ pub fn report_markdown(r: &IntakeReport) -> String {
         l.push("Rule conflict: more than one tab-style axis. A second level must use another pattern (rotating filter).".to_owned());
     }
     l.extend([
-        "".to_owned(),
+        String::new(),
         "## Raw values (not tokens)".to_owned(),
         String::new(),
     ]);
@@ -985,7 +983,7 @@ pub fn report_markdown(r: &IntakeReport) -> String {
         );
         l.push("|---|---|---|---|".to_owned());
         for (g, src) in r.tokens.source.iter() {
-            let comp = r.tokens.computed.get(g).map(Vec::as_slice).unwrap_or(&[]);
+            let comp = r.tokens.computed.get(g).map_or(&[][..], Vec::as_slice);
             l.push(format!(
                 "| {g} | {} | {} | {} |",
                 src.len(),
@@ -1000,7 +998,7 @@ pub fn report_markdown(r: &IntakeReport) -> String {
     } else {
         l.push("The project has no token registry (tokens/tokens.json).".to_owned());
     }
-    l.extend(["".to_owned(), "## Fonts".to_owned(), String::new()]);
+    l.extend([String::new(), "## Fonts".to_owned(), String::new()]);
     let or_dash = |v: Vec<String>| {
         if v.is_empty() {
             "-".to_owned()
@@ -1021,7 +1019,7 @@ pub fn report_markdown(r: &IntakeReport) -> String {
         or_dash(unique(&r.fonts.failed).iter().map(|x| md_cell(x)).collect())
     ));
     l.extend([
-        "".to_owned(),
+        String::new(),
         "## Network and errors".to_owned(),
         String::new(),
     ]);
@@ -1131,7 +1129,7 @@ pub struct CheckOptions {
     pub settle_ms: u64,
     /// HTTP ports.
     pub http_ports: Vec<u16>,
-    /// DevTools port.
+    /// `DevTools` port.
     pub cdp_port: u16,
     /// Grid.
     pub grid: Option<Grid>,

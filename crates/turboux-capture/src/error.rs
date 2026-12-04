@@ -11,13 +11,13 @@ pub enum CaptureError {
     /// No browser executable was found, or the given one does not exist.
     #[error("{0}")]
     NoBrowser(String),
-    /// The browser did not start, or stopped before its DevTools endpoint was ready.
+    /// The browser did not start, or stopped before its `DevTools` endpoint was ready.
     #[error("browser start: {0}")]
     Launch(String),
-    /// The DevTools connection failed or closed.
+    /// The `DevTools` connection failed or closed.
     #[error("CDP connection: {0}")]
     Connection(String),
-    /// A DevTools call returned an error.
+    /// A `DevTools` call returned an error.
     #[error("{method}: {message}")]
     Protocol {
         /// The CDP method.

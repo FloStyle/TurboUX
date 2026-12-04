@@ -58,9 +58,8 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
 
 fn num_flag(a: &Args, name: &str) -> Result<f64, CliError> {
     match a.flags.0.get(name) {
-        None => Ok(0.0),
+        None | Some(super::args::FlagValue::False) => Ok(0.0),
         Some(super::args::FlagValue::True) => Ok(1.0),
-        Some(super::args::FlagValue::False) => Ok(0.0),
         Some(super::args::FlagValue::Str(s)) => s
             .trim()
             .parse::<f64>()

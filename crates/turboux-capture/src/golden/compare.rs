@@ -207,7 +207,7 @@ pub fn compare_geometry(a: &Value, b: &Value, ignore: &[String]) -> GeomResult {
     let ign: HashSet<&str> = ignore.iter().map(String::as_str).collect();
     for (i, (x, y)) in ea.iter().zip(eb.iter()).enumerate() {
         let (px, py) = (x.get("path"), y.get("path"));
-        if !same(px, py) && !(px.is_none() && py.is_none()) {
+        if !same(px, py) && (px.is_some() || py.is_some()) {
             let mut d = diff("structure", None, px, py);
             d.index = Some(i);
             add(d, &mut r);
@@ -279,8 +279,8 @@ fn mask_grid(width: u32, height: u32, rects: &[[f64; 4]]) -> Option<Vec<bool>> {
         let [x, y, rw, rh] = *r;
         let x0 = x.floor().max(0.0) as usize;
         let y0 = y.floor().max(0.0) as usize;
-        let x1 = ((x + rw).ceil().min(width as f64)).max(0.0) as usize;
-        let y1 = ((y + rh).ceil().min(height as f64)).max(0.0) as usize;
+        let x1 = ((x + rw).ceil().min(f64::from(width))).max(0.0) as usize;
+        let y1 = ((y + rh).ceil().min(f64::from(height))).max(0.0) as usize;
         for yy in y0..y1 {
             if x0 < x1 {
                 if let Some(row) = m.get_mut(yy * w + x0..yy * w + x1) {
@@ -295,11 +295,7 @@ fn mask_grid(width: u32, height: u32, rects: &[[f64; 4]]) -> Option<Vec<bool>> {
 /// Mask rectangles of a geometry `masks` list: `{ rect: [x, y, w, h] }` or `[x, y, w, h]`.
 pub fn mask_rects(v: Option<&Value>) -> Vec<[f64; 4]> {
     let mut out = Vec::new();
-    for m in v
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
-    {
+    for m in v.and_then(Value::as_array).map_or(&[][..], Vec::as_slice) {
         let r = m.get("rect").unwrap_or(m);
         if let Some(a) = r.as_array() {
             let n = |i: usize| a.get(i).and_then(Value::as_f64).unwrap_or(f64::NAN);
@@ -341,8 +337,10 @@ pub fn compare_pixels(
     let (mut different, mut masked, mut max_delta) = (0u64, 0u64, 0u8);
     for (i, (pa, pb)) in a
         .data
-        .chunks_exact(4)
-        .zip(b.data.chunks_exact(4))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(b.data.as_chunks::<4>().0.iter())
         .enumerate()
     {
         let d = pa
@@ -530,8 +528,7 @@ fn errors_of(index: Option<&Value>) -> HashMap<String, usize> {
     for s in index
         .and_then(|i| i.get("states"))
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+        .map_or(&[][..], Vec::as_slice)
     {
         if let Some(id) = s.get("id").and_then(Value::as_str) {
             m.insert(
@@ -739,6 +736,7 @@ pub fn compare_dirs(
 mod tests {
     use super::*;
 
+    #[allow(clippy::needless_pass_by_value)]
     fn el(over: Value) -> Value {
         let mut base = json!({ "path": "div:nth-child(1)", "tag": "div", "cls": "a", "rect": [0, 0, 10, 10], "text": "x", "style": { "color": "red", "backgroundImage": "none" } });
         if let (Some(b), Some(o)) = (base.as_object_mut(), over.as_object()) {

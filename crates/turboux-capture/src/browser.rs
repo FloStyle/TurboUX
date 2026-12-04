@@ -1,8 +1,8 @@
 //! Find, start and stop the headless browser (Edge, Chrome or Chromium).
 //!
 //! One browser process per [`launch`], with its own temporary profile folder. The browser is
-//! stopped by its process handle only (through [`crate::proc_guard`]), never by image name: the
-//! user's own browser uses the same executable. [`Browser::close`] is the normal stop; `Drop`
+//! stopped by its process handle only (a job object on Windows, a process group on Linux),
+//! never by image name: the user's own browser uses the same executable.[`Browser::close`] is the normal stop; `Drop`
 //! stops and cleans up too, so an error or a panic in the caller leaves no process and no folder.
 
 use std::io::Read;
@@ -41,7 +41,7 @@ pub const BROWSER_ENV: &str = "TURBOUX_BROWSER";
 /// - `--use-angle=swiftshader` + `--enable-unsafe-swiftshader`: software WebGL, so canvases have
 ///   ink in headless mode and give the same pixels on each run (a real GPU driver can change
 ///   pixels between runs and machines). `--disable-gpu` is NOT used: it can turn WebGL off.
-/// - `--disable-gpu-rasterization`: page content is rastered by the CPU. With GPU (SwiftShader)
+/// - `--disable-gpu-rasterization`: page content is rastered by the CPU. With GPU (`SwiftShader`)
 ///   raster, gradients, blurs and scaled images came out in one of two versions (+-1 per
 ///   channel) from run to run; CPU raster gave equal bytes.
 /// - `--force-device-scale-factor=1`, `--font-render-hinting=none`, `--disable-lcd-text`: text
@@ -99,7 +99,7 @@ pub struct LaunchOptions {
     pub height: u32,
     /// Headless (`--headless=new`). False opens a window (debug only).
     pub headless: bool,
-    /// DevTools port; 0 lets the OS choose a free port (preferred).
+    /// `DevTools` port; 0 lets the OS choose a free port (preferred).
     pub port: u16,
     /// Browser executable; `None` = [`find_browser`].
     pub executable: Option<PathBuf>,
@@ -192,8 +192,7 @@ fn new_profile_dir() -> CaptureResult<PathBuf> {
     for _ in 0..16 {
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map(|d| d.subsec_nanos())
-            .unwrap_or(0);
+            .map_or(0, |d| d.subsec_nanos());
         let n = PROFILE_COUNTER.fetch_add(1, Ordering::Relaxed);
         let dir = base.join(format!(
             "turboux-browser-{}-{n}-{nanos:08x}",
@@ -300,7 +299,7 @@ pub async fn launch(opts: &LaunchOptions) -> CaptureResult<Browser> {
     Ok(browser)
 }
 
-/// Reads "DevTools listening on ws://..." from stderr, then keeps draining stderr so the
+/// Reads "`DevTools` listening on ws://..." from stderr, then keeps draining stderr so the
 /// browser never blocks on a full pipe.
 async fn wait_for_endpoint(
     mut stderr: std::process::ChildStderr,
@@ -409,7 +408,7 @@ impl Browser {
             .await
     }
 
-    /// The DevTools connection (for raw CDP calls).
+    /// The `DevTools` connection (for raw CDP calls).
     pub fn connection(&self) -> &Arc<Connection> {
         &self.conn
     }

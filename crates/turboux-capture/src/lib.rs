@@ -1,10 +1,10 @@
-//! `turboux-capture`: a headless browser over the Chrome DevTools Protocol (CDP), and every
+//! `turboux-capture`: a headless browser over the Chrome `DevTools` Protocol (CDP), and every
 //! TurboUX tool that needs a real page.
 //!
 //! | Module | Content |
 //! |---|---|
 //! | [`browser`] | find, start and stop the browser (own profile, stop by process handle) |
-//! | [`cdp`] | the DevTools connection, pages, eval, screenshot, key and mouse events |
+//! | [`cdp`] | the `DevTools` connection, pages, eval, screenshot, key and mouse events |
 //! | [`server`] | local HTTP server on loopback (folder or in-memory pages, Range, no cache) |
 //! | [`harness`] | the deterministic page harness injected for captures |
 //! | [`golden`] | golden configuration, capture, compare, report |
@@ -18,6 +18,21 @@
 //! value that comes back from a page has a size limit.
 
 #![deny(unsafe_code)]
+// Numbers of the reference are JavaScript numbers (f64). The ports of its rules cast between
+// f64 and integers after a clamp or a bound check, and compare with `===` semantics.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    clippy::float_cmp
+)]
+// Formulas keep the short names of the reference (x, y, w, h, r, g, b, a).
+#![allow(clippy::many_single_char_names)]
+// The capture and verify steps follow the reference in one readable sequence.
+#![allow(clippy::too_many_lines)]
+// The large futures are awaited once per command, never stored or moved in a loop.
+#![allow(clippy::large_futures)]
+#![allow(clippy::format_push_string, clippy::assigning_clones)]
 
 pub mod browser;
 pub mod cdp;

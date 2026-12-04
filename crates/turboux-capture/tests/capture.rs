@@ -6,6 +6,14 @@
 //! The browser tests are skipped (with a line on stderr) when no browser is installed. They run
 //! with no Node: the golden test removes every folder with a Node executable from `PATH` first.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::pedantic
+)]
+
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -253,7 +261,7 @@ async function seq() { await sleep(100); st.seq = 1; await sleep(100); st.seq = 
         let (pid, profile) = (b.pid(), b.profile_dir().to_path_buf());
         assert!(pid > 0 && profile.is_dir());
         let page = b.new_page(Some((400, 300))).await.unwrap();
-        page.add_init_script(&harness_source("2026-12-01T12:00:00Z", 7.0))
+        page.add_init_script(&harness_source("2026-12-01T12:00:00Z", 7.0).unwrap())
             .await
             .unwrap();
         let url = format!("{}p.html", srv.url());
@@ -463,11 +471,7 @@ fn template_capture_equals_the_reference() {
             .unwrap();
     let want = std::fs::read_to_string(expected().join("demo-templates.json"))
         .unwrap()
-        .replace(
-            "
-", "
-",
-        );
+        .replace("\r\n", "\n");
     let page = std::fs::read(demo().join("source").join("demo.html")).unwrap();
     let opts = TemplateOptions {
         asset_dirs: vec!["img".to_owned()],

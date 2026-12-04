@@ -226,9 +226,9 @@ async fn handle(ctx: Arc<Ctx>, mut sock: TcpStream) -> std::io::Result<()> {
     let (r, mut w) = sock.split();
     let mut r = BufReader::new(r);
     loop {
-        let req = match tokio::time::timeout(Duration::from_secs(5), read_head(&mut r)).await {
-            Ok(Some(req)) => req,
-            _ => return Ok(()),
+        let Ok(Some(req)) = tokio::time::timeout(Duration::from_secs(5), read_head(&mut r)).await
+        else {
+            return Ok(());
         };
         let keep = req.keep_alive;
         respond(&ctx, &req, &mut w).await?;
@@ -400,12 +400,8 @@ async fn respond<W: AsyncWriteExt + Unpin>(
     if head_only || len == 0 {
         return w.flush().await;
     }
-    let mut f = match tokio::fs::File::open(&file).await {
-        Ok(f) => f,
-        Err(e) => return Err(e),
-    };
-    use tokio::io::AsyncSeekExt;
-    f.seek(std::io::SeekFrom::Start(start)).await?;
+    let mut f = tokio::fs::File::open(&file).await?;
+    tokio::io::AsyncSeekExt::seek(&mut f, std::io::SeekFrom::Start(start)).await?;
     let mut left = len;
     let mut buf = vec![0u8; 64 * 1024];
     while left > 0 {

@@ -298,6 +298,17 @@ pub struct PageError {
     pub line: Option<f64>,
 }
 
+/// One entry of the page errors of a state: the record that the capture writes, or a plain
+/// text (older or hand-made index files).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(untagged)]
+pub enum PageErrorEntry {
+    /// The record of the capture.
+    Record(PageError),
+    /// A plain text.
+    Text(String),
+}
+
 /// One state record of `golden/index.json`, in the key order of `golden-capture.mjs`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -320,7 +331,7 @@ pub struct GoldenState {
     pub state_key: Option<Option<String>>,
     /// Page errors: script exceptions, console errors and browser log errors.
     #[serde(default)]
-    pub errors: Vec<PageError>,
+    pub errors: Vec<PageErrorEntry>,
     /// Time of the state in ms.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

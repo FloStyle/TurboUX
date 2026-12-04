@@ -1,4 +1,4 @@
-//! Chrome DevTools Protocol connection and pages.
+//! Chrome `DevTools` Protocol connection and pages.
 //!
 //! One WebSocket to the browser endpoint. Pages talk through flat sessions
 //! (`Target.attachToTarget` with `flatten`), so one socket serves every page. Every call has a
@@ -51,7 +51,7 @@ impl Shared {
     }
 }
 
-/// A DevTools connection.
+/// A `DevTools` connection.
 pub struct Connection {
     writer: tokio::sync::Mutex<Option<WsWriter>>,
     next_id: AtomicU64,
@@ -775,8 +775,7 @@ pub(crate) fn key_info(name: &str) -> KeyInfo {
         "Escape" => Some(("Escape", "Escape", 27, None)),
         "Backspace" => Some(("Backspace", "Backspace", 8, None)),
         "Tab" => Some(("Tab", "Tab", 9, None)),
-        " " => Some((" ", "Space", 32, Some(" "))),
-        "Space" => Some((" ", "Space", 32, Some(" "))),
+        " " | "Space" => Some((" ", "Space", 32, Some(" "))),
         "ArrowUp" => Some(("ArrowUp", "ArrowUp", 38, None)),
         "ArrowDown" => Some(("ArrowDown", "ArrowDown", 40, None)),
         "ArrowLeft" => Some(("ArrowLeft", "ArrowLeft", 37, None)),
