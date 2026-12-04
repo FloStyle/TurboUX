@@ -100,12 +100,20 @@ When the service does not answer, each poll doubles its delay, up to 30 s. The t
 
 ## Events stream (optional)
 
-When the project list names the capability `events`, the application reads the live updates from a server-sent events stream instead of the 3 s pulse. The route is not in the generated contract yet. The client (`typed/live/host/events.ts`) expects:
+When the project list names the capability `events`, the application reads the live updates from a server-sent events stream instead of the 3 s pulse. The Rust live service (`crates/turboux-live/src/events.rs`) gives the stream; the Node server does not, and the application polls the pulse there. The client is `typed/live/host/events.ts`:
 
-1. `POST /api/live/<id>/events` with the session key and the body `{}`. The answer is `{ "ticket": "<8 to 200 characters of A-Z a-z 0-9 . _ ~ ->" }`. A ticket is single use, valid at most 60 s, and bound to the session of the POST.
-2. `GET /api/live/<id>/events?ticket=<ticket>` gives `text/event-stream`. The event `pulse` carries the JSON of `GET /pulse`: one at the start, then one at each change. The event `ping` (or a comment line) comes at least every 15 s.
+1. `POST /api/live/<id>/events/ticket` with the session key and the body `{}`. The answer is `{ ticket, expiresIn, url }`. A ticket is single use, valid 60 s, and bound to the user of the POST.
+2. `GET /api/live/<id>/events?ticket=<ticket>` gives `text/event-stream`. Each event has one JSON object as data:
 
-The client takes a new ticket for each connection. After an error it waits 6 s, then doubles the delay up to 30 s. It also reconnects after 45 s with no event. A 404 on the ticket route makes the application poll the pulse.
+| Event | Data | Client action |
+|---|---|---|
+| `hello` | The JSON of `GET /pulse`. Always the first event. | Confirms the stream, then applies the pulse. |
+| `revision` | `kind` (`disk` for a change by another program), `revision`, `revisions`, `op`, `actor` | Reads `GET /pulse` once (150 ms debounce). |
+| `presence` | `presence` (the user list) | Reads `GET /pulse` once (150 ms debounce). |
+| `job` | `jobId`, `type`, `status`, `started`, `finished` | Reads `GET /pulse` once (150 ms debounce). |
+| `drop` | `reason`, `missed`: the client fell behind | Reconnects with a new ticket. |
+
+A guard checks each payload (`typed/live/guards.ts`); the client ignores a payload that the guard refuses. The server also sends a comment line every 15 s, which `EventSource` does not expose. The client takes a new ticket for each connection. After an error or a `drop` it waits 6 s, then doubles the delay up to 30 s. A 404 on the ticket route makes the application poll the pulse. When three streams in a row open without `hello` in 15 s, the application also polls the pulse.
 
 ## Live host
 
@@ -183,7 +191,7 @@ The other identifiers of the application (`turboui-project`, storage keys, `TURB
 | Panels | `node --test tests/live-panels/*.test.mjs` |
 | Panels in a browser | Start `node tests/live-panels/fake-server.mjs --port 4441 --fixtures`, then `node tests/live-panels/interact.mjs --fake`, `keys.mjs`, `shoot.mjs --out <folder>` and `leaks.mjs` (each with `--base http://127.0.0.1:4441`). |
 | Panels in the application | Start `node server/app.js --port 4442`, then `node tests/live-panels/app-run.mjs --base http://127.0.0.1:4442 --out <folder>`. |
-| Live host | `node --test tests/live-host/*.test.mjs` (page link, events client, URLs, layout parity). In the application: `node tests/live-host/app-e2e.mjs --port 4451 --cdp 9561 --out <folder>` starts the Node server on a temporary data root and runs the end-to-end list at 1600 x 900 and 1366 x 768. `--project <copy of a project>` runs the smoke list on that project. |
+| Live host | `node --test tests/live-host/*.test.mjs` (page link, events client, URLs, layout parity). In the application: `node tests/live-host/app-e2e.mjs --port 4451 --cdp 9561 --out <folder>` starts the Node server on a temporary data root and runs the end-to-end list at 1600 x 900 and 1366 x 768. `--project <copy of a project>` runs the smoke list on that project. `node tests/live-host/events-e2e.mjs --server rust --port 4710 --cdp 4711` (after `cargo build --manifest-path rust-host/Cargo.toml`) checks the events stream against the Rust host; `--server node` checks the pulse polling against the Node server. |
 | Tooling and page runtime | `node --test --test-timeout=600000 tests/tux/*.test.mjs` |
 
 The data-driven tests run on `examples/live-demo`. Set `TURBOUX_PRIVATE_PROJECT` to a project folder outside the repository to run them on that project too; a test label never shows its path. The browser tests need an installed Edge or Chrome, and skip without one.
@@ -196,5 +204,5 @@ When the browser keeps tabs of an earlier session, a strip under the tabs offers
 
 - The application closes the page when you leave the Live view or Play: a hidden page keeps its videos and sound. The next open loads the page again.
 - A page can stop each keydown in its own capture listener. The application then detects Alt+Shift+X on the key release.
-- The Node server is the reference of the live service. The Rust host does not serve the live routes yet.
+- The Rust host serves the live routes (`rust-host/src/live.rs`, see [the live service in the Rust host](rust-live-service.md)). The Node server stays the reference for the tests until it is removed; it has no events stream.
 - The gamepad path is not verified with hardware.

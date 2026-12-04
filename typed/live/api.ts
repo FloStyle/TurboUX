@@ -185,7 +185,7 @@ export function createLiveClient(options: LiveClientOptions = {}) {
     saveSpec: (id: string, screen: string, body: C.SpecBody) => write(p(id) + 'spec/' + seg(screen), body),
     saveConcept: (id: string, body: C.ConceptBody) => write(p(id) + 'concepts', body),
     /** A single-use ticket for the events stream (the stream cannot carry the key header). */
-    eventsTicket: (id: string) => post(p(id) + 'events', {}, G.eventsTicket, 'the events ticket'),
+    eventsTicket: (id: string) => post(p(id) + 'events/ticket', {}, G.eventsTicket, 'the events ticket'),
     presence: (id: string, body: C.PresenceBody) => post(p(id) + 'presence', body, v => (G.isObj(v) || v === null ? true : null), 'the presence'),
     /** Uploads carry the author and the expected revision in the query: the body is the bytes. */
     uploadConcept: (id: string, screen: string, conceptId: string, file: BodyInit, type: string, author?: string | null, expectedRevision?: number | null) =>

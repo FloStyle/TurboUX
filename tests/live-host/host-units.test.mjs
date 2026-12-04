@@ -1,5 +1,6 @@
 // Unit tests of the live host without a browser: the page link (trust checks, flood limits, queue
-// until ready, resend after ready), the events client (ticket, reconnect, fallback), the URL and
+// until ready, resend after ready), the events client (ticket, events, drop, fallback), the feed
+// (stream or pulse), the URL and
 // link checks, the canvas document. protocol.ts imports the page runtime, whose imports have no file
 // extension: esbuild bundles it for node first.
 import test from 'node:test';
@@ -11,6 +12,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import * as ids from '../../typed/live/host/ids.ts';
 import { startEvents } from '../../typed/live/host/events.ts';
+import { startFeed } from '../../typed/live/host/project.ts';
+import { createLiveClient } from '../../typed/live/api.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 async function bundled(entry) {
@@ -150,48 +153,200 @@ test('URLs: built from checked IDs with URL; links only under the expected same-
   assert.ok(!ids.fileName('..\\x').includes('\\'));
 });
 
-test('events client: ticket, pulse events, reconnect with back-off, fallback when the route is absent', async () => {
-  const sources = [];
-  class FakeSource {
-    constructor(url) { this.url = url; this.handlers = {}; this.closed = false; sources.push(this); }
-    addEventListener(t, fn) { (this.handlers[t] ??= []).push(fn); }
-    emit(t, e = {}) { for (const fn of this.handlers[t] ?? []) fn(e); }
-    close() { this.closed = true; }
-  }
-  const timers = []; const set = (fn, ms) => { const h = { fn, ms }; timers.push(h); return h; }; const clear = h => { const i = timers.indexOf(h); if (i >= 0) timers.splice(i, 1); };
-  const pulses = [], states = [];
+// ---------- events client (Rust live service: crates/turboux-live/src/events.rs) ----------
+class FakeSource {
+  constructor(url, list) { this.url = url; this.handlers = {}; this.closed = false; list.push(this); }
+  addEventListener(t, fn) { (this.handlers[t] ??= []).push(fn); }
+  emit(t, data) { for (const fn of this.handlers[t] ?? []) fn(data === undefined ? {} : { data: typeof data === 'string' ? data : JSON.stringify(data) }); }
+  close() { this.closed = true; }
+}
+function fakeTimers() {
+  const list = [];
+  return { list, set: (fn, ms) => { const h = { fn, ms }; list.push(h); return h; }, clear: h => { const i = list.indexOf(h); if (i >= 0) list.splice(i, 1); } };
+}
+const settle = () => new Promise(r => setImmediate(r));
+const PLACE = { origin: 'http://127.0.0.1:4700' };
+const HELLO = { revision: 4, revisions: { feedback: 1, overrides: 3 }, presence: [{ name: 'Ann', screen: 'menu', state: 'menu.default', seen: 'now' }], job: null, lastJob: null };
+function eventsHarness(ticket) {
+  const sources = [], log = [], timers = fakeTimers();
   let tickets = 0;
-  const c = startEvents({
-    ticket: async () => ({ ok: true, value: { ticket: 'ticket' + (++tickets) } }),
-    url: t => '/api/live/p/events?ticket=' + t,
-    open: url => new FakeSource(url),
-    onPulse: v => pulses.push(v), onState: (ok, retry) => states.push([ok, retry]), onUnavailable: () => states.push('absent'),
-    timers: { set, clear },
+  const client = startEvents({
+    ticket: ticket ?? (async () => ({ ok: true, value: { ticket: 't-' + String(++tickets).padStart(8, '0') } })),
+    url: t => ids.eventsUrl(PLACE, ids.projectId('p'), t),
+    open: url => new FakeSource(url, sources),
+    onHello: p => log.push(['hello', p]), onChange: c => log.push([c.name, c.value]),
+    onState: (ok, retry) => log.push(['state', ok, retry]), onUnavailable: () => log.push(['absent']),
+    timers,
   });
-  await new Promise(r => setImmediate(r));
-  assert.equal(sources.length, 1); assert.equal(sources[0].url, '/api/live/p/events?ticket=ticket1');
-  sources[0].emit('open');
-  sources[0].emit('pulse', { data: JSON.stringify({ revision: 3 }) });
-  sources[0].emit('pulse', { data: '{bad' });
-  sources[0].emit('pulse', { data: 'x'.repeat(1024 * 1024 + 1) });
-  assert.deepEqual(pulses, [{ revision: 3 }]);
-  sources[0].emit('error');
+  return { client, sources, log, timers };
+}
+
+test('events client: the ticket route of the API is POST /events/ticket with an empty body', async () => {
+  const calls = [];
+  const answer = body => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => body });
+  const api = createLiveClient({ key: 'K', fetchImpl: async (url, init) => { calls.push([url, init.method, init.body]); return answer({ ticket: 't-0123456789abcdef', expiresIn: 60000, url: '/api/live/p/events?ticket=t-0123456789abcdef' }); } });
+  const r = await api.eventsTicket('p');
+  assert.deepEqual(r, { ok: true, value: { ticket: 't-0123456789abcdef' } });
+  assert.deepEqual(calls, [['/api/live/p/events/ticket', 'POST', '{}']]);
+  // A ticket outside the allowed characters is a server failure, not a URL part.
+  const bad = createLiveClient({ key: 'K', fetchImpl: async () => answer({ ticket: 'a b&c=d' }) });
+  assert.equal((await bad.eventsTicket('p')).ok, false);
+});
+
+test('events client: hello confirms the stream; revision, presence and job reach the host', async () => {
+  const h = eventsHarness();
+  await settle();
+  assert.equal(h.sources.length, 1);
+  assert.equal(h.sources[0].url, '/api/live/p/events?ticket=t-00000001');
+  assert.equal(h.client.connected, false, 'no hello yet');
+  h.sources[0].emit('hello', HELLO);
+  assert.equal(h.client.connected, true);
+  assert.deepEqual(h.log.shift(), ['state', true, 0]);
+  const [name, pulse] = h.log.shift();
+  assert.equal(name, 'hello');
+  assert.deepEqual(pulse.revisions, { feedback: 1, overrides: 3 });
+  assert.equal(pulse.presence[0].name, 'Ann');
+  h.sources[0].emit('revision', { kind: 'feedback', revision: 5, revisions: { feedback: 2, overrides: 3 }, op: 'feedback.add', actor: 'Ann' });
+  h.sources[0].emit('revision', { kind: 'disk', revision: 6, revisions: { feedback: 2, overrides: 4 } });
+  h.sources[0].emit('presence', { presence: [{ name: 'Bob', screen: null, state: null, seen: 'now' }] });
+  h.sources[0].emit('job', { jobId: 'j1', type: 'lint', status: 'running', started: '2026-01-01T00:00:00Z', finished: null });
+  h.sources[0].emit('job', { jobId: 'j1', type: 'lint', status: 'done', started: '2026-01-01T00:00:00Z', finished: '2026-01-01T00:00:01Z' });
+  assert.deepEqual(h.log.map(e => e[0]), ['revision', 'revision', 'presence', 'job', 'job']);
+  assert.deepEqual(h.log[0][1], { kind: 'feedback', revision: 5, revisions: { feedback: 2, overrides: 3 } });
+  assert.equal(h.log[1][1].kind, 'disk');
+  assert.equal(h.log[2][1].presence[0].name, 'Bob');
+  assert.deepEqual(h.log[4][1], { jobId: 'j1', type: 'lint', status: 'done', started: '2026-01-01T00:00:00Z', finished: '2026-01-01T00:00:01Z' });
+  assert.equal(h.timers.list.length, 0, 'an idle confirmed stream has no timer: the heartbeat comments are invisible');
+  h.client.stop();
+  assert.equal(h.sources[0].closed, true);
+});
+
+test('events client: a malformed payload is ignored', async () => {
+  const h = eventsHarness();
+  await settle();
+  const s = h.sources[0];
+  s.emit('hello', '{bad');
+  s.emit('hello', { revision: 1 });
+  assert.equal(h.client.connected, false, 'a hello without revisions does not confirm');
+  s.emit('hello', HELLO);
+  h.log.length = 0;
+  const bad = [['revision', '{bad'], ['revision', { revision: 3 }], ['revision', []], ['presence', { presence: 'x' }], ['presence', null],
+    ['job', { status: 'done' }], ['job', { jobId: 'j', status: 'odd' }], ['revision', 'x'.repeat(1024 * 1024 + 1)], ['drop', '{bad'], ['drop', { missed: 3 }]];
+  for (const [t, d] of bad) s.emit(t, d);
+  assert.deepEqual(h.log, []);
+  assert.equal(s.closed, false, 'a malformed drop does not end the stream');
+  h.client.stop();
+});
+
+test('events client: drop then reconnect with a new ticket and back-off; hello resets the back-off', async () => {
+  const h = eventsHarness();
+  await settle();
+  h.sources[0].emit('hello', HELLO);
+  h.log.length = 0;
+  h.sources[0].emit('drop', { reason: 'slow client', missed: 12 });
+  assert.equal(h.sources[0].closed, true);
+  assert.deepEqual(h.log, [['state', false, 6000]]);
+  // Events of the closed source are not read.
+  h.sources[0].emit('revision', { kind: 'feedback', revision: 9, revisions: {} });
+  assert.equal(h.log.length, 1);
+  const retry = h.timers.list.find(t => t.ms === 6000); h.timers.clear(retry); retry.fn();
+  await settle();
+  assert.equal(h.sources.length, 2);
+  assert.equal(h.sources[1].url, '/api/live/p/events?ticket=t-00000002', 'a ticket is single use');
+  h.sources[1].emit('error');
+  assert.deepEqual(h.log.at(-1), ['state', false, 12000], 'the delay doubles');
+  const retry2 = h.timers.list.find(t => t.ms === 12000); h.timers.clear(retry2); retry2.fn();
+  await settle();
+  h.sources[2].emit('hello', HELLO);
+  assert.deepEqual(h.log.slice(-2).map(e => e[0]), ['state', 'hello']);
+  assert.equal(h.client.failures, 0);
+  h.client.stop();
+  assert.equal(h.timers.list.length, 0, 'stop clears every timer');
+});
+
+test('events client: no events route, or a stream that never says hello, falls back to the caller', async () => {
+  const absent = eventsHarness(async () => ({ ok: false, kind: 'not-found', status: 404, message: 'Not found', body: null }));
+  await settle();
+  assert.deepEqual(absent.log, [['absent']]);
+  assert.equal(absent.sources.length, 0);
+  // A buffering proxy: the ticket works, the stream opens, no hello comes.
+  const mute = eventsHarness();
+  await settle();
+  for (let i = 0; i < 3; i++) {
+    const wait = mute.timers.list.find(t => t.ms === 15000); mute.timers.clear(wait); wait.fn();
+    const retry = mute.timers.list.find(t => t.ms !== 15000);
+    if (retry) { mute.timers.clear(retry); retry.fn(); await settle(); }
+  }
+  assert.equal(mute.sources.length, 3);
+  assert.deepEqual(mute.log.at(-1), ['absent']);
+  assert.ok(mute.sources.every(s => s.closed));
+  assert.equal(mute.timers.list.length, 0);
+});
+
+// ---------- feed: the stream with the capability, the pulse without it ----------
+function fakeScope() {
+  const timers = fakeTimers();
+  return { timers, timeout: (fn, ms) => timers.set(fn, ms), clear: h => { if (h) timers.clear(h); }, interval: () => null };
+}
+function fakeApi(over = {}) {
+  const calls = [];
+  return {
+    calls,
+    pulse: async () => { calls.push('pulse'); return { ok: true, value: { revision: 7, revisions: { feedback: 2 }, presence: [], job: null } }; },
+    projects: async () => { calls.push('projects'); return { ok: true, value: [] }; },
+    eventsTicket: async () => { calls.push('ticket'); return { ok: true, value: { ticket: 't-0000000' + calls.length } }; },
+    presence: async () => ({ ok: true, value: true }),
+    ...over,
+  };
+}
+function feedOf(caps, api, sources) {
+  const scope = fakeScope(), pulses = [];
+  const feed = startFeed({
+    client: api, project: ids.projectId('p'), capabilities: caps, place: PLACE, scope,
+    onPulse: (p, real) => pulses.push([p.revision, real]), onServer: () => {}, onMessage: () => {}, refreshKey: async () => {}, presence: () => null,
+    openStream: url => new FakeSource(url, sources),
+  });
+  return { feed, scope, pulses };
+}
+
+test('feed: without the capability events the host polls the pulse (Node reference server)', async () => {
+  const api = fakeApi(), sources = [];
+  const f = feedOf(['pulse', 'presence'], api, sources);
+  await settle();
+  assert.equal(f.feed.mode(), 'pulse');
+  assert.deepEqual(api.calls, ['pulse']);
+  assert.equal(sources.length, 0);
+  assert.deepEqual(f.pulses, [[7, true]]);
+  assert.ok(f.scope.timers.list.some(t => t.ms === 3000), 'the next poll is planned');
+  f.feed.stop();
+});
+
+test('feed: with the capability events, stream events give one debounced pulse read; no route gives polling', async () => {
+  const api = fakeApi(), sources = [];
+  const f = feedOf(['pulse', 'presence', 'events'], api, sources);
+  await settle();
+  assert.equal(f.feed.mode(), 'events');
+  assert.deepEqual(api.calls, ['ticket']);
+  sources[0].emit('hello', HELLO);
+  assert.deepEqual(f.pulses, [[4, true]], 'hello is the first pulse');
+  sources[0].emit('revision', { kind: 'feedback', revision: 5, revisions: { feedback: 2 } });
+  sources[0].emit('presence', { presence: [] });
+  sources[0].emit('job', { jobId: 'j1', type: 'lint', status: 'done', started: '', finished: null });
+  const debounce = f.scope.timers.list.filter(t => t.ms === 150);
+  assert.equal(debounce.length, 1, 'one read for a burst of events');
+  f.scope.timers.clear(debounce[0]); debounce[0].fn();
+  await settle();
+  assert.deepEqual(api.calls, ['ticket', 'pulse']);
+  assert.deepEqual(f.pulses.at(-1), [7, true]);
+  f.feed.stop();
   assert.equal(sources[0].closed, true);
-  assert.deepEqual(states.at(-1), [false, 6000]);
-  // The reconnect takes a new ticket: a ticket is single use.
-  const retry = timers.find(t => t.ms === 6000); clear(retry); retry.fn();
-  await new Promise(r => setImmediate(r));
-  assert.equal(sources[1].url, '/api/live/p/events?ticket=ticket2');
-  sources[1].emit('error');
-  assert.deepEqual(states.at(-1), [false, 12000]);
-  // Silence: no event for the watch time reconnects too.
-  c.stop();
-  assert.equal(timers.length, 0, 'stop clears every timer');
-  // A server with no events route: the caller polls.
-  const absent = [];
-  startEvents({ ticket: async () => ({ ok: false, kind: 'not-found', status: 404, message: 'Not found', body: null }), url: t => t, open: () => { throw new Error('no'); }, onPulse: () => {}, onState: () => {}, onUnavailable: () => absent.push(1), timers: { set, clear } });
-  await new Promise(r => setImmediate(r));
-  assert.deepEqual(absent, [1]);
+  // The stream route is absent after all: the feed polls.
+  const api2 = fakeApi({ eventsTicket: async () => ({ ok: false, kind: 'not-found', status: 404, message: 'Not found', body: null }) });
+  const g = feedOf(['pulse', 'events'], api2, []);
+  await settle(); await settle();
+  assert.equal(g.feed.mode(), 'pulse');
+  assert.ok(api2.calls.includes('pulse'));
+  g.feed.stop();
 });
 
 test('the host sources keep the strict rules: no any, no non-null assertion, few casts', () => {

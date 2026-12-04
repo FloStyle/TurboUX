@@ -48,7 +48,7 @@ pub struct JournalEntry {
 
 text_enum! {
     /// Optional routes of a server (`CAPABILITIES` of the reference). A client reads the list
-    /// instead of guessing from a 404.
+    /// instead of guessing from a 404. Only the Rust service gives `events` and `exports`.
     Capability {
         Pulse => "pulse",
         Presence => "presence",
@@ -63,6 +63,8 @@ text_enum! {
         UnrealIndex => "unreal-index",
         SyncConflicts => "sync-conflicts",
         Source => "source",
+        Events => "events",
+        Exports => "exports",
     }
 }
 
