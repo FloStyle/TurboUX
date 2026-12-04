@@ -19,45 +19,25 @@ use crate::js::is_latin1_space;
 /// Data URIs of this many characters or more are extracted to `embedded/`.
 pub const EMBED_MIN: usize = 512;
 /// The token that replaces an extracted data URI.
-pub const EMBED_TOKEN: &str = "tux-embedded:";
+pub const EMBED_TOKEN: &str = turboux_core::embedded::EMBED_TOKEN;
 
 /// One extension per mime type. A data URI is extracted only when its mime maps both ways, so
-/// the build can rebuild the exact header from the file name.
-pub const EXT_BY_MIME: [(&str, &str); 18] = [
-    ("image/png", "png"),
-    ("image/jpeg", "jpg"),
-    ("image/gif", "gif"),
-    ("image/webp", "webp"),
-    ("image/avif", "avif"),
-    ("image/svg+xml", "svg"),
-    ("image/x-icon", "ico"),
-    ("font/otf", "otf"),
-    ("font/ttf", "ttf"),
-    ("font/woff", "woff"),
-    ("font/woff2", "woff2"),
-    ("audio/mpeg", "mp3"),
-    ("audio/wav", "wav"),
-    ("audio/ogg", "oga"),
-    ("video/mp4", "mp4"),
-    ("video/webm", "webm"),
-    ("application/octet-stream", "bin"),
-    ("application/json", "json"),
-];
+/// the build can rebuild the exact header from the file name. The table of
+/// `turboux_core::embedded`, shared with the lint and contract tools.
+pub const EXT_BY_MIME: [(&str, &str); 18] = turboux_core::embedded::MIME_EXT;
 
 /// The extension of an embedded file for a mime type.
 pub fn ext_by_mime(mime: &[u8]) -> Option<&'static str> {
-    EXT_BY_MIME
-        .iter()
-        .find(|(m, _)| m.as_bytes() == mime)
-        .map(|(_, e)| *e)
+    std::str::from_utf8(mime)
+        .ok()
+        .and_then(turboux_core::embedded::ext_by_mime)
 }
 
 /// The mime type of an embedded file extension.
 pub fn mime_by_ext(ext: &[u8]) -> Option<&'static str> {
-    EXT_BY_MIME
-        .iter()
-        .find(|(_, e)| e.as_bytes() == ext)
-        .map(|(m, _)| *m)
+    std::str::from_utf8(ext)
+        .ok()
+        .and_then(turboux_core::embedded::mime_by_ext)
 }
 
 /// The mime type of a file on disk (asset folders) by its extension, lower case
@@ -70,20 +50,7 @@ pub fn file_mime(file: &str) -> &'static str {
         _ => "",
     }
     .to_ascii_lowercase();
-    if let Some(m) = mime_by_ext(ext.as_bytes()) {
-        return m;
-    }
-    match ext.as_str() {
-        "jpeg" => "image/jpeg",
-        "js" | "mjs" => "text/javascript",
-        "css" => "text/css",
-        "html" => "text/html",
-        "txt" | "md" => "text/plain",
-        "ogg" => "video/ogg",
-        "mov" => "video/quicktime",
-        "m4v" => "video/mp4",
-        _ => "application/octet-stream",
-    }
+    turboux_core::embedded::file_mime(&ext).unwrap_or("application/octet-stream")
 }
 
 /// Lower case hex sha256 of bytes.
@@ -374,7 +341,6 @@ static_bytes_re!(
     data_uri_re,
     r"(?-u)data:([a-z0-9.+-]+/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})"
 );
-static_bytes_re!(token_re, r"(?-u)tux-embedded:([0-9a-f]{12})\.([a-z0-9]+)");
 
 /// Replaces each long canonical base64 data URI by a token (`extractEmbedded`). A URI shorter
 /// than [`EMBED_MIN`], with an unknown mime type or with a non-canonical base64 text stays
@@ -414,43 +380,13 @@ pub fn restore_embedded(
     text: Vec<u8>,
     get: &mut dyn FnMut(&str) -> BuildResult<Vec<u8>>,
 ) -> BuildResult<Vec<u8>> {
-    let re = token_re()?;
-    if find(&text, 0, EMBED_TOKEN.as_bytes()).is_none() {
-        return Ok(text);
-    }
-    let text = text.as_slice();
-    let engine = base64::engine::general_purpose::STANDARD;
-    let mut out = Vec::with_capacity(text.len() + text.len() / 2);
-    let mut last = 0;
-    for c in re.captures_iter(text) {
-        let (Some(all), Some(hash), Some(ext)) = (c.get(0), c.get(1), c.get(2)) else {
-            continue;
-        };
-        out.extend_from_slice(text.get(last..all.start()).unwrap_or(&[]));
-        let Some(mime) = mime_by_ext(ext.as_bytes()) else {
-            return Err(BuildError::fail(format!(
-                "embedded token with unknown extension: {}",
-                latin1(all.as_bytes())
-            )));
-        };
-        let name = format!("{}.{}", latin1(hash.as_bytes()), latin1(ext.as_bytes()));
-        let bytes = get(&name)?;
-        out.extend_from_slice(b"data:");
-        out.extend_from_slice(mime.as_bytes());
-        out.extend_from_slice(b";base64,");
-        let start = out.len();
-        out.resize(
-            start + base64::encoded_len(bytes.len(), true).unwrap_or(0),
-            0,
-        );
-        let written = engine
-            .encode_slice(&bytes, out.get_mut(start..).unwrap_or(&mut []))
-            .map_err(|e| BuildError::Internal(e.to_string()))?;
-        out.truncate(start + written);
-        last = all.end();
-    }
-    out.extend_from_slice(text.get(last..).unwrap_or(&[]));
-    Ok(out)
+    use turboux_core::embedded::{restore, RestoreError};
+    restore(text, get).map_err(|e| match e {
+        RestoreError::UnknownExtension(t) => {
+            BuildError::fail(format!("embedded token with unknown extension: {t}"))
+        }
+        RestoreError::Read(e) => e,
+    })
 }
 
 /// One text file of a split: a style, a module, a chunk manifest or a group file.
