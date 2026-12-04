@@ -1,0 +1,31 @@
+{
+  "note": "Grid of the stage.",
+  "design": [
+    640,
+    360
+  ],
+  "vertical": {
+    "margin": 20,
+    "columns": 12,
+    "columnWidth": 40,
+    "gutter": 10,
+    "extra": []
+  },
+  "horizontal": {
+    "lines": [
+      0,
+      40,
+      320,
+      360
+    ]
+  },
+  "tolerance": 0.5,
+  "nearMiss": 6,
+  "blocks": [
+    {
+      "name": "Buy",
+      "cls": "buy",
+      "edges": "lrtb"
+    }
+  ]
+}

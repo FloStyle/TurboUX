@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "revision": 18,
+  "records": [
+    {"target":{"id":"shop.buy"},"screen":"shop","state":"shop.main","stateKey":"shop/featured","css":{"width":"120px","background-color":"#123abc","translate":"4px -2.5px"},"tokens":{"background-color":"color.blue.1"},"note":"Wider, caf\u00e9 \u2192 ok","author":"Ana","date":"2026-12-03T09:00:00.000Z","status":"pending","id":"o-e5673047"},
+    {"op":"insert","component":"button","index":2,"target":{"id":"shop.tabs"},"screen":"shop","state":null,"stateKey":null,"css":{"translate":"10px 0px"},"text":{"label":"Buy \ud83d\ude00"},"note":"","author":"Bo","date":"2026-12-03T09:00:00.000Z","status":"proposed","source":{"concept":"c-1a2b3c4d","score":0.75,"auto":true},"id":"i-abc123def0"},
+    {"target":{"id":"home.tiles.tile[*]","index":3,"path":"div:nth-child(1)>div:nth-child(3)"},"screen":"home","state":null,"stateKey":null,"css":{"font-size":"19.5px","opacity":"0.5"},"text":"New label","offToken":true,"note":"","author":"Cy","date":"2026-12-03T09:00:00.000Z","status":"rejected","reason":"Not now","id":"o-11fcaa64"}
+  ]
+}

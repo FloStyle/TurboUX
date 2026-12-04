@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "revision": 2,
+  "note": "Owner decisions.",
+  "decisions": {
+    "grid.block-on-grid|shop": {"decision":"exception","owner":"Ana","reason":"Popup frame","date":"2026-12-03T09:00:00.000Z"},
+    "token.no-raw-value|styles/01_base.css|#123abd": {"decision":"fix","owner":"Bo","reason":"","date":"2026-12-03T09:00:00.000Z"}
+  }
+}

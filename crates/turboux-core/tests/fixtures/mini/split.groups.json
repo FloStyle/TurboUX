@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "note": "Chunk groups.",
+  "groups": [
+    {
+      "group": "screens/home",
+      "on": "name",
+      "match": "^home"
+    },
+    {
+      "group": "shared",
+      "match": "WALLET",
+      "script": "^modules/01_"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format": "turboux-feedback",
+  "version": 1,
+  "revision": 7,
+  "project": "demo.mini",
+  "author": "turboux-service",
+  "exportedAt": "2026-12-03T09:00:00.000Z",
+  "comments": [
+    {"elementId":"shop.buy","idSource":"map","stateKey":"shop/featured","text":"Too small \u2014 make it 20 % larger","rect":[10.5,20,120.25,48],"selector":".buy","screen":"shop","state":"shop.main","n":1,"status":"open","createdAt":"2026-12-03T09:00:00.000Z","author":"Ana","uid":"c-0f0e0d0c-1111-2222-3333-444455556666"},
+    {"elementId":"div>span:nth-child(2)","idSource":"auto","stateKey":"","text":"Typo \"Shpo\"\nsecond line\ttab","n":2,"status":"done","createdAt":"2026-12-03T09:00:00.000Z","author":"Bo","uid":"c-2","updatedAt":"2026-12-03T09:00:00.000Z","updatedBy":"Ana"}
+  ]
+}

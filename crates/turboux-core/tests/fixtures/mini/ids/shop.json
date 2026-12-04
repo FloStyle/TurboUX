@@ -1,0 +1,17 @@
+{
+  "screen": "shop",
+  "when": "st.screen === 'shop'",
+  "note": "Shop IDs.",
+  "elements": [
+    {
+      "id": "shop.tabs",
+      "selector": ".tabs",
+      "component": "tabs"
+    },
+    {
+      "id": "shop.buy",
+      "selector": ".buy, #S .buy-alt",
+      "component": "button"
+    }
+  ]
+}

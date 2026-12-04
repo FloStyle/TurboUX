@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "revision": 2,
+  "data": [
+    {
+      "field": "offers",
+      "type": "Offer[]",
+      "owner": "store service",
+      "read": "on open",
+      "event": null,
+      "note": ""
+    }
+  ],
+  "intents": [
+    {
+      "id": "back",
+      "label": "Back",
+      "pad": "Gamepad_FaceButton_Right",
+      "key": "Escape",
+      "states": [
+        "shop.main",
+        "shop.empty"
+      ],
+      "source": "measured"
+    },
+    {
+      "id": "buy",
+      "label": "Buy",
+      "pad": "",
+      "key": null,
+      "states": [
+        "shop.main"
+      ],
+      "source": "authored"
+    }
+  ],
+  "focus": {
+    "onOpen": "shop.buy",
+    "afterBack": null,
+    "note": "A buys."
+  },
+  "dependencies": [
+    "wallet"
+  ],
+  "reviewer": null,
+  "note": "Owner note."
+}

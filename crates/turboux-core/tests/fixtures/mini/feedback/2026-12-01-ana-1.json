@@ -1,0 +1,21 @@
+{
+  "format": "turboux-feedback",
+  "version": 1,
+  "project": "demo.mini",
+  "author": "Ana",
+  "exportedAt": "2026-12-01T10:00:00Z",
+  "comments": [
+    {
+      "n": 1,
+      "elementId": "shop.buy",
+      "idSource": "map",
+      "stateKey": "shop",
+      "text": "Buy is too small",
+      "status": "open",
+      "createdAt": "2026-12-01T09:00:00Z",
+      "author": "Ana",
+      "uid": "ana-1",
+      "when": "old tool field"
+    }
+  ]
+}
