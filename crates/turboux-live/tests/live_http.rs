@@ -443,19 +443,37 @@ async fn static_routes_refuse_every_escape_and_serve_ranges() {
     );
     // The live page: built in process (no worker), served same-origin only, with the
     // service base of this server; rebuilt after a source change.
-    std::fs::write(s.dir.join("shell.html"), "<!doctype html>
+    std::fs::write(
+        s.dir.join("shell.html"),
+        "<!doctype html>
 <html><head><title>t</title></head><body><div id=\"S\"></div></body></html>
-").unwrap();
+",
+    )
+    .unwrap();
     let r = request(&s, "GET", &format!("/live/{ID}/play/"), &[], b"").await;
     assert_eq!(r.status, 200, "{}", r.text());
-    assert_eq!(r.header("content-security-policy"), Some("frame-ancestors 'self'"));
-    assert!(r.text().contains(&format!("\"service\":{{\"base\":\"/api/live/{ID}\"}}")));
-    std::fs::write(s.dir.join("shell.html"), "<!doctype html>
+    assert_eq!(
+        r.header("content-security-policy"),
+        Some("frame-ancestors 'self'")
+    );
+    assert!(r
+        .text()
+        .contains(&format!("\"service\":{{\"base\":\"/api/live/{ID}\"}}")));
+    std::fs::write(
+        s.dir.join("shell.html"),
+        "<!doctype html>
 <html><head><title>t2</title></head><body><div id=\"S\">new</div></body></html>
-").unwrap();
+",
+    )
+    .unwrap();
     let r = request(&s, "GET", &format!("/live/{ID}/play/"), &[], b"").await;
     assert!(r.text().contains("<title>t2</title>"));
-    assert_eq!(request(&s, "GET", &format!("/live/{ID}/play"), &[], b"").await.status, 301);
+    assert_eq!(
+        request(&s, "GET", &format!("/live/{ID}/play"), &[], b"")
+            .await
+            .status,
+        301
+    );
     s.stop().await;
 }
 

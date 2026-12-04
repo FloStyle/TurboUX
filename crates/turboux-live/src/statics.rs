@@ -33,7 +33,6 @@ pub const THUMB_WIDTHS: [u32; 8] = [96, 192, 256, 320, 384, 480, 640, 960];
 pub const MAX_PNG: u64 = 64 * 1024 * 1024;
 /// Longest live page build.
 pub const BUILD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
-/// The page config of the build: the service base goes right after it.
 
 /// Media type of a file name (`MIME` of the reference).
 pub fn mime(name: &str) -> &'static str {
