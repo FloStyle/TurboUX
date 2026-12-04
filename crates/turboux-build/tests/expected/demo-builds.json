@@ -23,7 +23,7 @@
    "  total <S>",
    "  overrides: 0 record(s); components: none; tokens: none"
   ],
-  "sha256": "86c035c112421509684662c39fed057b65c8f6d8cf4b1537c564f363a4243805"
+  "sha256": "4e0f2abf5bdac9418bd2b2d228f2adc51bc9e8f143ee379aff2407dabc8522e0"
  },
  "harness": {
   "flags": [
@@ -38,7 +38,7 @@
    "  total <S>",
    "  overrides: 0 record(s); components: none; tokens: none"
   ],
-  "sha256": "0167b5b136ab92b062d35bec5a91357887d17bf01b3a2f0c8a00cb146274cd40"
+  "sha256": "e772f89b07f420e382efa5211dd04c2f369b308ac4c2b0dfd68deb8d7ce9337d"
  },
  "noovr": {
   "flags": [
@@ -52,7 +52,7 @@
    "  total <S>",
    "  overrides: left out (--no-overrides); components: none; tokens: none"
   ],
-  "sha256": "f9d85217abc8108d4b342956ad42e796fceeb121f6c0bf4ef02776287575d1c8"
+  "sha256": "7d1b8bd3e88924fa19957e50c11cdc495207652bb8f1c24f29020eb9fd6eda78"
  },
  "single": {
   "flags": [
@@ -65,7 +65,7 @@
    "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
    "  overrides: 0 record(s); components: none; tokens: none"
   ],
-  "sha256": "f89a1633b028e5126fd9ee6a92981d501ae1aa77e3420f3d575e981217a67c63"
+  "sha256": "c34d64d505fafe9e1310902725f2a8d4ce5417bae7a70218bffa392030a2a00e"
  },
  "lite": {
   "flags": [
@@ -80,6 +80,6 @@
    "  lite: 0 videos (0.0 KB) replaced by a placeholder clip; a full single file is about <S>",
    "  overrides: 0 record(s); components: none; tokens: none"
   ],
-  "sha256": "c5e92fd8a76c5610afa7f85b44da686494f65168db8a690ec1e5697ff2fc6ffa"
+  "sha256": "4114b7bc8a0cc588cf91627e39d092b687c3c079bfcd204e131cdc56cc9082de"
  }
 }
