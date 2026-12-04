@@ -297,6 +297,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "turboux-cli"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "turboux-build",
+ "turboux-contract",
+ "turboux-core",
+ "turboux-lint",
+]
+
+[[package]]
 name = "turboux-contract"
 version = "0.1.0"
 dependencies = [
@@ -325,6 +336,14 @@ dependencies = [
  "regex",
  "serde_json",
  "thiserror",
+ "turboux-core",
+]
+
+[[package]]
+name = "turboux-text"
+version = "0.1.0"
+dependencies = [
+ "regex",
  "turboux-core",
 ]
 
