@@ -97,8 +97,8 @@ fn list(project: &Project, args: &Args, out: &mut dyn Write) -> CliResult<u8> {
 
 /// Runs `components` and gives its exit code as a number.
 #[allow(clippy::too_many_lines)] // The steps of the reference command, in its order.
-pub fn run_code(argv: &[String], out: &mut dyn Write) -> CliResult<u8> {
-    let args = Args::parse(argv);
+pub fn run_code(raw: &[String], out: &mut dyn Write) -> CliResult<u8> {
+    let args = Args::parse(raw);
     let sub = args.positional.first().cloned();
     let Some(dir) = args.path("project") else {
         return Err(usage_fail(out, USAGE, "--project <dir> is required"));

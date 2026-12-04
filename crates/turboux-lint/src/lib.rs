@@ -17,6 +17,13 @@
 //! `turboux_core::storage`.
 
 #![forbid(unsafe_code)]
+// JavaScript compares numbers exactly; the port must give the same results, so exact float
+// comparisons are the intended behavior here.
+#![allow(clippy::float_cmp)]
+// Public functions take the standard maps that the crate builds; no other hasher is used.
+#![allow(clippy::implicit_hasher)]
+// A map lookup with a "found" and a "new entry" arm reads best as one match.
+#![allow(clippy::single_match_else)]
 
 pub mod assets;
 pub mod cli;

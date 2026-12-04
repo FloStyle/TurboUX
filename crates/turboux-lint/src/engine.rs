@@ -12,6 +12,7 @@
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
 use std::path::Path;
 
 use turboux_core::json::{self, Json, JsonStyle};
@@ -431,7 +432,7 @@ pub fn run_rules(
                     message: format!("finding without key: {}", f.message),
                 });
             }
-            f.rule = rule.id().to_owned();
+            rule.id().clone_into(&mut f.rule);
             f.key = format!("{}|{}", rule.id(), f.key);
             findings.push(f);
         }
@@ -532,7 +533,7 @@ pub fn apply_ratchet(findings: &mut [Finding], baseline: Option<&Json>) -> Vec<S
         .map(|k| {
             k.keys()
                 .filter(|k| !seen.contains(k.as_ref()))
-                .map(|k| k.to_string())
+                .map(ToString::to_string)
                 .collect()
         })
         .unwrap_or_default();
@@ -642,7 +643,7 @@ pub fn apply_decisions(
         .map(|m| {
             m.keys()
                 .filter(|k| !used.contains(k.as_ref()))
-                .map(|k| k.to_string())
+                .map(ToString::to_string)
                 .collect()
         })
         .unwrap_or_default();
@@ -830,6 +831,7 @@ impl LintRun {
 }
 
 /// `renderReport` of the reference: one HTML file with filters (rule, severity, status, text).
+#[allow(clippy::too_many_lines)] // One template of the reference, kept in one place to compare.
 pub fn render_report(
     project_id: &str,
     project_title: &str,
@@ -879,11 +881,10 @@ pub fn render_report(
             .iter()
             .filter(|f| f.rule == s.id && f.status == Some(Status::New))
             .count();
-        let notes: String = s
-            .notes
-            .iter()
-            .map(|n| format!("<br><i>{}</i>", esc_html(n)))
-            .collect();
+        let mut notes = String::new();
+        for n in &s.notes {
+            let _ = write!(notes, "<br><i>{}</i>", esc_html(n));
+        }
         let stats = if s.stats.is_empty() {
             String::new()
         } else {
@@ -902,20 +903,19 @@ pub fn render_report(
             id = esc_html(&s.id),
         ));
     }
-    let options: String = summary
-        .iter()
-        .map(|s| format!("<option>{}</option>", esc_html(&s.id)))
-        .collect();
+    let mut options = String::new();
+    for s in summary {
+        let _ = write!(options, "<option>{}</option>", esc_html(&s.id));
+    }
     let fixed = if ratchet.fixed.is_empty() {
         String::new()
     } else {
         format!(
             "<h2>Baseline keys not found any more (fixed)</h2><ul>{}</ul>",
-            ratchet
-                .fixed
-                .iter()
-                .map(|k| format!("<li><code>{}</code></li>", esc_html(k)))
-                .collect::<String>()
+            ratchet.fixed.iter().fold(String::new(), |mut acc, k| {
+                let _ = write!(acc, "<li><code>{}</code></li>", esc_html(k));
+                acc
+            })
         )
     };
     let title = if project_title.is_empty() {

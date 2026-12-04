@@ -135,6 +135,7 @@ impl Rule for TokenNoRawValue {
         "No raw color, font size or inline style outside a token (count per file must not grow)"
     }
 
+    #[allow(clippy::too_many_lines)] // One pass in the order of the reference.
     fn check(&self, ctx: &mut RuleCtx<'_, '_>) -> LintResult<Vec<Finding>> {
         let Some(cfg) = ctx.rule_data("tokens")? else {
             return Ok(ctx.not_configured("no rules/tokens.json"));

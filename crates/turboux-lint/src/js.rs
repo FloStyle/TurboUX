@@ -341,7 +341,6 @@ pub fn get_text(o: &Json, key: &str) -> Option<String> {
 pub fn is_index_key(k: &str) -> bool {
     let b = k.as_bytes();
     match b {
-        [] => false,
         [b'0'] => true,
         [b'1'..=b'9', rest @ ..] => {
             rest.iter().all(u8::is_ascii_digit) && k.parse::<u64>().is_ok_and(|v| v < 4_294_967_295)

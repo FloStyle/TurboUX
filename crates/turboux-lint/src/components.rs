@@ -7,6 +7,7 @@
 //! takes the captured result back as input of [`build_registry`] ([`Templates`]).
 
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
 use std::sync::OnceLock;
 
 use regex::bytes::Regex as BytesRegex;
@@ -363,7 +364,9 @@ fn class_pattern_bytes(classes: &[String]) -> Option<BytesRegex> {
         for u in c.encode_utf16() {
             match u8::try_from(u) {
                 Ok(b) if b.is_ascii_alphanumeric() => alt.push(char::from(b)),
-                Ok(b) => alt.push_str(&format!("\\x{b:02X}")),
+                Ok(b) => {
+                    let _ = write!(alt, "\\x{b:02X}");
+                }
                 Err(_) => ok = false,
             }
         }
@@ -641,11 +644,7 @@ pub fn template_jobs(mapped: &[Mapped], clusters: &ScreenClusters) -> Vec<Templa
     }
     for (sig, v) in seen {
         let classes = class_list(&v.cls);
-        let sel: String = format!(
-            "{}{}",
-            v.tag,
-            classes.iter().map(|c| format!(".{c}")).collect::<String>()
-        );
+        let sel: String = format!("{}{}", v.tag, dotted(&classes));
         jobs.push(TemplateJob {
             id: format!("anon.{}", safe_id(sig)),
             selectors: vec![Json::from(sel)],
@@ -668,7 +667,7 @@ pub fn jobs_by_state(jobs: &[TemplateJob]) -> Vec<(String, Vec<TemplateJob>)> {
             g.1.push(j.clone());
         }
     }
-    groups.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+    groups.sort_by_key(|g| std::cmp::Reverse(g.1.len()));
     groups
 }
 
@@ -681,7 +680,7 @@ pub fn template_expression(jobs: &[TemplateJob], stage: &str, max_chars: usize) 
     let stage_json = js::compact(&Json::from(stage));
     let mut s = String::with_capacity(4096 + jobs_json.len());
     s.push_str(TEMPLATE_EXPRESSION_HEAD);
-    s.push_str(&format!("({jobs_json}, {stage_json}, {max_chars})"));
+    let _ = write!(s, "({jobs_json}, {stage_json}, {max_chars})");
     s
 }
 
@@ -824,6 +823,15 @@ fn template_size(t: &Json) -> Json {
     Json::Array(vec![at(2), at(3)])
 }
 
+/// One candidate signature over the screens.
+struct BySig<'c> {
+    sig: &'c str,
+    instances: JsObject,
+    best: (String, usize),
+    tag: &'c str,
+    cls: &'c str,
+}
+
 /// Input of [`build_registry`].
 #[derive(Debug)]
 pub struct RegistryInput<'a> {
@@ -841,6 +849,7 @@ pub struct RegistryInput<'a> {
 
 /// `buildRegistry`: the components of the registry document, mapped first, then the
 /// candidates by signature.
+#[allow(clippy::too_many_lines)] // The two lists of the reference, in its order and key order.
 pub fn build_registry(input: &RegistryInput<'_>) -> Vec<Json> {
     let mut prev_by_id: HashMap<String, &Json> = HashMap::new();
     for c in input
@@ -870,10 +879,7 @@ pub fn build_registry(input: &RegistryInput<'_>) -> Vec<Json> {
                 "root",
                 t.map_or(Json::Null, |t| {
                     let tag = t.get("tag").map(js::string_of).unwrap_or_default();
-                    Json::from(format!(
-                        "{tag}{}",
-                        classes.iter().map(|x| format!(".{x}")).collect::<String>()
-                    ))
+                    Json::from(format!("{tag}{}", dotted(&classes)))
                 }),
             )
             .with("size", t.map_or(Json::Null, template_size))
@@ -907,13 +913,6 @@ pub fn build_registry(input: &RegistryInput<'_>) -> Vec<Json> {
                 .build(),
         );
     }
-    struct BySig<'c> {
-        sig: &'c str,
-        instances: JsObject,
-        best: (String, usize),
-        tag: &'c str,
-        cls: &'c str,
-    }
     let mut by_sig: Vec<BySig<'_>> = Vec::new();
     let mut index: HashMap<&str, usize> = HashMap::new();
     for (screen, sigs) in input.clusters {
@@ -941,11 +940,7 @@ pub fn build_registry(input: &RegistryInput<'_>) -> Vec<Json> {
         let id = format!("anon.{}", safe_id(x.sig));
         let old = prev_by_id.get(&id).copied();
         let classes = class_list(x.cls);
-        let root = format!(
-            "{}{}",
-            x.tag,
-            classes.iter().map(|c| format!(".{c}")).collect::<String>()
-        );
+        let root = format!("{}{}", x.tag, dotted(&classes));
         let t = input.templates.get(&id);
         let title = old
             .and_then(|o| js::get(o, "title").cloned())
@@ -987,6 +982,16 @@ fn template_ref(templates: &Templates, id: &str) -> Json {
     } else {
         Json::Null
     }
+}
+
+/// `.a.b` of a class list.
+fn dotted(classes: &[String]) -> String {
+    let mut out = String::new();
+    for c in classes {
+        out.push('.');
+        out.push_str(c);
+    }
+    out
 }
 
 /// `name.replace(/[._-]+/g, ' ')`.

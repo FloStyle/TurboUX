@@ -2,6 +2,14 @@
 //! the demo project, and its outputs must equal `tests/expected/<case>.json`, which
 //! `make-expected.mjs` made with the reference. No Node at test time.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::pedantic
+)]
+
 mod common;
 
 use std::path::Path;

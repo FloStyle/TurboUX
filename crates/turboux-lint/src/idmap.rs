@@ -158,7 +158,12 @@ pub fn order_id_maps<T>(
 pub fn load_id_maps(store: &FolderStore, ids_dir: &str) -> LintResult<Vec<IdMap>> {
     let mut files: Vec<String> = list_dir(store, ids_dir)?
         .into_iter()
-        .filter(|(n, is_dir)| !is_dir && n.ends_with(".json"))
+        .filter(|(n, is_dir)| {
+            // The reference reads `*.json` with a case-sensitive test.
+            #[allow(clippy::case_sensitive_file_extension_comparisons)]
+            let json = n.ends_with(".json");
+            !is_dir && json
+        })
         .map(|(n, _)| n)
         .collect();
     files.sort_by(|a, b| {
@@ -296,6 +301,7 @@ impl Selector {
     }
 }
 
+#[allow(clippy::too_many_lines)] // One scanner over the selector text.
 fn parse_complex(text: &str) -> Result<Complex, String> {
     let mut compounds: Vec<Compound> = Vec::new();
     let mut combinators = Vec::new();
@@ -557,7 +563,7 @@ pub fn active_from_geometry(view: &GeomView) -> impl Fn(&IdMap) -> bool + '_ {
                 .geom
                 .id_screens
                 .as_ref()
-                .is_some_and(|s| s.iter().any(|x| *x == m.screen))
+                .is_some_and(|s| s.contains(&m.screen))
     }
 }
 

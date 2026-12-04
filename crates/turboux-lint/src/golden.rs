@@ -30,7 +30,7 @@ pub struct GeomView {
     pub ancestor_has_id: Vec<bool>,
 }
 
-/// The parent path of a geometry path (`a>b>c` -> `a>b`, `a` -> ``).
+/// The parent path of a geometry path (`a>b>c` gives `a>b`; `a` gives the empty text).
 pub fn parent_path(p: &str) -> &str {
     p.rfind('>').and_then(|i| p.get(..i)).unwrap_or("")
 }

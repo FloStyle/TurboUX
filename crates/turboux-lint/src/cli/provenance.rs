@@ -19,8 +19,8 @@ pub fn run(args: &[String], out: &mut dyn Write) -> CliResult<ExitCode> {
 }
 
 /// Runs `provenance` and gives its exit code as a number.
-pub fn run_code(argv: &[String], out: &mut dyn Write) -> CliResult<u8> {
-    let args = Args::parse(argv);
+pub fn run_code(raw: &[String], out: &mut dyn Write) -> CliResult<u8> {
+    let args = Args::parse(raw);
     let sub = args.positional.first().cloned();
     let Some(dir) = args.path("project") else {
         return Err(usage_fail(out, USAGE, "--project <dir> is required"));
@@ -85,9 +85,5 @@ pub fn run_code(argv: &[String], out: &mut dyn Write) -> CliResult<u8> {
             &format!("[dry run] {} rule(s) for {total} file(s)", r.added.len()),
         )?,
     }
-    Ok(if exists(&project.store, &cov.file) {
-        0
-    } else {
-        1
-    })
+    Ok(u8::from(!exists(&project.store, &cov.file)))
 }

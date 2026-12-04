@@ -7,6 +7,7 @@
 //! does not match `a.PNG`, and each later fill added the same rule again.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
 
 use turboux_core::ids::Revision;
 use turboux_core::json::{self, Json, JsonStyle};
@@ -50,12 +51,11 @@ pub struct Uncovered {
 
 /// `s.slice(0, i)` with the JavaScript meaning of a negative end.
 fn js_slice_to(s: &str, i: Option<usize>) -> &str {
-    match i {
-        Some(i) => s.get(..i).unwrap_or(s),
-        None => {
-            let mut it = s.char_indices();
-            it.next_back().map_or("", |(k, _)| s.get(..k).unwrap_or(""))
-        }
+    if let Some(i) = i {
+        s.get(..i).unwrap_or(s)
+    } else {
+        let mut it = s.char_indices();
+        it.next_back().map_or("", |(k, _)| s.get(..k).unwrap_or(""))
     }
 }
 
@@ -151,10 +151,7 @@ pub fn hint_for(g: &Uncovered, index: &AssetIndex) -> String {
                 .iter()
                 .map(|(s, n)| format!("{s}: {}", n.len()))
                 .collect();
-            h.push_str(&format!(
-                " Data URIs of the page sources ({}).",
-                parts.join(", ")
-            ));
+            let _ = write!(h, " Data URIs of the page sources ({}).", parts.join(", "));
         }
         if !names.is_empty() {
             let shown: Vec<&str> = names.iter().take(12).map(String::as_str).collect();
@@ -163,7 +160,7 @@ pub fn hint_for(g: &Uncovered, index: &AssetIndex) -> String {
             } else {
                 String::new()
             };
-            h.push_str(&format!(" Source keys: {}{more}.", shown.join(", ")));
+            let _ = write!(h, " Source keys: {}{more}.", shown.join(", "));
         }
     } else if g.dir.split('/').next() == Some("vendor") {
         h.push_str(" Third-party code or data, not game art.");

@@ -312,6 +312,7 @@ pub fn norm_family(v: &str) -> Option<String> {
 // ------------------------------------------------------------------ color math
 
 /// `parseColor`: `[r, g, b, a]` for a hex color or an `rgb()`, `rgba()`, `hsl()`, `hsla()` text.
+#[allow(clippy::many_single_char_names)] // The names of the color formulas of the reference.
 pub fn parse_color(v: &str) -> Option<[f64; 4]> {
     let s = norm_color(v);
     if let Some(h) = s.strip_prefix('#') {
@@ -394,6 +395,7 @@ pub fn parse_color(v: &str) -> Option<[f64; 4]> {
 
 /// The text that `getComputedStyle` gives for a color, so a source value can be found in a
 /// geometry file.
+#[allow(clippy::many_single_char_names)] // The channel names of the reference.
 pub fn computed_color(v: &str) -> Option<String> {
     let [r, g, b, a] = parse_color(v)?;
     let a = js::round(a * 1000.0) / 1000.0;
@@ -406,6 +408,7 @@ pub fn computed_color(v: &str) -> Option<String> {
 }
 
 /// Family of a color for generated names (`white`, `gray`, `red`, ...).
+#[allow(clippy::many_single_char_names, clippy::manual_midpoint)] // The formula of the reference, operation for operation.
 pub fn color_family(v: &str) -> &'static str {
     let Some([r, g, b, _]) = parse_color(v) else {
         return "other";
@@ -544,7 +547,9 @@ pub fn style_attrs(text: &[u8]) -> (usize, Option<usize>) {
         n += 1;
         if first.is_none() {
             let head = text.get(..m.start()).unwrap_or(text);
-            first = Some(1 + head.iter().filter(|&&b| b == b'\n').count());
+            #[allow(clippy::naive_bytecount)] // Once per file; no dependency for a count.
+            let lines = head.iter().filter(|&&b| b == b'\n').count();
+            first = Some(1 + lines);
         }
     }
     (n, first)
@@ -1022,6 +1027,7 @@ pub struct ExtractInput<'a> {
 /// Builds the registry (`extractTokens`): values of the sources with their uses and files,
 /// names kept by value from `prev`, new names generated (most used value first), state counts
 /// from the golden set, merge candidates. Fails only on a geometry read error.
+#[allow(clippy::too_many_lines)] // The steps of the reference, in its order.
 pub fn extract_tokens(input: &ExtractInput<'_>) -> crate::error::LintResult<Extract> {
     // value -> (uses, files) per group, first seen first.
     let mut found: [Vec<(String, usize, Vec<String>)>; 4] = Default::default();
@@ -1069,7 +1075,7 @@ pub fn extract_tokens(input: &ExtractInput<'_>) -> crate::error::LintResult<Extr
         }
     }
     let mut groups: [Vec<TokenOut>; 4] = Default::default();
-    let mut stats: [GroupStats; 4] = Default::default();
+    let mut group_stats: [GroupStats; 4] = Default::default();
     for g in Group::ALL {
         let gi = g.index();
         let mut entries: Vec<&(String, usize, Vec<String>)> = found
@@ -1093,12 +1099,12 @@ pub fn extract_tokens(input: &ExtractInput<'_>) -> crate::error::LintResult<Extr
                 namer.taken.insert(n.clone());
                 Json::from(n)
             };
-            let key = if g == Group::Color {
+            let state_key = if g == Group::Color {
                 computed_color(value)
             } else {
                 Some(value.clone())
             };
-            let states = key
+            let states = state_key
                 .and_then(|k| gv.get(gi).and_then(|m| m.get(&k)).map(|s| s.1))
                 .unwrap_or(0);
             let mut files = files.clone();
@@ -1121,7 +1127,7 @@ pub fn extract_tokens(input: &ExtractInput<'_>) -> crate::error::LintResult<Extr
                 })
                 .count()
         });
-        if let Some(slot) = stats.get_mut(gi) {
+        if let Some(slot) = group_stats.get_mut(gi) {
             *slot = GroupStats {
                 values: list.len(),
                 kept,
@@ -1137,7 +1143,7 @@ pub fn extract_tokens(input: &ExtractInput<'_>) -> crate::error::LintResult<Extr
     Ok(Extract {
         groups,
         near,
-        stats,
+        stats: group_stats,
         files: input.sources.len(),
     })
 }

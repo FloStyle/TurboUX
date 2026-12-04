@@ -26,8 +26,9 @@ pub fn run(args: &[String], out: &mut dyn Write) -> CliResult<ExitCode> {
 }
 
 /// Runs `lint` and gives its exit code as a number.
-pub fn run_code(argv: &[String], out: &mut dyn Write) -> CliResult<u8> {
-    let args = Args::parse(argv);
+#[allow(clippy::too_many_lines)] // The steps and messages of the reference command, in order.
+pub fn run_code(raw: &[String], out: &mut dyn Write) -> CliResult<u8> {
+    let args = Args::parse(raw);
     let Some(project_dir) = args.path("project") else {
         return Err(usage_fail(out, USAGE, "--project <dir> is required"));
     };

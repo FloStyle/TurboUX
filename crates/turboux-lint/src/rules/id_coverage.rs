@@ -50,6 +50,7 @@ impl Rule for IdCoverage {
         "Share of visible text and interactive elements that have an element ID, per screen"
     }
 
+    #[allow(clippy::too_many_lines)] // One pass in the order of the reference.
     fn check(&self, ctx: &mut RuleCtx<'_, '_>) -> LintResult<Vec<Finding>> {
         let Some(cfg) = ctx.rule_data("ids")? else {
             return Ok(ctx.not_configured("no rules/ids.json"));
@@ -108,8 +109,8 @@ impl Rule for IdCoverage {
                 if !view.is_visible(i) {
                     continue;
                 }
-                let interactive = tags.iter().any(|t| *t == e.tag)
-                    || classes.iter().any(|c| view.has_classes(i, c));
+                let interactive =
+                    tags.contains(&e.tag) || classes.iter().any(|c| view.has_classes(i, c));
                 if js::countf(letters_len(&e.text)) < min_letters && !interactive {
                     continue;
                 }
@@ -161,7 +162,7 @@ impl Rule for IdCoverage {
             if share >= threshold {
                 continue;
             }
-            s.missing.sort_by(|a, b| b.1.cmp(&a.1));
+            s.missing.sort_by_key(|m| std::cmp::Reverse(m.1));
             let top: Vec<String> = s
                 .missing
                 .iter()

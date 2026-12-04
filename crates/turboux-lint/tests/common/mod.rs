@@ -1,6 +1,13 @@
 //! Helpers of the integration tests: temporary copies of a project, the steps of
 //! `tests/cases.json`, normalization of outputs (the same as `make-expected.mjs`).
 #![allow(dead_code)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::pedantic
+)]
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -143,10 +150,7 @@ pub fn read_json(p: &Path) -> Json {
 pub fn run(args: &[String]) -> (u8, String) {
     let mut out = Vec::new();
     let (name, rest) = args.split_first().unwrap();
-    let code = match cli::run_command(name, rest, &mut out) {
-        Ok(c) => c,
-        Err(_) => 1,
-    };
+    let code = cli::run_command(name, rest, &mut out).unwrap_or(1);
     (code, String::from_utf8(out).unwrap())
 }
 
