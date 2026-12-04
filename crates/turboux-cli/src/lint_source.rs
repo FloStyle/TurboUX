@@ -26,6 +26,10 @@ impl LintSource for EngineLint {
             threads: 0,
         })
         .map_err(|e| turboux_contract::Error::fail(format!("lint: {e}")))?;
-        Ok(run.findings.iter().map(turboux_lint::engine::Finding::to_json).collect())
+        Ok(run
+            .findings
+            .iter()
+            .map(turboux_lint::engine::Finding::to_json)
+            .collect())
     }
 }
