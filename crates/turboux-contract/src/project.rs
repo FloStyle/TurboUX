@@ -425,88 +425,8 @@ pub fn parent_path(p: &str) -> &str {
     p.rfind('>').map_or("", |i| p.get(..i).unwrap_or(""))
 }
 
-/// `Number(text)` of JavaScript for a CSS value: white space trimmed, the empty text is 0,
-/// anything that is not a decimal or hex number is `NaN`.
-pub fn js_number(text: &str) -> f64 {
-    let t = crate::js::js_trim(text);
-    if t.is_empty() {
-        return 0.0;
-    }
-    match t {
-        "Infinity" | "+Infinity" => return f64::INFINITY,
-        "-Infinity" => return f64::NEG_INFINITY,
-        _ => {}
-    }
-    if let Some(hex) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
-        return u64::from_str_radix(hex, 16).map_or(f64::NAN, |v| v as f64);
-    }
-    let ok = t
-        .bytes()
-        .all(|c| c.is_ascii_digit() || matches!(c, b'.' | b'e' | b'E' | b'+' | b'-'));
-    if !ok {
-        return f64::NAN;
-    }
-    t.parse::<f64>().unwrap_or(f64::NAN)
-}
-
-/// `parseFloat` of JavaScript: the longest decimal prefix after leading white space.
-pub fn parse_float(text: &str) -> f64 {
-    let t = text.trim_start_matches(crate::js::is_space);
-    let b = t.as_bytes();
-    let mut end = 0;
-    let mut best = None;
-    let mut i = 0;
-    if matches!(b.first(), Some(b'+' | b'-')) {
-        i = 1;
-    }
-    if t.get(i..).is_some_and(|r| r.starts_with("Infinity")) {
-        return if b.first() == Some(&b'-') {
-            f64::NEG_INFINITY
-        } else {
-            f64::INFINITY
-        };
-    }
-    let mut digits = false;
-    while b.get(i).is_some_and(u8::is_ascii_digit) {
-        i += 1;
-        digits = true;
-    }
-    if digits {
-        best = Some(i);
-    }
-    if b.get(i) == Some(&b'.') {
-        i += 1;
-        while b.get(i).is_some_and(u8::is_ascii_digit) {
-            i += 1;
-            digits = true;
-        }
-        if digits {
-            best = Some(i);
-        }
-    }
-    if digits && matches!(b.get(i), Some(b'e' | b'E')) {
-        let mut j = i + 1;
-        if matches!(b.get(j), Some(b'+' | b'-')) {
-            j += 1;
-        }
-        let start = j;
-        while b.get(j).is_some_and(u8::is_ascii_digit) {
-            j += 1;
-        }
-        if j > start {
-            best = Some(j);
-        }
-    }
-    if let Some(e) = best {
-        end = e;
-    }
-    if end == 0 {
-        return f64::NAN;
-    }
-    t.get(..end)
-        .and_then(|p| p.parse::<f64>().ok())
-        .unwrap_or(f64::NAN)
-}
+/// `Number(text)` and `parseFloat(text)` of JavaScript (one home: `turboux-text`).
+pub use turboux_text::js::{parse_float, to_number as js_number};
 
 /// Visible flag of each element of a geometry (`visibilityMap`): a box, inside the stage,
 /// own visibility not hidden, and the product of the opacities of the element and its
@@ -601,91 +521,22 @@ pub struct AssetRecord {
 /// The asset index: geometry value -> record (`buildAssetIndex`).
 pub type AssetIndex = HashMap<String, AssetRecord>;
 
-/// Mime type of an extension of an embedded file (`MIME_BY_EXT` of `legacy-html.mjs`).
-pub fn mime_by_ext(ext: &str) -> Option<&'static str> {
-    Some(match ext {
-        "png" => "image/png",
-        "jpg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "avif" => "image/avif",
-        "svg" => "image/svg+xml",
-        "ico" => "image/x-icon",
-        "otf" => "font/otf",
-        "ttf" => "font/ttf",
-        "woff" => "font/woff",
-        "woff2" => "font/woff2",
-        "mp3" => "audio/mpeg",
-        "wav" => "audio/wav",
-        "oga" => "audio/ogg",
-        "mp4" => "video/mp4",
-        "webm" => "video/webm",
-        "bin" => "application/octet-stream",
-        "json" => "application/json",
-        _ => return None,
-    })
-}
-
-/// Mime type of a file of an asset folder (`FILE_MIME` of `legacy-html.mjs`).
-pub fn file_mime(ext: &str) -> Option<&'static str> {
-    mime_by_ext(ext).or(match ext {
-        "jpeg" => Some("image/jpeg"),
-        "js" | "mjs" => Some("text/javascript"),
-        "css" => Some("text/css"),
-        "html" => Some("text/html"),
-        "txt" | "md" => Some("text/plain"),
-        "ogg" => Some("video/ogg"),
-        "mov" => Some("video/quicktime"),
-        "m4v" => Some("video/mp4"),
-        _ => None,
-    })
-}
-
-/// Standard base64 with padding.
-pub fn base64(bytes: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    let sym = |i: u32| char::from(T.get((i & 63) as usize).copied().unwrap_or(b'A'));
-    for chunk in bytes.chunks(3) {
-        let b0 = u32::from(chunk.first().copied().unwrap_or(0));
-        let b1 = u32::from(chunk.get(1).copied().unwrap_or(0));
-        let b2 = u32::from(chunk.get(2).copied().unwrap_or(0));
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        out.push(sym(n >> 18));
-        out.push(sym(n >> 12));
-        out.push(if chunk.len() > 1 { sym(n >> 6) } else { '=' });
-        out.push(if chunk.len() > 2 { sym(n) } else { '=' });
-    }
-    out
-}
-
-static_re!(token_re, r"tux-embedded:([0-9a-f]{12})\.([a-z0-9]+)");
+// The media types and base64 of the embedded files (one home: `turboux_core::embedded`).
+pub use turboux_core::embedded::{base64, file_mime, mime_by_ext};
 
 /// Replaces each `tux-embedded:<hash>.<ext>` token by its data URI (`restoreEmbedded`).
 /// `read` gives the bytes of `embedded/<name>`. Fails on an unknown extension or a missing file.
 pub fn restore_embedded(text: &str, read: &dyn Fn(&str) -> Result<Vec<u8>>) -> Result<String> {
-    let mut out = String::with_capacity(text.len());
-    let mut last = 0;
-    for caps in token_re().captures_iter(text) {
-        let (Some(all), Some(hash), Some(ext)) = (caps.get(0), caps.get(1), caps.get(2)) else {
-            continue;
-        };
-        let mime = mime_by_ext(ext.as_str()).ok_or_else(|| {
-            Error::fail(format!(
-                "embedded token with unknown extension: {}",
-                all.as_str()
-            ))
+    use turboux_core::embedded::{restore, RestoreError};
+    let out =
+        restore(text.as_bytes().to_vec(), &mut |name: &str| read(name)).map_err(|e| match e {
+            RestoreError::UnknownExtension(t) => {
+                Error::fail(format!("embedded token with unknown extension: {t}"))
+            }
+            RestoreError::Read(e) => e,
         })?;
-        out.push_str(text.get(last..all.start()).unwrap_or(""));
-        let bytes = read(&format!("{}.{}", hash.as_str(), ext.as_str()))?;
-        out.push_str("data:");
-        out.push_str(mime);
-        out.push_str(";base64,");
-        out.push_str(&base64(&bytes));
-        last = all.end();
-    }
-    out.push_str(text.get(last..).unwrap_or(""));
-    Ok(out)
+    // The text was UTF-8 and every replacement is ASCII.
+    String::from_utf8(out).map_err(|e| Error::fail(format!("restored text is not UTF-8: {e}")))
 }
 
 /// Reader of the `embedded/` folder of a project for [`restore_embedded`].
@@ -976,7 +827,6 @@ mod tests {
 
     #[test]
     fn patterns_compile() {
-        let _ = token_re();
         let _ = src_re();
         let _ = name_before_re();
         let _ = url_in_bg_re();

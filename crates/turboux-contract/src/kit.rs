@@ -374,114 +374,8 @@ fn classes_of(html: &str, out: &mut Vec<String>) {
     }
 }
 
-/// True when `text` names the class `c` (`\.c(?![A-Za-z0-9_-])`).
-fn names_class(text: &str, c: &str) -> bool {
-    let needle = format!(".{c}");
-    let mut from = 0;
-    while let Some(j) = text
-        .get(from..)
-        .and_then(|t| t.find(&needle))
-        .map(|k| k + from)
-    {
-        let after = text.get(j + needle.len()..).and_then(|t| t.chars().next());
-        if !after.is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-') {
-            return true;
-        }
-        from = j + 1;
-    }
-    false
-}
-
-static_re!(comment_re, r"/\*[\s\S]*?\*/");
-static_re!(rule_re, r"([^{}@]+)\{([^{}]*)\}");
-
-/// CSS rules whose selector names one of the classes (`cssRulesFor`).
-pub fn css_rules_for(css: &str, classes: &[String]) -> String {
-    if classes.is_empty() {
-        return String::new();
-    }
-    let clean = comment_re().replace_all(css, "");
-    let mut out = Vec::new();
-    for m in rule_re().captures_iter(&clean) {
-        let sel = m.get(1).map_or("", |g| g.as_str());
-        let body = m.get(2).map_or("", |g| g.as_str());
-        if classes.iter().any(|c| names_class(sel, c)) {
-            out.push(format!("{}{{{}}}", js::js_trim(sel), js::js_trim(body)));
-        }
-    }
-    out.join("\n")
-}
-
-static_re!(
-    open_tag_re,
-    r"(?i)<(script|iframe|object|embed|frame|frameset|noscript)\b"
-);
-static_re!(
-    void_tag_re,
-    r"(?i)<(?:script|iframe|object|embed|frame|frameset|base|meta|link)\b[^>]*>"
-);
-static_re!(
-    on_attr_re,
-    r#"(?i)\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)"#
-);
-static_re!(
-    js_url_re,
-    r#"(?i)\s+(href|src|xlink:href|action|formaction|poster)\s*=\s*("\s*javascript:[^"]*"|'\s*javascript:[^']*'|javascript:[^\s>]+)"#
-);
-
-/// Removes the elements with a body (script, iframe, ...) and their content.
-fn strip_blocks(html: &str) -> String {
-    let mut out = String::with_capacity(html.len());
-    let mut pos = 0;
-    let mut copied = 0;
-    while let Some(m) = html.get(pos..).and_then(|t| open_tag_re().captures(t)) {
-        let (Some(all), Some(tag)) = (m.get(0), m.get(1)) else {
-            break;
-        };
-        let start = pos + all.start();
-        let after = pos + all.end();
-        let tag = tag.as_str().to_ascii_lowercase();
-        // The first `</tag\s*>` after the open tag (lazy body).
-        let close = find_close(html, after, &tag);
-        if let Some(end) = close {
-            out.push_str(html.get(copied..start).unwrap_or(""));
-            copied = end;
-            pos = end;
-        } else {
-            pos = start + 1;
-            while !html.is_char_boundary(pos) {
-                pos += 1;
-            }
-        }
-    }
-    out.push_str(html.get(copied..).unwrap_or(""));
-    out
-}
-
-fn find_close(html: &str, from: usize, tag: &str) -> Option<usize> {
-    let lower = html.get(from..)?.to_ascii_lowercase();
-    let needle = format!("</{tag}");
-    let mut at = 0;
-    while let Some(k) = lower.get(at..).and_then(|t| t.find(&needle)) {
-        let j = at + k + needle.len();
-        let rest = lower.get(j..).unwrap_or("");
-        let ws = rest.len() - rest.trim_start().len();
-        if rest.get(ws..).is_some_and(|r| r.starts_with('>')) {
-            return Some(from + j + ws + 1);
-        }
-        at += k + 1;
-    }
-    None
-}
-
-/// Text copy of the sanitize rules (`sanitizeHtml`): no script, iframe, object, embed, frame,
-/// base, meta or link element, no `on*` attribute, no `javascript:` URL.
-pub fn sanitize_html(html: &str) -> String {
-    let a = strip_blocks(html);
-    let b = void_tag_re().replace_all(&a, "");
-    let c = on_attr_re().replace_all(&b, "");
-    js_url_re().replace_all(&c, "").into_owned()
-}
+/// `cssRulesFor` and `sanitizeHtml` of the reference (one home: `turboux-text`).
+pub use turboux_text::html::{css_rules_for, sanitize_html};
 
 /// A normalized grid (`normalizeGrid`).
 #[derive(Debug, Clone, PartialEq)]
@@ -1104,14 +998,7 @@ mod tests {
             font_face_re(),
             font_family_re(),
         );
-        let _ = (
-            italic_re(),
-            class_attr_re(),
-            comment_re(),
-            rule_re(),
-            open_tag_re(),
-        );
-        let _ = (void_tag_re(), on_attr_re(), js_url_re(), net_url_re());
+        let _ = (italic_re(), class_attr_re(), net_url_re());
     }
 
     #[test]
