@@ -532,9 +532,32 @@ impl Page {
         load.borrow_and_update();
         lock(&self.state.inner).inflight.clear();
         let t0 = Instant::now();
-        let nav = self
-            .send_with("Page.navigate", json!({ "url": url }), timeout)
-            .await?;
+        // The navigation commits only when the old document lets go. A script of the old
+        // document that runs for a long time holds it: stop that script once and try again.
+        let half = timeout / 2;
+        let nav = match self
+            .send_with("Page.navigate", json!({ "url": url }), half)
+            .await
+        {
+            Err(CaptureError::Timeout(_)) => {
+                let _ = self
+                    .send_with(
+                        "Runtime.terminateExecution",
+                        json!({}),
+                        Duration::from_secs(2),
+                    )
+                    .await;
+                self.send_with(
+                    "Page.navigate",
+                    json!({ "url": url }),
+                    timeout
+                        .saturating_sub(t0.elapsed())
+                        .max(Duration::from_secs(1)),
+                )
+                .await?
+            }
+            other => other?,
+        };
         if let Some(e) = s(&nav, "errorText") {
             return Err(CaptureError::Invalid(format!(
                 "navigate {}: {e}",
