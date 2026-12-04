@@ -2,6 +2,8 @@
 
 A live project is a project folder (format v2) that the local service serves. Each screen of a live project is the real interactive page of the project, not a capture.
 
+The behavior contract (routes, messages, file formats) is the [live contract](orchestration/live-contract.md).
+
 ## Open a live project
 
 1. Start the service with the project folder:
