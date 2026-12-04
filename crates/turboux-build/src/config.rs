@@ -13,7 +13,7 @@ use turboux_core::json::js_len;
 use turboux_core::model::records::{CssProperty, OverrideRecord};
 use turboux_core::storage::ProjectPath;
 use turboux_core::validate::css::{forbidden_selector, forbidden_value, value_form_ok};
-use turboux_core::validate::overrides::{css_text, limits, normalize_record, RecordContext};
+use turboux_core::validate::overrides::{limits, normalize_record, style_text, RecordContext};
 
 use crate::error::{BuildError, BuildResult};
 use crate::js::{self, js_slice, same_value_zero, JsObject, JsValue};
@@ -802,20 +802,21 @@ pub fn load_overrides(
     })
 }
 
-/// The text of `<style id="tux-overrides">` (`cssText`) with the ID maps of the side data.
+/// The text of `<style id="tux-overrides">` (`styleText`: one cascade layer) with the ID maps
+/// of the side data. An element ID takes the selector of the first map entry with that ID and a
+/// text selector (`findIdEntry`).
 pub fn overrides_css(records: &[OverrideRecord], id_maps: &[JsValue], stage: &str) -> String {
     let selector_of = |id: &str| -> Option<String> {
         for m in id_maps {
-            if !m.truthy() {
-                continue;
-            }
             for e in m.get("elements").as_array().unwrap_or(&[]) {
-                if e.truthy() && e.get("id").as_str() == Some(id) {
-                    return e.get("selector").as_str().map(str::to_owned);
+                if e.get("id").as_str() == Some(id) {
+                    if let Some(sel) = e.get("selector").as_str() {
+                        return Some(sel.to_owned());
+                    }
                 }
             }
         }
         None
     };
-    css_text(records, &selector_of, stage)
+    style_text(records, &selector_of, stage)
 }

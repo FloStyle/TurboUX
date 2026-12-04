@@ -321,6 +321,7 @@ fn project_values_cannot_close_the_config_script() {
         let start = text.find("<style id=\"tux-overrides\">").unwrap();
         let end = text[start..].find("</style>").unwrap() + start;
         let style = &text[start + 26..end];
+        assert!(style.starts_with("@layer turboux-override{\x0a"), "{style}");
         assert!(!style.contains('<'), "{style}");
         assert!(style.contains("#stage\\3c /style>"), "{style}");
         // The injected scripts each close once: shim (single), config, bridge, overlay.

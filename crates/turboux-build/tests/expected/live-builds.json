@@ -15,7 +15,7 @@
    "  total <S>",
    "  overrides: 4 record(s); components: 2; tokens: 6"
   ],
-  "sha256": "811abc8ad2b9ce77677599a89b18ab8621b20e790afb653c7a6793de755471b5"
+  "sha256": "5619e5c0145fe0a78cc16424f3eee7e60f8b5d7ce42f9a96ceec85cf3fbf07eb"
  },
  "single": {
   "flags": [
@@ -34,7 +34,7 @@
    "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
    "  overrides: 4 record(s); components: 2; tokens: 6"
   ],
-  "sha256": "10ab69c31599d6e586afb50bb03352e521fc0825ab644f8afe093abde4bd194d"
+  "sha256": "18b4ec9657e0968e6e87ffbbbd7e4142cf3c93acdf981ff560391b81850c76d6"
  },
  "noovr": {
   "flags": [
@@ -51,7 +51,7 @@
    "  total <S>",
    "  overrides: left out (--no-overrides); components: 2; tokens: 6"
   ],
-  "sha256": "0519cf2060491894cc00e0f29b059d88dd467e065df802f4e3c197f4934e028f"
+  "sha256": "dde5c2580f7d931a9a30e74507a050c97e1dd179b2ce0ea1ab239e49ee7e4940"
  },
  "golden": {
   "flags": [
@@ -73,6 +73,6 @@
    "  total <S>",
    "  overrides: 4 record(s); components: 2; tokens: 6"
   ],
-  "sha256": "2929ef7d4e2b40018a7aeae9ad370d18e70f788ced97bfa1f618860fd5e3aef3"
+  "sha256": "5987a35649209537fa0fe095ad0efe0adc13185a67b3ac81f98def34e5adb18f"
  }
 }
