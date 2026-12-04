@@ -767,14 +767,12 @@ fn verify_closes_records_when_source_and_records_agree() {
     let r = rt()
         .block_on(verify(
             &opts,
-            &PageFiles {
-                page_b: page.clone(),
-                page_a: page.clone(),
-            },
+            &turboux_capture::verify::BuildCrate,
             &CoreRecordSource,
             &mut |l| eprintln!("{l}"),
         ))
         .unwrap();
+    let _ = &page;
     assert!(r.report.ok, "{:?}", r.report);
     assert_eq!(r.closed_revision, Some(1));
     assert!(
@@ -787,4 +785,43 @@ fn verify_closes_records_when_source_and_records_agree() {
     assert!(std::fs::read_to_string(proj.join("journal.jsonl"))
         .unwrap()
         .contains("overrides.close"));
+}
+
+#[test]
+fn build_crate_with_records_equals_the_reference() {
+    use turboux_capture::verify::{BuildCrate, Builder};
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    let records: Vec<turboux_core::model::records::OverrideRecord> =
+        serde_json::from_slice(&std::fs::read(dir.join("verify-records.json")).unwrap()).unwrap();
+    let b = std::fs::read(expected().join("verify-page-b.html")).unwrap();
+    let a = BuildCrate.with_records(&b, &demo(), &records).unwrap();
+    let want = std::fs::read(expected().join("verify-page-a.html")).unwrap();
+    assert_eq!(String::from_utf8_lossy(&a), String::from_utf8_lossy(&want));
+    assert!(BuildCrate
+        .with_records(b"<html></html>", &demo(), &records)
+        .is_err());
+}
+
+#[test]
+fn build_crate_page_b_captures_like_the_golden_set() {
+    use turboux_capture::verify::{BuildCrate, Builder};
+    if !has_browser() {
+        return;
+    }
+    let _g = serial();
+    let tmp = TempDir::new("buildb");
+    let page = BuildCrate
+        .build_without_records(&demo(), &demo().join("golden"))
+        .unwrap();
+    std::fs::write(tmp.0.join("index.html"), page).unwrap();
+    copy_dir(&demo().join("img"), &tmp.0.join("img"));
+    demo_capture(&tmp.0.join("g"), &tmp.0.join("index.html"));
+    let r = compare_dirs(
+        &demo().join("golden"),
+        &tmp.0.join("g"),
+        &CompareOptions::default(),
+        &mut |_| {},
+    )
+    .unwrap();
+    assert!(r.ok && r.summary.geometry_equal == 16, "{:?}", r.summary);
 }

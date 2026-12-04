@@ -433,6 +433,7 @@ dependencies = [
  "sha2",
  "thiserror",
  "tokio",
+ "turboux-build",
  "turboux-core",
  "windows-sys",
 ]

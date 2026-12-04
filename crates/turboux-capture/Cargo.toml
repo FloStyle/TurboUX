@@ -30,6 +30,7 @@ must_use_candidate = "allow"
 
 [dependencies]
 turboux-core = { path = "../turboux-core" }
+turboux-build = { path = "../turboux-build" }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 thiserror = "=2.0.21"

@@ -712,3 +712,78 @@ impl Builder for PageFiles {
         std::fs::read(&self.page_a).map_err(|e| format!("{}: {e}", self.page_a.display()))
     }
 }
+
+/// [`Builder`] of the build crate: B is the dev build with no override (no overlay, as the
+/// reference verify), A is B with the records in the page config and their override style
+/// (`withRecords` of `tux/lib/override-source.mjs`): one cascade layer of important
+/// declarations, so the override CSS wins by construction.
+pub struct BuildCrate;
+
+impl Builder for BuildCrate {
+    fn build_without_records(&self, project_dir: &Path, golden: &Path) -> Result<Vec<u8>, String> {
+        let project = turboux_build::load_project(project_dir).map_err(|e| e.to_string())?;
+        let runtime = turboux_build::Runtime::embedded();
+        let mut opts = turboux_build::BuildOptions::new(turboux_build::Mode::Dev, &runtime);
+        opts.overlay = false;
+        opts.overrides = false;
+        opts.golden = Some(golden.to_path_buf());
+        Ok(turboux_build::build_html(&project, &opts)
+            .map_err(|e| e.to_string())?
+            .html)
+    }
+
+    fn with_records(
+        &self,
+        page_b: &[u8],
+        project_dir: &Path,
+        records: &[OverrideRecord],
+    ) -> Result<Vec<u8>, String> {
+        use turboux_build::js::{self, JsObject, JsValue};
+        const OPEN: &[u8] = b"<script id=\"tux-config\">window.__TUX__ = ";
+        const CLOSE: &[u8] = b";</script>";
+        let find = |hay: &[u8], needle: &[u8], from: usize| {
+            hay.get(from..)
+                .and_then(|h| h.windows(needle.len()).position(|w| w == needle))
+                .map(|i| i + from)
+        };
+        let start = find(page_b, OPEN, 0)
+            .ok_or("the build has no tux-config script: cannot add the records")?;
+        let body = start + OPEN.len();
+        let end = find(page_b, CLOSE, body)
+            .ok_or("the build has no tux-config script: cannot add the records")?;
+        let cfg_bytes = page_b.get(body..end).ok_or("tux-config")?;
+        let JsValue::Obj(mut cfg) =
+            js::parse(cfg_bytes, 64 << 20, "tux-config").map_err(|e| e.to_string())?
+        else {
+            return Err("tux-config is not an object".to_owned());
+        };
+        let mut tree = Vec::with_capacity(records.len());
+        for r in records {
+            tree.push(js::from_core(
+                &turboux_core::json::to_tree(r).map_err(|e| e.to_string())?,
+            ));
+        }
+        let mut doc = JsObject::new();
+        doc.push("version", 1.0.into());
+        doc.push("revision", 0.0.into());
+        doc.push("records", JsValue::Arr(tree));
+        cfg.set("overrides", JsValue::Obj(doc));
+        let project = turboux_build::load_project(project_dir).map_err(|e| e.to_string())?;
+        let side = turboux_build::project::load_side_data(&project).map_err(|e| e.to_string())?;
+        let css = turboux_build::config::overrides_css(records, &side.ids, &project.stage_selector);
+        let mut out = Vec::with_capacity(page_b.len() + css.len() + 4096);
+        out.extend_from_slice(page_b.get(..start).unwrap_or(&[]));
+        out.extend_from_slice(OPEN);
+        out.extend_from_slice(turboux_build::build::json_for_script(&JsValue::Obj(cfg)).as_bytes());
+        out.extend_from_slice(CLOSE);
+        if !css.is_empty() {
+            out.extend_from_slice(b"<style id=\"tux-overrides\">");
+            // A `<` can come only from the stage selector of the manifest: the CSS escape keeps
+            // the style element closed (the rule of the build).
+            out.extend_from_slice(css.replace('<', r"\3c ").as_bytes());
+            out.extend_from_slice(b"</style>");
+        }
+        out.extend_from_slice(page_b.get(end + CLOSE.len()..).unwrap_or(&[]));
+        Ok(out)
+    }
+}

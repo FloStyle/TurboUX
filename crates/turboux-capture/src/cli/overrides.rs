@@ -8,7 +8,9 @@ use std::process::ExitCode;
 use super::args::parse_args;
 use super::{cwd, runtime, say, CliError, CliResult};
 use crate::golden::config::absolute;
-use crate::verify::{verify, Builder, CoreRecordSource, PageFiles, RecordSource, VerifyOptions};
+use crate::verify::{
+    verify, BuildCrate, Builder, CoreRecordSource, PageFiles, RecordSource, VerifyOptions,
+};
 
 /// Usage text.
 pub const USAGE: &str = "turboux overrides verify --project <dir> --records <id,id> [--golden <dir>] [--regression all|none|<state,prefix*>]
@@ -17,7 +19,7 @@ pub const USAGE: &str = "turboux overrides verify --project <dir> --records <id,
   build with no override (the edited source). A and B must be equal (geometry and pixels).
   (C) the other states of B against the golden set (default <project>/golden): a difference is a regression.
   Exit 0 only when both hold. --close then removes the records (revision + 1, journal line).
-  --page-b / --page-a: pages built elsewhere, until the build tooling is part of this binary.";
+  The pages are built in process (dev build, no overlay); --page-b / --page-a use pages built elsewhere.";
 
 /// Runs `overrides <sub> ...` with the page files of `--page-b` / `--page-a` and the records of
 /// `overrides.json`.
@@ -36,12 +38,12 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
         }),
         _ => None,
     };
-    run_with(
-        args,
-        out,
-        builder.as_ref().map(|b| b as &dyn Builder),
-        &CoreRecordSource,
-    )
+    let build = BuildCrate;
+    let chosen: &dyn Builder = match &builder {
+        Some(b) => b,
+        None => &build,
+    };
+    run_with(args, out, Some(chosen), &CoreRecordSource)
 }
 
 /// Runs `overrides <sub> ...` with a builder and a record source (the `turboux` binary passes

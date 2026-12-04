@@ -88,3 +88,14 @@ const asciiJson = v => JSON.stringify(v, null, 1).replace(/[\u007f-\uffff]/g, c 
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   }
 }
+
+// ---- withRecords of overrides verify on a small page B, demo project, one record
+{
+  const { withRecords } = await import('../../../tux/lib/override-source.mjs');
+  const project = loadProject(join(root, 'examples', 'live-demo'));
+  const recs = JSON.parse(readFileSync(join(here, 'verify-records.json'), 'utf8'));
+  const b = '<!doctype html><html><head><script id="tux-config">window.__TUX__ = {"project":{"id":"live-demo"},"x":"<\/script>"};</script></head><body></body></html>';
+  writeFileSync(join(out, 'verify-page-b.html'), b);
+  writeFileSync(join(out, 'verify-page-a.html'), withRecords(b, project, recs).html);
+  console.log('withRecords: ok');
+}
