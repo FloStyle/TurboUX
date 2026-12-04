@@ -1,0 +1,85 @@
+{
+ "exact": {
+  "flags": [
+   "--exact",
+   "--verify"
+  ],
+  "code": 0,
+  "lines": [
+   "build exact: <TMP>/demo-exact/page.html",
+   "  size <S>",
+   "  source sha256 ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627",
+   "  identical to the source page"
+  ],
+  "sha256": "ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627"
+ },
+ "dev": {
+  "flags": [],
+  "code": 0,
+  "lines": [
+   "build dev: <TMP>/demo-dev/index.html",
+   "  size <S>",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total <S>",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "86c035c112421509684662c39fed057b65c8f6d8cf4b1537c564f363a4243805"
+ },
+ "harness": {
+  "flags": [
+   "--harness",
+   "--no-overlay"
+  ],
+  "code": 0,
+  "lines": [
+   "build dev: <TMP>/demo-harness/index.html",
+   "  size <S>",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total <S>",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "0167b5b136ab92b062d35bec5a91357887d17bf01b3a2f0c8a00cb146274cd40"
+ },
+ "noovr": {
+  "flags": [
+   "--no-overrides"
+  ],
+  "code": 0,
+  "lines": [
+   "build dev: <TMP>/demo-noovr/index.html",
+   "  size <S>",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total <S>",
+   "  overrides: left out (--no-overrides); components: none; tokens: none"
+  ],
+  "sha256": "f9d85217abc8108d4b342956ad42e796fceeb121f6c0bf4ef02776287575d1c8"
+ },
+ "single": {
+  "flags": [
+   "--single"
+  ],
+  "code": 0,
+  "lines": [
+   "build single: <TMP>/demo-single/page.html",
+   "  size <S>",
+   "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "f89a1633b028e5126fd9ee6a92981d501ae1aa77e3420f3d575e981217a67c63"
+ },
+ "lite": {
+  "flags": [
+   "--single",
+   "--lite"
+  ],
+  "code": 0,
+  "lines": [
+   "build single (lite): <TMP>/demo-lite/page.html",
+   "  size <S>",
+   "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
+   "  lite: 0 videos (0.0 KB) replaced by a placeholder clip; a full single file is about <S>",
+   "  overrides: 0 record(s); components: none; tokens: none"
+  ],
+  "sha256": "c5e92fd8a76c5610afa7f85b44da686494f65168db8a690ec1e5697ff2fc6ffa"
+ }
+}

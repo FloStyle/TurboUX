@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "note": "States of the live demo. Each setup runs in the page global scope; expect is checked after the settle time.",
+  "defaults": {
+    "before": [
+      "x = 1"
+    ],
+    "settleMs": "250"
+  },
+  "states": [
+    {
+      "id": "title.main",
+      "title": "Title screen",
+      "setup": [
+        "go('title')"
+      ],
+      "expect": "ok </script>",
+      "tags": [
+        "start-point"
+      ],
+      "before": [
+        "y = 2"
+      ],
+      "settleMs": null
+    },
+    {
+      "id": "menu.main",
+      "title": "Main menu, first item",
+      "setup": [
+        "go('menu')"
+      ],
+      "expect": "app.page === 'menu' && app.focus === 0 && !app.popup",
+      "tags": [
+        "start-point"
+      ]
+    },
+    {
+      "id": "menu.focus.settings",
+      "title": "Main menu, focus on Settings",
+      "setup": [
+        "go('menu')",
+        {
+          "key": "ArrowDown"
+        },
+        {
+          "key": "ArrowDown"
+        }
+      ],
+      "expect": "app.page === 'menu' && app.focus === 2"
+    },
+    {
+      "id": "fr.menu.main",
+      "title": "FR: Main menu",
+      "setup": [
+        "go('menu')"
+      ],
+      "expect": "app.page === 'menu' && app.lang === 'fr'",
+      "before": [
+        "setLanguage('fr')"
+      ],
+      "tags": [
+        "fr"
+      ]
+    },
+    {
+      "id": "collection.items",
+      "title": "Collection, Items tab",
+      "setup": [
+        "go('list')"
+      ],
+      "expect": "app.page === 'list' && app.tab === 0 && app.focus === 0",
+      "tags": [
+        "start-point"
+      ]
+    },
+    {
+      "id": "collection.items.focus",
+      "title": "Collection, Items tab, focus moved",
+      "setup": [
+        "go('list')",
+        {
+          "key": "ArrowRight"
+        },
+        {
+          "key": "ArrowDown"
+        }
+      ],
+      "expect": "app.page === 'list' && app.tab === 0 && app.focus === 4"
+    },
+    {
+      "id": "collection.badges",
+      "title": "Collection, Badges tab",
+      "setup": [
+        "go('list')",
+        {
+          "key": "e"
+        }
+      ],
+      "expect": "app.page === 'list' && app.tab === 1"
+    },
+    {
+      "id": "collection.records",
+      "title": "Collection, Records tab",
+      "setup": [
+        "go('list')",
+        "setTab(2)"
+      ],
+      "expect": "app.page === 'list' && app.tab === 2"
+    },
+    {
+      "id": "fr.collection.items",
+      "title": "FR: Collection, Items tab",
+      "setup": [
+        "go('list')"
+      ],
+      "expect": "app.page === 'list' && app.tab === 0 && app.lang === 'fr'",
+      "before": [
+        "setLanguage('fr')"
+      ],
+      "tags": [
+        "fr"
+      ]
+    },
+    {
+      "id": "settings.main",
+      "title": "Settings",
+      "setup": [
+        "go('settings')"
+      ],
+      "expect": "app.page === 'settings' && app.focus === 0",
+      "tags": [
+        "start-point"
+      ]
+    },
+    {
+      "id": "settings.music.changed",
+      "title": "Settings, music volume raised",
+      "setup": [
+        "go('settings')",
+        {
+          "key": "ArrowDown"
+        },
+        {
+          "key": "ArrowRight"
+        }
+      ],
+      "expect": "app.page === 'settings' && app.focus === 1 && app.music === 7"
+    },
+    {
+      "id": "settings.reset.focus",
+      "title": "Settings, focus on Reset",
+      "setup": [
+        "go('settings')",
+        "app.focus = 4; render()"
+      ],
+      "expect": "app.page === 'settings' && app.focus === 4"
+    },
+    {
+      "id": "fr.settings.main",
+      "title": "FR: Settings",
+      "setup": [
+        "go('settings')"
+      ],
+      "expect": "app.page === 'settings' && app.lang === 'fr'",
+      "before": [
+        "setLanguage('fr')"
+      ],
+      "tags": [
+        "fr"
+      ]
+    },
+    {
+      "id": "quit.main",
+      "title": "Quit confirm, focus on No",
+      "setup": [
+        "go('menu')",
+        "openPopup('quit')"
+      ],
+      "expect": "app.popup === 'quit' && app.popupFocus === 1",
+      "tags": [
+        "start-point"
+      ]
+    },
+    {
+      "id": "quit.focus.yes",
+      "title": "Quit confirm, focus on Yes",
+      "setup": [
+        "go('menu')",
+        "openPopup('quit')",
+        {
+          "key": "ArrowLeft"
+        }
+      ],
+      "expect": "app.popup === 'quit' && app.popupFocus === 0"
+    },
+    {
+      "id": "reset.main",
+      "title": "Reset confirm",
+      "setup": [
+        "go('settings')",
+        "app.focus = 4; render()",
+        {
+          "key": "Enter"
+        }
+      ],
+      "expect": "app.page === 'settings' && app.popup === 'reset'"
+    },
+    {
+      "id": "orphan.state",
+      "setup": [
+        {
+          "advance": 5
+        }
+      ],
+      "screen": "free"
+    },
+    null,
+    {
+      "title": "no id"
+    }
+  ]
+}

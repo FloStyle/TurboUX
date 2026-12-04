@@ -1,0 +1,38 @@
+[
+ [
+  "// ===== MAIN \"WELCOME\" + PASS (notes) =====\n",
+  "",
+  "script",
+  "main-welcome-pass"
+ ],
+ [
+  "body{}",
+  " id=\"loopcss\"",
+  "style",
+  "loopcss"
+ ],
+ [
+  "/* x */ 9 // y\n",
+  "",
+  "script",
+  "script"
+ ],
+ [
+  "aaaaaaaaaa-bbbbbbbbbb-cccccccccc-dddddddddd-eeee",
+  "",
+  "script",
+  "aaaaaaaaaa-bbbbbbbbbb-cccccccccc"
+ ],
+ [
+  "// ===== cafÃ© ÿ (a) \"b\" =====",
+  "",
+  "script",
+  "caf-b"
+ ],
+ [
+  "  \n",
+  " data-id=\"zz\"",
+  "style",
+  "zz"
+ ]
+]
