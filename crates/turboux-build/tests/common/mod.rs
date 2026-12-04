@@ -107,8 +107,12 @@ pub fn normalize_html(b: &[u8]) -> Vec<u8> {
 
 /// A report line with the temporary folder as `<TMP>` and `/` separators.
 pub fn norm_line(l: &str, tmp: &str) -> String {
-    let root = turboux_build::split::resolve_path(&repo_root()).display().to_string();
-    l.replace(tmp, "<TMP>").replace(&root, "<ROOT>").replace('\\', "/")
+    let root = turboux_build::split::resolve_path(&repo_root())
+        .display()
+        .to_string();
+    l.replace(tmp, "<TMP>")
+        .replace(&root, "<ROOT>")
+        .replace('\\', "/")
 }
 
 /// Masks the parts of a report line that depend on the page size: the tool name of a dev or

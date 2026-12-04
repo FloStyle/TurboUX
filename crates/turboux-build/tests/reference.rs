@@ -296,3 +296,42 @@ fn latin1_text_round_trip() {
     assert_eq!(s.chars().count(), 256);
     assert_eq!(s.chars().map(|c| c as u8).collect::<Vec<u8>>(), all);
 }
+
+#[test]
+fn random_pages_cut_like_the_reference() {
+    use base64::Engine as _;
+    let rules = turboux_build::chunks::compile_groups(
+        &turboux_build::js::parse(
+            &std::fs::read(fixture("random-groups.json")).unwrap(),
+            1 << 20,
+            "g",
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let want = expected("random-pages.json");
+    let parts = |s: &turboux_build::legacy_html::Split| -> Value {
+        Value::Array(
+            s.parts
+                .iter()
+                .map(|p| serde_json::json!([p.file, sha(&p.content)]))
+                .collect(),
+        )
+    };
+    for (i, w) in want.as_array().unwrap().iter().enumerate() {
+        let page = base64::engine::general_purpose::STANDARD
+            .decode(w["page"].as_str().unwrap())
+            .unwrap();
+        let s = split_html(&page).unwrap();
+        assert_eq!(Value::String(sha(&s.shell)), w["shell"], "page {i}");
+        assert_eq!(parts(&s), w["parts"], "page {i}");
+        let d = turboux_build::legacy_html::split_html_by_declaration(&page, &rules).unwrap();
+        assert_eq!(
+            Value::String(sha(&d.shell)),
+            w["declShell"],
+            "page {i} (declaration)"
+        );
+        assert_eq!(parts(&d), w["decl"], "page {i} (declaration)");
+        assert_eq!(assemble_split(&d).unwrap(), page, "page {i}");
+    }
+}

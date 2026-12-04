@@ -10,9 +10,9 @@
    "  warning: overrides.json records[5]: css.color has a forbidden text; a record needs css or text: record skipped",
    "  warning: overrides.json records[6]: duplicate id o-dbc9883d: record skipped",
    "build dev: <TMP>/live-dev/index.html",
-   "  size 189865 bytes (185.4 KB), sha256 850c48d46f16997784835c45e9bc70756e2a272e5caa798c8c29ba2b4cfa4737",
+   "  size <S>",
    "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
-   "  total 186.4 KB",
+   "  total <S>",
    "  overrides: 4 record(s); components: 2; tokens: 6"
   ],
   "sha256": "811abc8ad2b9ce77677599a89b18ab8621b20e790afb653c7a6793de755471b5"
@@ -30,7 +30,7 @@
    "  warning: overrides.json records[5]: css.color has a forbidden text; a record needs css or text: record skipped",
    "  warning: overrides.json records[6]: duplicate id o-dbc9883d: record skipped",
    "build single: <TMP>/live-single/index.html",
-   "  size 202226 bytes (197.5 KB), sha256 6ce7f53dc026ab37a0f0ecdbd1e91790dcce8abb93c0960848938f5c673bc63b",
+   "  size <S>",
    "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
    "  overrides: 4 record(s); components: 2; tokens: 6"
   ],
@@ -46,9 +46,9 @@
    "  warning: component empty: template has no element, left out",
    "  warning: component missing: template templates/none.html not found",
    "build dev: <TMP>/live-noovr/index.html",
-   "  size 188805 bytes (184.4 KB), sha256 eab5664976e6d205bd0db8e8a70551a1cd9031110e3f9ff5a8aa339340cd5180",
+   "  size <S>",
    "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
-   "  total 185.4 KB",
+   "  total <S>",
    "  overrides: left out (--no-overrides); components: 2; tokens: 6"
   ],
   "sha256": "0519cf2060491894cc00e0f29b059d88dd467e065df802f4e3c197f4934e028f"
@@ -68,9 +68,9 @@
    "  warning: overrides.json records[6]: duplicate id o-dbc9883d: record skipped",
    "  warning: no golden index.json in <TMP>/none: the screen table has no state keys",
    "build dev: <TMP>/live-golden/index.html",
-   "  size 189774 bytes (185.3 KB), sha256 26f691f0d7cb9f5ca50551f7d3d8911deb66ec42a03a83731ee51e1382f2601f",
+   "  size <S>",
    "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
-   "  total 186.3 KB",
+   "  total <S>",
    "  overrides: 4 record(s); components: 2; tokens: 6"
   ],
   "sha256": "2929ef7d4e2b40018a7aeae9ad370d18e70f788ced97bfa1f618860fd5e3aef3"

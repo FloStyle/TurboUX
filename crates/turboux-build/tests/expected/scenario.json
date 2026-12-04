@@ -32,7 +32,7 @@
   "code": 0,
   "lines": [
    "build exact: <TMP>/exact.html",
-   "  size 3156 bytes (3.1 KB), sha256 cb36db0c7f40a829a9a49086784aff990bdf013d811e9f87c1c895a26f0976a7",
+   "  size <S>",
    "  source sha256 cb36db0c7f40a829a9a49086784aff990bdf013d811e9f87c1c895a26f0976a7",
    "  identical to the source page"
   ],
@@ -99,7 +99,7 @@
   "code": 0,
   "lines": [
    "build exact: <TMP>/exact.html",
-   "  size 3142 bytes (3.1 KB), sha256 27835598c894ad6b3d66188842b5d36f5e8d118ebf72429057f8e024fe844ced",
+   "  size <S>",
    "  source sha256 27835598c894ad6b3d66188842b5d36f5e8d118ebf72429057f8e024fe844ced",
    "  identical to the source page"
   ],
@@ -337,7 +337,7 @@
   "code": 0,
   "lines": [
    "build exact: <TMP>/exact.html",
-   "  size 3156 bytes (3.1 KB), sha256 a182b16e04ef9097dc84993bcc930dcceafcdcdc2a7924f070919b85e63a2e4c",
+   "  size <S>",
    "  source sha256 a182b16e04ef9097dc84993bcc930dcceafcdcdc2a7924f070919b85e63a2e4c",
    "  identical to the source page"
   ],
@@ -370,9 +370,9 @@
   "code": 0,
   "lines": [
    "build dev: <TMP>/dev/index.html",
-   "  size 177385 bytes (173.2 KB), sha256 3e47083e93a51fccafc3cd47f7e4d4d5eea22971e75d9f3e80981023428af193",
+   "  size <S>",
    "  assets: 7 files, 4.3 KB (7 copied, 0 removed)",
-   "  total 177.6 KB",
+   "  total <S>",
    "  overrides: 0 record(s); components: none; tokens: none"
   ],
   "proj": {
@@ -404,9 +404,9 @@
   "code": 0,
   "lines": [
    "build single: <TMP>/one.html",
-   "  size 178119 bytes (173.9 KB), sha256 1c28b1613483378a7dec385fcb8ce0947596ddeea6799718966684177ce3cfa7",
+   "  size <S>",
    "  inline: 1 scripts, 3 static references; table: 3 files (4.1 KB raw), 3 static-only files not in the table",
-   "  videos: 1 (4.0 KB); a --lite build is about 168.6 KB",
+   "  videos: 1 (4.0 KB); a --lite build is about <S>",
    "  overrides: 0 record(s); components: none; tokens: none"
   ],
   "proj": {
@@ -438,9 +438,9 @@
   "code": 0,
   "lines": [
    "build single (lite): <TMP>/lite.html",
-   "  size 174729 bytes (170.6 KB), sha256 b1b8896462c194d03411f1a1cb2d8f22acfa70cc6f9669f2db6d0f158695f391",
+   "  size <S>",
    "  inline: 1 scripts, 3 static references; table: 2 files (0.1 KB raw), 3 static-only files not in the table",
-   "  lite: 1 videos (4.0 KB) replaced by a placeholder clip; a full single file is about 176.0 KB",
+   "  lite: 1 videos (4.0 KB) replaced by a placeholder clip; a full single file is about <S>",
    "  overrides: 0 record(s); components: none; tokens: none"
   ],
   "proj": {
@@ -630,7 +630,7 @@
   "code": 0,
   "lines": [
    "build exact: <TMP>/exact.html",
-   "  size 3156 bytes (3.1 KB), sha256 a182b16e04ef9097dc84993bcc930dcceafcdcdc2a7924f070919b85e63a2e4c",
+   "  size <S>",
    "  source sha256 a182b16e04ef9097dc84993bcc930dcceafcdcdc2a7924f070919b85e63a2e4c",
    "  identical to the source page"
   ],
@@ -709,7 +709,7 @@
   "code": 0,
   "lines": [
    "build exact: <TMP>/exact.html",
-   "  size 3156 bytes (3.1 KB), sha256 a182b16e04ef9097dc84993bcc930dcceafcdcdc2a7924f070919b85e63a2e4c",
+   "  size <S>",
    "  source sha256 a182b16e04ef9097dc84993bcc930dcceafcdcdc2a7924f070919b85e63a2e4c",
    "  identical to the source page"
   ],
@@ -742,7 +742,7 @@
   "code": 1,
   "lines": [
    "build exact: <TMP>/exact.html",
-   "  size 3156 bytes (3.1 KB), sha256 b3a3a7cedfee5ab3964cadd2282bcf0a492c9902d1401aab8ccd1eb2edf508ae",
+   "  size <S>",
    "  source sha256 a182b16e04ef9097dc84993bcc930dcceafcdcdc2a7924f070919b85e63a2e4c",
    "  DIFFERS from the source page (parts were edited, or the split is stale)"
   ],

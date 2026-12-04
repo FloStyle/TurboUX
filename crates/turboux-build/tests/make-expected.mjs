@@ -40,7 +40,17 @@ async function tux(argv) {
 export function normalizeHtml(buf) {
   return Buffer.from(buf.toString('latin1').replace(/"date":"[^"]*"/g, '"date":"D"').replace(/"tool":"[^"]*"/g, '"tool":"T"'), 'latin1');
 }
-const normLine = (l, tmp) => l.split(tmp).join('<TMP>').split(root).join('<ROOT>').replace(/\\/g, '/');
+// The page size and sha of a build depend on the date and the tool name: masked (the page itself
+// is compared after normalizeHtml). Same rule as mask_size in tests/common/mod.rs.
+function maskSize(l) {
+  if (/^  size \d+ bytes \([^)]*\), sha256 [0-9a-f]{64}$/.test(l)) return '  size <S>';
+  for (const key of ['  total ', 'a full single file is about ', 'a --lite build is about ']) {
+    const i = l.indexOf(key);
+    if (i >= 0) return l.slice(0, i) + key + '<S>';
+  }
+  return l;
+}
+const normLine = (l, tmp) => maskSize(l.split(tmp).join('<TMP>').split(root).join('<ROOT>').replace(/\\/g, '/'));
 function tree(dir, base = '') {
   const fwd = base.replace(/[\\]/g, '/');
   const out = {};
@@ -106,11 +116,15 @@ function writeLegacySrc(dir, page) {
   writeFileSync(join(dir, 'page.html'), page);
 }
 
-// A data URI of exactly n characters ("data:image/png;base64," + canonical base64).
-function dataUriOfLength(n) {
-  const head = 'data:image/png;base64,';
-  const want = n - head.length; // a multiple of 4
-  return head + bytes((want / 4) * 3, 99).toString('base64');
+// A canonical data URI of exactly n characters. The base64 text has a length that is a multiple
+// of 4, so the 22-character png header gives 510 and 514, the 23-character webp header 511, 515.
+function dataUriOfLength(n, mime = 'image/png') {
+  const head = `data:${mime};base64,`;
+  const want = n - head.length;
+  if (want % 4) throw new Error(`no canonical data URI of ${n} characters for ${mime}`);
+  const uri = head + bytes((want / 4) * 3, 99).toString('base64');
+  if (uri.length !== n) throw new Error('length');
+  return uri;
 }
 
 // Awkward pages: every construct that a scanner can get wrong. Each must split and build back
@@ -124,7 +138,7 @@ function awkwardPages() {
   pages['empty-blocks'] = L('<script></script><style></style><script> </script><style>\r\n \t</style><script>\n</script>');
   pages['templates-regex'] = L('<script>\nconst a = `x ${ `y ${ `z ${1}` }` } }`;\nconst r = /[/]<\\/script>/g; let d = 4 / 2 / 1;\nfunction f(){ return /a}/.test("}") }\nconst o = { "}": "{" }\n</script>');
   pages['uppercase-nbsp'] = Buffer.concat([L('<SCRIPT>A()</SCRIPT ><Style>b{}</STYLE><script'), Buffer.from([0xa0]), L('type="x">c()</script><scripts>no</scripts><script/>d()</script>')]);
-  pages['data-uri-limits'] = L(`<style>.a{background:url(${dataUriOfLength(508)})}.b{background:url(${dataUriOfLength(512)})}.c{background:url(${dataUriOfLength(516)})}</style>` +
+  pages['data-uri-limits'] = L(`<style>.a{background:url(${dataUriOfLength(510)})}.b{background:url(${dataUriOfLength(514)})}.c{background:url(${dataUriOfLength(511, 'image/webp')})}.d{background:url(${dataUriOfLength(515, 'image/webp')})}</style>` +
     `<script>var u="data:image/png;base64,${'A'.repeat(599)}B=";var k="data:text/x-unknown;base64,${bytes(600, 5).toString('base64')}";var p="data:image/png;base64,${bytes(600, 6).toString('base64')}"</script>`);
   pages['external-and-attrs'] = L('<script src="a.js">ignored()</script><script data-src="x">counted()</script><script id="my-tool">t()</script><script type="module" id=\'q\'>q()</script><style id=loopcss>z{}</style>');
   pages['banners'] = L('<script>/* ===== ONE (x) ===== */a()</script><script>// ====== Two "quoted" + more ======\nb()</script><style>/* === === */c{}</style><script>// no banner\n// ===== \n9 + 1</script>');
@@ -296,6 +310,36 @@ async function main() {
       writeFileSync(join(EXP, `live-${name}.config.json`), cfg + '\n');
     }
     writeFileSync(join(EXP, 'live-builds.json'), JSON.stringify(liveBuilds, null, 1) + '\n');
+
+    // 4b. Random pages: the split and the declaration split of the reference (statement cutter).
+    const { splitHtmlByDeclaration } = await import(pathToFileURL(join(toolDir, 'lib', 'legacy-html.mjs')).href);
+    const { compileGroups } = await import(pathToFileURL(join(toolDir, 'lib', 'chunks.mjs')).href);
+    const groupsDoc = { groups: [{ group: 'g/a-m', match: '^[a-mA-M_]' }, { group: 'g/b', match: 'BANNER', on: 'banner' }, { group: 'g/rest', match: '.' }] };
+    const rules = compileGroups(groupsDoc);
+    const random = [];
+    let seed = 12345;
+    const rnd = n => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) % n; };
+    const JS_PIECES = ['// ===== BANNER A =====', '/* ===== BANNER B (x) ===== */', 'const a = `x ${ `y ${ {k: `z`}.k }` }` ;', 'var s = "</scr" + "ipt>";',
+      "const re = /[/}]+\\/x/g; let d = 4 / 2 / x;", 'function f(a){ if (a) { return /}/.test(a) } }', '/* comment { ( [ */', "class K { m(){ return '}' } }",
+      'noSemi = 1', 'async  function g(){ await x }', "window.listHtml = function(){ return '{'; };", 'let t = `unterminated ${', 'x = a\n/b/g.exec(c)',
+      "'open string", 'return /re', '}}})', 'if (x) /re/.test(y)', 'obj.a.b = 2; obj.c == 3', 'export const z = 1', 'let\u00a0w = 2', 'const u = `a\\`b${"}"}`',
+      'a = b\n(c)', 'label: for (;;) { break label }', 'var q = 1 /* x */ / 2', 'do { x() } while (y)', '++i\n--j'];
+    const EOLS = ['\n', '\r\n', '\r', '', '\n\n'];
+    for (let i = 0; i < 160; i++) {
+      let js = '';
+      const n = rnd(14) + 1;
+      for (let k = 0; k < n; k++) js += JS_PIECES[rnd(JS_PIECES.length)] + EOLS[rnd(EOLS.length)];
+      let html = rnd(2) ? '<!doctype html>\r\n' : '';
+      html += `<script>${js}</script>`;
+      if (rnd(2)) html += `<style>a{}</style><script id="t${i}">${JS_PIECES[rnd(JS_PIECES.length)]}</script>`;
+      const buf = L(html);
+      const s = splitHtml(html);
+      const d = splitHtmlByDeclaration(html, rules);
+      const parts = x => x.parts.map(p => [p.file, sha(L(p.content))]);
+      random.push({ page: buf.toString('base64'), shell: sha(L(s.shell)), parts: parts(s), declShell: sha(L(d.shell)), decl: parts(d) });
+    }
+    writeFileSync(join(FIX, 'random-groups.json'), JSON.stringify(groupsDoc));
+    writeFileSync(join(EXP, 'random-pages.json'), JSON.stringify(random, null, 1) + '\n');
 
     // 5. Sanitizer table.
     writeFileSync(join(FIX, 'templates.json'), JSON.stringify(TEMPLATES, null, 1) + '\n');
