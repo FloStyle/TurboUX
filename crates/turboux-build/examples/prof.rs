@@ -40,10 +40,25 @@ fn main() {
         let x = turboux_build::build::assemble_project(&proj).map(|x| x.len());
         eprintln!("assemble {:?} {x:?}", t.elapsed());
     }
+    mirror(&proj);
     for m in [turboux_build::Mode::Dev, turboux_build::Mode::Single] {
         let t = Instant::now();
         let o = turboux_build::BuildOptions::new(m, &rt);
         let b = turboux_build::build_html(&proj, &o).map(|b| b.html.len());
         eprintln!("{m:?} {:?} {b:?}", t.elapsed());
     }
+}
+
+/// Asset mirror timing (second phase of a dev build).
+#[allow(dead_code)]
+fn mirror(proj: &turboux_build::Project) {
+    let out = std::env::temp_dir().join("rc2-prof-mirror");
+    let _ = std::fs::remove_dir_all(&out);
+    let t = Instant::now();
+    let m = turboux_build::build::mirror_assets(proj, &out);
+    eprintln!("mirror {:?} {m:?}", t.elapsed());
+    let t = Instant::now();
+    let m = turboux_build::build::mirror_assets(proj, &out);
+    eprintln!("mirror again {:?} {m:?}", t.elapsed());
+    let _ = std::fs::remove_dir_all(&out);
 }

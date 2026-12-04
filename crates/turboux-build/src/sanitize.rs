@@ -600,22 +600,34 @@ fn keep_attr(b: &[u8], a: &Attr) -> bool {
 
 /// Writes an attribute. An unquoted value with a quote, `=`, `<`, `>` or a backtick is written
 /// in double quotes, so the output always has one reading.
+#[allow(clippy::many_single_char_names)] // b: the text, a: the attribute, r: a range, v: the value.
 fn write_attr(b: &[u8], a: &Attr, out: &mut String) {
     let ws = text(b, a.ws);
     out.push_str(if ws.is_empty() { " " } else { ws });
-    match a.value {
-        Some((r, None))
-            if text(b, r)
-                .bytes()
-                .any(|c| matches!(c, b'"' | b'\'' | b'=' | b'<' | b'>' | b'`')) =>
-        {
-            out.push_str(text(b, a.name));
-            out.push_str("=\"");
-            out.push_str(&text(b, r).replace('"', "&quot;"));
-            out.push('"');
-        }
-        _ => out.push_str(text(b, a.raw)),
+    let Some((r, quote)) = a.value else {
+        out.push_str(text(b, a.raw));
+        return;
+    };
+    let v = text(b, r);
+    let odd_unquoted =
+        quote.is_none() && v.bytes().any(|c| matches!(c, b'"' | b'\'' | b'=' | b'`'));
+    if !odd_unquoted && !v.contains(['<', '>']) {
+        out.push_str(text(b, a.raw));
+        return;
     }
+    // A value with markup characters is written in double quotes with "<", ">" and the quote
+    // as character references: the same value for the browser, no tag text in the output.
+    out.push_str(text(b, a.name));
+    out.push_str("=\"");
+    for c in v.chars() {
+        match c {
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
 }
 
 /// Offset after the end tag of `name` from `from`, or the end of the input.

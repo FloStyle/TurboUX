@@ -487,7 +487,7 @@ pub fn to_core(v: &JsValue) -> turboux_core::json::Json {
 // ---------------------------------------------------------------------------------------------
 // Write
 
-/// How [`stringify`] writes strings.
+/// How [`stringify()`] writes strings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Escape {
     /// As `JSON.stringify`.
