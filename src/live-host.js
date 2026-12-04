@@ -1,7 +1,6 @@
 import { node } from './view.js';
 import { createLiveView } from './live-view.js';
-import { createLiveApi } from './live-api.js';
-import { createLivePanels } from './live-panels.js';
+const { createLiveApi, createLivePanels } = globalThis.TurboUIAssets ?? {};
 import { liveSeedLayout, liveGraphOf } from './live-layout.js';
 import { LIVE_USER_KEY, LIVE_USER_KEY_OLD, LIVE_TIMING, liveInitials, liveNextDelay, liveChangedKinds, livePresenceOn, liveIntentsOf, livePickConcept, liveDownload, liveTreeList, liveTreeMark, livePaletteList, liveInputsList } from './live-tools.js';
 // Glue between the canvas and a live project of the local service: the project list of the picker,

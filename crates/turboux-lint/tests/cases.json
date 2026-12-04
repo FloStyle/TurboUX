@@ -1,0 +1,1351 @@
+{
+ "note": "Cases of the reference comparison. Each case runs on a fresh copy of examples/live-demo (golden pictures left out). @P = the copy, @O = an output folder. make-expected.mjs runs the reference; tests/reference.rs runs this crate and compares.",
+ "cases": [
+  {
+   "name": "demo-lint",
+   "steps": [
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--json",
+      "@O/f.json",
+      "--report",
+      "@O/r.html"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--json",
+      "@O/nogolden.json",
+      "--quiet"
+     ]
+    }
+   ],
+   "files": [
+    "@O/f.json",
+    "@O/r.html",
+    "@O/nogolden.json"
+   ]
+  },
+  {
+   "name": "demo-rules",
+   "steps": [
+    {
+     "write": "rules/grid.json",
+     "json": {
+      "design": [
+       1920,
+       1080
+      ],
+      "vertical": {
+       "margin": 84,
+       "columns": 12,
+       "columnWidth": 110,
+       "gutter": 40,
+       "extra": [
+        960
+       ]
+      },
+      "horizontal": {
+       "lines": [
+        60,
+        140,
+        180,
+        940,
+        980,
+        1020
+       ]
+      },
+      "tolerance": 0.5,
+      "nearMiss": 6,
+      "blocks": [
+       {
+        "cls": "head",
+        "edges": "lt"
+       },
+       {
+        "cls": "menu-panel",
+        "edges": "lrtb"
+       },
+       {
+        "cls": "news",
+        "edges": "lrtb",
+        "name": "news block"
+       },
+       {
+        "cls": "settings",
+        "edges": "lrtb"
+       },
+       {
+        "id": "menu.item[*]",
+        "edges": "lr"
+       },
+       {
+        "cls": "bar",
+        "edges": "lt",
+        "topLevel": true
+       },
+       {
+        "cls": "prompt",
+        "edges": "lr"
+       }
+      ],
+      "nearMissSeverity": "error"
+     }
+    },
+    {
+     "write": "rules/navigation.json",
+     "json": {
+      "actionBar": {
+       "cls": "bar",
+       "topLevel": false
+      },
+      "item": {
+       "cls": "prompt"
+      },
+      "axes": [
+       {
+        "id": "Q/E",
+        "role": "tabs",
+        "pairs": [
+         [
+          "Key_Q",
+          "Key_E"
+         ]
+        ]
+       },
+       {
+        "id": "Left/Right",
+        "pairs": [
+         [
+          "Key_Left",
+          "Key_Right"
+         ]
+        ]
+       },
+       {
+        "id": "Enter",
+        "glyphs": [
+         "Key_Enter"
+        ],
+        "role": "confirm"
+       }
+      ],
+      "tabBars": [
+       {
+        "cls": "tabs",
+        "name": "collection tabs"
+       },
+       {
+        "cls": "menu-panel"
+       }
+      ],
+      "allow": [
+       {
+        "state": "settings.main",
+        "reason": "value sliders"
+       }
+      ],
+      "notNavigation": [
+       "Zoom"
+      ]
+     }
+    },
+    {
+     "write": "rules/strings.json",
+     "json": {
+      "pairs": [
+       [
+        "menu.main",
+        "fr.menu.main"
+       ],
+       [
+        "collection.items",
+        "fr.collection.items"
+       ],
+       [
+        "settings.main",
+        "fr.settings.main"
+       ],
+       [
+        "title.main",
+        "fr.title.main"
+       ]
+      ],
+      "allow": [
+       "DEMO GAME",
+       "q"
+      ],
+      "allowPatterns": [
+       "^night",
+       "bolt$"
+      ],
+      "minLetters": 3
+     }
+    },
+    {
+     "write": "rules/ids.json",
+     "json": {
+      "threshold": 0.8,
+      "interactiveClasses": [
+       "menu-item",
+       "tab",
+       "tile",
+       "row",
+       "prompt"
+      ],
+      "minTextChars": 2
+     }
+    },
+    {
+     "write": "rules/components.json",
+     "json": {
+      "minRepeat": 2,
+      "ignore": [
+       "div.prompt"
+      ]
+     }
+    },
+    {
+     "write": "rules/tokens.json",
+     "json": {
+      "folders": [
+       "styles",
+       "modules"
+      ],
+      "exclude": [
+       "modules/02_app.js"
+      ],
+      "allow": {
+       "colors": [
+        "#D65A4A"
+       ],
+       "fontSizes": [
+        "13px"
+       ]
+      },
+      "severity": "info"
+     }
+    },
+    {
+     "write": "rules/decisions.json",
+     "json": {
+      "version": 1,
+      "revision": 3,
+      "decisions": {
+       "string.keyed|fr.collection.items|Lantern Gem": {
+        "decision": "fix",
+        "owner": "ui owner",
+        "reason": "next sprint",
+        "date": "2026-12-01"
+       },
+       "id.coverage|settings": {
+        "decision": "exception",
+        "reason": "labels"
+       },
+       "grid.block-on-grid|menu": {
+        "decision": "exception",
+        "owner": "ui owner",
+        "reason": "menu grid"
+       },
+       "nav.single-tabs|collection": {
+        "decision": "wontfix"
+       },
+       "x|unused": {
+        "decision": "exception"
+       }
+      }
+     }
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--json",
+      "@O/f.json",
+      "--report",
+      "@O/r.html"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--strict",
+      "--quiet"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--only",
+      "grid.block-on-grid,nav.single-tabs",
+      "--json",
+      "@O/only.json"
+     ]
+    }
+   ],
+   "files": [
+    "@O/f.json",
+    "@O/r.html",
+    "@O/only.json"
+   ]
+  },
+  {
+   "name": "demo-baseline",
+   "steps": [
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--update-baseline",
+      "--quiet"
+     ]
+    },
+    {
+     "copy": "rules/lint-baseline.json",
+     "to": "@O/b1.json"
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--quiet"
+     ]
+    },
+    {
+     "append": "styles/03_screens.css",
+     "text": ".zz{color:#0a0b0c}\n"
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--json",
+      "@O/f.json"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--only",
+      "token.no-raw-value",
+      "--update-baseline"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--quiet"
+     ]
+    }
+   ],
+   "files": [
+    "@O/b1.json",
+    "@O/f.json",
+    "rules/lint-baseline.json"
+   ]
+  },
+  {
+   "name": "demo-tokens",
+   "steps": [
+    {
+     "write": "styles/04_extra.css",
+     "text": ".x{color:#FFF;background:rgba(0, 0, 0, 0.5);border-radius:0px}\n.y{color:hsl(210, 50%, 40%);border-color:rgb(100%, 0%, 0%);border-radius:50%}\n.z{font:600 21px X;font-size:21px;border-radius:2px 4px;font-family:'Noto Sans', sans-serif}\n.w{color:#121212;background:#101010;font-size:14.5px;border-radius:var(--r)}\n.v{color:#fff;font-size:14px;font-family:inherit;border-radius:4}\n.u{color:#abcd;color:#abcdef12;background:#zzz;color:#1234567}\n"
+    },
+    {
+     "write": "modules/03_extra.js",
+     "text": "var S = { fontSize: '18px', fontFamily: \"'Druk', serif'+x\", borderRadius: '6px 6px 0 0' };\nvar html = '<div style=\"color:#ff0000;font-size:1.2em\">x</div><p style=\\'a\\'>y</p>';\nvar t = `font: bold 12px Arial`;\n"
+    },
+    {
+     "write": "styles/05_bytes.css",
+     "base64": "LmF7Zm9udC1mYW1pbHk6J0NhZuknLCBzZXJpZjtjb2xvcjojQUJDoH0KLmJ7Zm9udC1zaXplOqAxMnB4O2JvcmRlci1yYWRpdXM6oDNweH0KLyogw6kgKi8uY3tmb250LWZhbWlseToiTmHDr3ZlIixzYW5zLXNlcmlmfQo="
+    },
+    {
+     "write": "styles/sub/06_nested.css",
+     "text": ".n{color:#0b0d10;font-size:13.0px}\n"
+    },
+    {
+     "write": "styles/notes.txt",
+     "text": "color:#123456"
+    },
+    {
+     "run": [
+      "tokens",
+      "extract",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden"
+     ]
+    },
+    {
+     "copy": "tokens/tokens.json",
+     "to": "@O/t1.json"
+    },
+    {
+     "run": [
+      "tokens",
+      "extract",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--dry-run"
+     ]
+    },
+    {
+     "run": [
+      "tokens",
+      "extract",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "renameToken": {
+      "group": "color",
+      "value": "#fff",
+      "name": "color.text.main"
+     }
+    },
+    {
+     "removeToken": {
+      "group": "fontSize",
+      "value": "21px"
+     }
+    },
+    {
+     "run": [
+      "tokens",
+      "extract",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden"
+     ]
+    },
+    {
+     "run": [
+      "tokens",
+      "list",
+      "--project",
+      "@P",
+      "--group",
+      "radius"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--only",
+      "token.no-raw-value",
+      "--update-baseline",
+      "--quiet"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--only",
+      "token.no-raw-value"
+     ]
+    },
+    {
+     "append": "styles/02_layout.css",
+     "text": ".c{color:#0a0b0c}\n"
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--only",
+      "token.no-raw-value",
+      "--json",
+      "@O/f.json"
+     ]
+    }
+   ],
+   "files": [
+    "@O/t1.json",
+    "tokens/tokens.json",
+    "@O/f.json",
+    "rules/lint-baseline.json"
+   ]
+  },
+  {
+   "name": "demo-legacy-tokens",
+   "steps": [
+    {
+     "write": "styles/04_extra.css",
+     "text": ".x{color:#FFF;background:rgba(0, 0, 0, 0.5);border-radius:0px}\n.y{color:hsl(210, 50%, 40%);border-color:rgb(100%, 0%, 0%);border-radius:50%}\n.z{font:600 21px X;font-size:21px;border-radius:2px 4px;font-family:'Noto Sans', sans-serif}\n.w{color:#121212;background:#101010;font-size:14.5px;border-radius:var(--r)}\n.v{color:#fff;font-size:14px;font-family:inherit;border-radius:4}\n.u{color:#abcd;color:#abcdef12;background:#zzz;color:#1234567}\n"
+    },
+    {
+     "write": "modules/03_extra.js",
+     "text": "var S = { fontSize: '18px', fontFamily: \"'Druk', serif'+x\", borderRadius: '6px 6px 0 0' };\nvar html = '<div style=\"color:#ff0000;font-size:1.2em\">x</div><p style=\\'a\\'>y</p>';\nvar t = `font: bold 12px Arial`;\n"
+    },
+    {
+     "write": "rules/tokens.json",
+     "json": {
+      "folders": [
+       "styles",
+       "modules"
+      ],
+      "exclude": [
+       "modules/03_*.js"
+      ],
+      "allow": {
+       "colors": [
+        "#FFF"
+       ],
+       "fontSizes": [
+        "21px"
+       ]
+      }
+     }
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--only",
+      "token.no-raw-value",
+      "--json",
+      "@O/f.json"
+     ]
+    }
+   ],
+   "files": [
+    "@O/f.json"
+   ]
+  },
+  {
+   "name": "demo-clusters",
+   "steps": [
+    {
+     "geomAppend": "menu.main",
+     "elements": [
+      {
+       "path": "ul:nth-child(5)",
+       "tag": "ul",
+       "cls": "chip  small",
+       "rect": [
+        500,
+        500,
+        90,
+        30
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(5)>span:nth-child(1)",
+       "tag": "span",
+       "cls": "lbl",
+       "rect": [
+        500,
+        500,
+        40,
+        20
+       ],
+       "text": "x",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(6)",
+       "tag": "ul",
+       "cls": "chip  small",
+       "rect": [
+        600,
+        500,
+        90,
+        30
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(6)>span:nth-child(1)",
+       "tag": "span",
+       "cls": "lbl",
+       "rect": [
+        600,
+        500,
+        40,
+        20
+       ],
+       "text": "x",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(7)",
+       "tag": "ul",
+       "cls": "chip  small",
+       "rect": [
+        700,
+        500,
+        90,
+        30
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(7)>span:nth-child(1)",
+       "tag": "span",
+       "cls": "lbl",
+       "rect": [
+        700,
+        500,
+        40,
+        20
+       ],
+       "text": "x",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(10)",
+       "tag": "li",
+       "cls": "row tile2",
+       "rect": [
+        100,
+        600,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(11)",
+       "tag": "li",
+       "cls": "row tile2",
+       "rect": [
+        160,
+        600,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(12)",
+       "tag": "li",
+       "cls": "row tile2",
+       "rect": [
+        220,
+        600,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(13)",
+       "tag": "li",
+       "cls": "row tile2",
+       "rect": [
+        280,
+        600,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(20)",
+       "tag": "li",
+       "cls": "ghost",
+       "rect": [
+        100,
+        700,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "0",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(21)",
+       "tag": "li",
+       "cls": "ghost",
+       "rect": [
+        160,
+        700,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "0",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(22)",
+       "tag": "li",
+       "cls": "ghost",
+       "rect": [
+        220,
+        700,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "0",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      }
+     ]
+    },
+    {
+     "geomAppend": "fr.menu.main",
+     "elements": [
+      {
+       "path": "ul:nth-child(5)",
+       "tag": "ul",
+       "cls": "chip  small",
+       "rect": [
+        500,
+        500,
+        90,
+        30
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(5)>span:nth-child(1)",
+       "tag": "span",
+       "cls": "lbl",
+       "rect": [
+        500,
+        500,
+        40,
+        20
+       ],
+       "text": "x",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(6)",
+       "tag": "ul",
+       "cls": "chip  small",
+       "rect": [
+        600,
+        500,
+        90,
+        30
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(6)>span:nth-child(1)",
+       "tag": "span",
+       "cls": "lbl",
+       "rect": [
+        600,
+        500,
+        40,
+        20
+       ],
+       "text": "x",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(7)",
+       "tag": "ul",
+       "cls": "chip  small",
+       "rect": [
+        700,
+        500,
+        90,
+        30
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "ul:nth-child(7)>span:nth-child(1)",
+       "tag": "span",
+       "cls": "lbl",
+       "rect": [
+        700,
+        500,
+        40,
+        20
+       ],
+       "text": "x",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      }
+     ]
+    },
+    {
+     "geomAppend": "collection.items",
+     "elements": [
+      {
+       "path": "li:nth-child(10)",
+       "tag": "li",
+       "cls": "row tile2",
+       "rect": [
+        100,
+        600,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(11)",
+       "tag": "li",
+       "cls": "row tile2",
+       "rect": [
+        160,
+        600,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      },
+      {
+       "path": "li:nth-child(12)",
+       "tag": "li",
+       "cls": "row tile2",
+       "rect": [
+        220,
+        600,
+        50,
+        50
+       ],
+       "text": "",
+       "style": {
+        "color": "rgb(242, 244, 247)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "backgroundImage": "none",
+        "fontFamily": "X",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "opacity": "1",
+        "borderRadius": "0px",
+        "visibility": "visible"
+       }
+      }
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--only",
+      "component.no-anonymous,id.coverage",
+      "--json",
+      "@O/f.json"
+     ]
+    },
+    {
+     "run": [
+      "components",
+      "extract",
+      "--project",
+      "@P",
+      "--no-templates"
+     ]
+    },
+    {
+     "copy": "components/components.json",
+     "to": "@O/c1.json"
+    },
+    {
+     "run": [
+      "components",
+      "list",
+      "--project",
+      "@P",
+      "--status",
+      "candidate"
+     ]
+    },
+    {
+     "run": [
+      "components",
+      "extract",
+      "--project",
+      "@P",
+      "--no-templates",
+      "--min-repeat",
+      "4"
+     ]
+    }
+   ],
+   "files": [
+    "@O/f.json",
+    "@O/c1.json",
+    "components/components.json"
+   ]
+  },
+  {
+   "name": "demo-provenance",
+   "steps": [
+    {
+     "write": "img/new/b.png",
+     "text": "x"
+    },
+    {
+     "write": "img/new/c.png",
+     "text": "x"
+    },
+    {
+     "write": "img/new/d.svg",
+     "text": "x"
+    },
+    {
+     "write": "img/fonts/f.woff2",
+     "text": "x"
+    },
+    {
+     "write": "img/noext",
+     "text": "x"
+    },
+    {
+     "write": "embedded/0123456789ab.png",
+     "text": "x"
+    },
+    {
+     "write": "embedded/abcdefabcdef.svg",
+     "text": "<svg xmlns='http://www.w3.org/2000/svg'/>"
+    },
+    {
+     "append": "modules/01_data.js",
+     "text": "\nvar EMB = { heroArt: \"tux-embedded:0123456789ab.png\", 'icon-x': 'tux-embedded:abcdefabcdef.svg', other: \"tux-embedded:ffffffffffff.png\" };\n"
+    },
+    {
+     "run": [
+      "provenance",
+      "list",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "provenance",
+      "fill",
+      "--project",
+      "@P",
+      "--dry-run"
+     ]
+    },
+    {
+     "run": [
+      "provenance",
+      "fill",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "provenance",
+      "fill",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--golden",
+      "@P/golden",
+      "--only",
+      "asset.provenance",
+      "--json",
+      "@O/f.json"
+     ]
+    }
+   ],
+   "files": [
+    "provenance.json",
+    "@O/f.json",
+    "journal.jsonl"
+   ]
+  },
+  {
+   "name": "demo-errors",
+   "steps": [
+    {
+     "run": [
+      "lint"
+     ]
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--only",
+      "grid.block-on-grid,nope"
+     ]
+    },
+    {
+     "run": [
+      "tokens",
+      "bogus",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "tokens",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "components",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "provenance",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "components",
+      "list",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "run": [
+      "tokens",
+      "list",
+      "--project",
+      "@P"
+     ]
+    },
+    {
+     "write": "rules/decisions.json",
+     "json": {
+      "version": 1,
+      "decisions": {
+       "x": {
+        "decision": "maybe"
+       }
+      }
+     }
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--quiet"
+     ]
+    },
+    {
+     "write": "rules/decisions.json",
+     "json": {
+      "version": 1,
+      "decisions": []
+     }
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--quiet"
+     ]
+    },
+    {
+     "write": "rules/lint-baseline.json",
+     "json": {
+      "format": "other",
+      "keys": {}
+     }
+    },
+    {
+     "run": [
+      "lint",
+      "--project",
+      "@P",
+      "--quiet",
+      "--only",
+      "grid.block-on-grid"
+     ]
+    }
+   ],
+   "files": []
+  }
+ ]
+}

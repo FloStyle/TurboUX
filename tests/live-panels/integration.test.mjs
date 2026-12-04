@@ -4,28 +4,28 @@
 // spec save keeps the measured states.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as M from '../../src/live-model.js';
-import { createLiveApi } from '../../src/live-api.js';
-import { liveLayerKey } from '../../src/live-panel-layers.js';
+import * as M from '../../typed/live/model.ts';
+import * as G from '../../typed/live/guards.ts';
+import { createLiveClient } from '../../typed/live/api.ts';
 
 test('layers: a repeated item keeps its 1-based index; the row key tells the instances apart', () => {
-  const rows = M.liveLayerRows({ nodes: [{ id: 'tabs', path: '#S>a', depth: 0 }, { id: 'tab[*]', index: 1, path: '#S>a>b:nth-of-type(1)', depth: 1 }, { id: 'tab[*]', index: 2, path: '#S>a>b:nth-of-type(2)', depth: 1 }, { id: null, path: '#S>c', depth: 0 }] });
+  const rows = M.liveLayerRows(G.treeNodes({ nodes: [{ id: 'tabs', path: '#S>a', depth: 0 }, { id: 'tab[*]', index: 1, path: '#S>a>b:nth-of-type(1)', depth: 1 }, { id: 'tab[*]', index: 2, path: '#S>a>b:nth-of-type(2)', depth: 1 }, { id: null, path: '#S>c', depth: 0 }] }));
   assert.deepEqual(rows.map(r => r.index), [null, 1, 2, null]);
-  assert.deepEqual(rows.map(liveLayerKey), ['tabs', 'tab[*]#1', 'tab[*]#2', '#S>c']);
+  assert.deepEqual(rows.map(M.liveLayerKey), ['tabs', 'tab[*]#1', 'tab[*]#2', '#S>c']);
 });
 
 test('lint: an owner exception is not an error and not new work', () => {
-  const ix = M.liveIndex(null, { groups: [{ id: 'g', title: 'G' }], screens: [{ id: 'a', title: 'A', group: 'g', default: 'a.1', states: ['a.1'] }] });
-  const doc = { findings: [{ rule: 'nav.single-tabs', severity: 'error', state: 'a.1', status: 'exception', key: 'k1' }, { rule: 'nav.single-tabs', severity: 'error', state: 'a.1', status: 'new', key: 'k2' }] };
+  const ix = M.liveIndex(null, G.flow({ groups: [{ id: 'g', title: 'G' }], screens: [{ id: 'a', title: 'A', group: 'g', default: 'a.1', states: ['a.1'] }] }));
+  const doc = G.lint({ findings: [{ rule: 'nav.single-tabs', severity: 'error', state: 'a.1', status: 'exception', key: 'k1' }, { rule: 'nav.single-tabs', severity: 'error', state: 'a.1', status: 'new', key: 'k2' }] });
   const g = M.liveLintGroups(doc, ix);
   assert.deepEqual(g.total, { error: 1, warning: 0, info: 1, fresh: 1 });
 });
 
 test('intake rows keep the revision; uploads send author and expected revision in the query', async () => {
-  assert.equal(M.liveIntakeRows({ intake: [{ name: 'p', revision: 3 }] })[0].revision, 3);
+  assert.equal(M.liveIntakeRows(G.intake({ intake: [{ name: 'p', revision: 3 }] }))[0].revision, 3);
   const calls = [];
-  const fetchImpl = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ ok: 1 }) }; };
-  const api = createLiveApi({ key: 'K', fetchImpl });
+  const fetchImpl = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ revision: 1 }) }; };
+  const api = createLiveClient({ key: 'K', fetchImpl });
   await api.uploadConcept('p', 's', 'c1', 'BYTES', 'image/png', 'Ann Lee', 2);
   await api.uploadIntake('p', 'n', 'HTML', 'Ann', 0);
   await api.uploadIntake('p', 'n', 'HTML');
@@ -35,9 +35,9 @@ test('intake rows keep the revision; uploads send author and expected revision i
 });
 
 test('spec save keeps every state of a measured intent; sync result carries conflicts', () => {
-  const spec = M.liveSpecDoc({ intents: [{ id: 'm', source: 'measured', states: ['a.1', 'other.9'] }] });
-  assert.deepEqual(M.liveSpecBody(spec, ['a.1']).intents[0].states, ['a.1', 'other.9']);
-  assert.deepEqual(M.liveSyncResult({ conflicts: ['modules/a.js'], changedModules: [], changedStates: [] }).conflicts, ['modules/a.js']);
+  const spec = M.liveSpecDraft(G.spec({ intents: [{ id: 'm', source: 'measured', states: ['a.1', 'other.9'] }] }));
+  assert.deepEqual(M.liveSpecBody(spec).intents[0].states, ['a.1', 'other.9']);
+  assert.deepEqual(M.liveSyncResult(G.jobResult({ conflicts: ['modules/a.js'], changedModules: [], changedStates: [] })).conflicts, ['modules/a.js']);
 });
 
 test('intake report of tux intake check: one line per section, findings first', () => {

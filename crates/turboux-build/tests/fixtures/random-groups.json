@@ -1,0 +1,1 @@
+{"groups":[{"group":"g/a-m","match":"^[a-mA-M_]"},{"group":"g/b","match":"BANNER","on":"banner"},{"group":"g/rest","match":"."}]}

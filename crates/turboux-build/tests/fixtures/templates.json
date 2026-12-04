@@ -1,0 +1,94 @@
+[
+ {
+  "same": true,
+  "html": "<div class=\"badge\"><span data-tux-prop=\"label\">New</span></div>"
+ },
+ {
+  "same": true,
+  "html": "\n  <div class=\"a\" style=\"left:1px;top:2px\" >\n   <!-- note -->\n   <img src=\"img/a.png\" alt=\"\" /><br/>\n  </div>\n"
+ },
+ {
+  "same": true,
+  "html": "<svg viewBox=\"0 0 24 24\" preserveAspectRatio=\"none\"><defs><linearGradient id=\"g\" x1=\"0\" x2=\"1\"><stop offset=\"0\" stop-color=\"#fff\"/></linearGradient><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"5\" height=\"5\" rx=\"1\"/></clipPath></defs><g clip-path=\"url(#c)\"><path d=\"M0 0L5 5Z\" fill=\"url(#g)\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"/><circle cx=\"1\" cy=\"1\" r=\"1\"/><polygon points=\"0,0 1,1\"/><text x=\"1\" y=\"2\" font-size=\"3\" text-anchor=\"middle\">T</text></g></svg>"
+ },
+ {
+  "same": true,
+  "html": "<div class=\"badge\" onclick=\"x()\"><span data-tux-prop=\"label\">New</span><script>alert(1)</script></div>"
+ },
+ {
+  "same": true,
+  "html": "<a href=\"javascript:alert(1)\" class=\"x\">go</a><img src=\"img/b.png\" onerror=\"alert(1)\">"
+ },
+ {
+  "same": true,
+  "html": "<div><h3 title=\"t\">Head</h3><em>e</em><b>b</b><i>i</i><canvas width=\"10\" height=\"10\"></canvas></div>"
+ },
+ {
+  "same": false,
+  "html": "<scr<script>x</script>ipt>alert(1)</script>"
+ },
+ {
+  "same": false,
+  "html": "<img src=x onerror=alert(1)//>"
+ },
+ {
+  "same": false,
+  "html": "<svg><script>alert(1)</script><animate attributeName=\"href\" to=\"javascript:alert(1)\"/></svg>"
+ },
+ {
+  "same": false,
+  "html": "<a href=\"jav&#x09;ascript:alert(1)\">x</a><a href=\"&#106;avascript:alert(1)\">y</a><a href=\"java&Tab;script&colon;alert(1)\">z</a>"
+ },
+ {
+  "same": false,
+  "html": "<iframe srcdoc=\"<script>alert(1)</script>\"></iframe><object data=\"x\"></object><embed src=\"x\">"
+ },
+ {
+  "same": false,
+  "html": "<div style=\"background:url(javascript:alert(1))\">a</div><div style=\"width:expression(alert(1))\">b</div>"
+ },
+ {
+  "same": false,
+  "html": "<math><mtext><table><mglyph><style><img src=x onerror=alert(1)></style></mglyph></table></mtext></math>"
+ },
+ {
+  "same": false,
+  "html": "<form action=\"https://x\"><button formaction=\"javascript:x\">b</button><input onfocus=\"x\" autofocus></form>"
+ },
+ {
+  "same": false,
+  "html": "<a href=\"data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==\">d</a><img src=\"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=\">"
+ },
+ {
+  "same": false,
+  "html": "<!--><script>alert(1)</script>--><div/onclick=alert(1)>x</div>"
+ },
+ {
+  "same": false,
+  "html": "<style>@import \"x\"; *{background:red}</style><link rel=\"stylesheet\" href=\"x\"><meta http-equiv=\"refresh\" content=\"0;url=javascript:alert(1)\"><base href=\"https://x/\">"
+ },
+ {
+  "same": false,
+  "html": "<div title=\"a\" onmouseover = 'x()' ONCLICK=y()>t</div>"
+ },
+ {
+  "same": false,
+  "html": "<template><script>alert(1)</script></template><noscript><img src=x onerror=alert(1)></noscript>"
+ },
+ {
+  "same": false,
+  "html": "<<img src=x onerror=alert(1)>script>alert(1)<</script>/script>"
+ },
+ {
+  "same": false,
+  "html": "<svg><a xlink:href=\"javascript:alert(1)\"><text>t</text></a><use href=\"data:image/svg+xml,x\"/></svg>"
+ },
+ {
+  "same": false,
+  "html": "<div unclosed=\"<script>alert(1)</script>"
+ },
+ {
+  "same": false,
+  "html": "<p>text with < and > and &lt;script&gt;</p>"
+ }
+]

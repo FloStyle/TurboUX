@@ -1,0 +1,522 @@
+{
+ "components": [
+  {
+   "id": "popup",
+   "title": "popup",
+   "pattern": "popup",
+   "selectors": [
+    ".popup"
+   ],
+   "instances": {
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "quit.popup",
+     "reset.popup"
+    ],
+    "state": "quit.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "title",
+   "title": "title",
+   "pattern": "title",
+   "selectors": [
+    ".popup-title",
+    ".game-name",
+    ".news-title",
+    ".list-head",
+    ".detail-name",
+    ".page-title"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 2,
+    "collection": 3,
+    "settings": 1,
+    "quit": 3,
+    "reset": 2
+   },
+   "template": null,
+   "props": [
+    {
+     "name": "page-title",
+     "kind": "text"
+    },
+    {
+     "name": "x",
+     "kind": "image"
+    }
+   ],
+   "recipe": {
+    "root": "h1.page-title",
+    "size": [
+     116.59,
+     53
+    ],
+    "css": [
+     "styles/02_layout.css"
+    ],
+    "ids": [
+     "quit.title",
+     "reset.title",
+     "title.name",
+     "menu.news.title",
+     "collection.heading",
+     "collection.detail.name",
+     "shared.title"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "text",
+   "title": "text",
+   "pattern": "text",
+   "selectors": [
+    ".popup-text",
+    ".press",
+    ".news-text",
+    ".meta-build",
+    ".meta-region"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 3,
+    "quit": 4,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "quit.text",
+     "reset.text",
+     "title.press",
+     "menu.news.text",
+     "menu.meta.build",
+     "menu.meta.region"
+    ],
+    "state": "quit.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "button",
+   "title": "button",
+   "pattern": "button",
+   "selectors": [
+    ".popup .yes",
+    ".popup .no",
+    ".reset-button"
+   ],
+   "instances": {
+    "settings": 1,
+    "quit": 2,
+    "reset": 3
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "quit.yes",
+     "quit.no",
+     "reset.yes",
+     "reset.no",
+     "settings.reset"
+    ],
+    "state": "reset.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "image",
+   "title": "image",
+   "pattern": "image",
+   "selectors": [
+    ".logo"
+   ],
+   "instances": {
+    "title": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "title.logo"
+    ],
+    "state": "title.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "panel",
+   "title": "panel",
+   "pattern": "panel",
+   "selectors": [
+    ".menu-panel",
+    ".news",
+    ".collection",
+    ".detail",
+    ".settings"
+   ],
+   "instances": {
+    "menu": 2,
+    "collection": 2,
+    "settings": 1,
+    "quit": 2,
+    "reset": 1
+   },
+   "template": "templates/panel.html",
+   "props": [],
+   "recipe": {
+    "root": "nav.panel.menu-panel",
+    "size": [
+     410,
+     760
+    ],
+    "css": [
+     "styles/02_layout.css",
+     "styles/03_screens.css"
+    ],
+    "ids": [
+     "menu.panel",
+     "menu.news",
+     "collection.panel",
+     "collection.detail",
+     "settings.panel"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "menu.item",
+   "title": "menu item",
+   "pattern": "menu",
+   "selectors": [
+    ".menu-item"
+   ],
+   "instances": {
+    "menu": 4,
+    "quit": 4
+   },
+   "template": "templates/menu.item.html",
+   "props": [
+    {
+     "name": "menu-item",
+     "kind": "text"
+    }
+   ],
+   "recipe": {
+    "root": "div.menu-item.focus",
+    "size": [
+     410,
+     72
+    ],
+    "css": [
+     "styles/03_screens.css"
+    ],
+    "ids": [
+     "menu.item[*]"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "card",
+   "title": "card",
+   "pattern": "card",
+   "selectors": [
+    ".news-card"
+   ],
+   "instances": {
+    "menu": 1,
+    "quit": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "menu.news.card"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tabs",
+   "title": "tabs",
+   "pattern": "tabs",
+   "selectors": [
+    ".tabs"
+   ],
+   "instances": {
+    "collection": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.tabs"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tabs.item",
+   "title": "tabs item",
+   "pattern": "tabs",
+   "selectors": [
+    ".tabs .tab"
+   ],
+   "instances": {
+    "collection": 3
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.tabs.tab[*]"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tile.grid",
+   "title": "tile grid",
+   "pattern": "tile",
+   "selectors": [
+    ".grid"
+   ],
+   "instances": {
+    "collection": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.grid"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tile",
+   "title": "tile",
+   "pattern": "tile",
+   "selectors": [
+    ".tile"
+   ],
+   "instances": {
+    "collection": 6
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.tile[*]"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "option.row",
+   "title": "option row",
+   "pattern": "option",
+   "selectors": [
+    ".row"
+   ],
+   "instances": {
+    "settings": 5,
+    "reset": 5
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "settings.row[*]"
+    ],
+    "state": "settings.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "header",
+   "title": "header",
+   "pattern": "header",
+   "selectors": [
+    ".head"
+   ],
+   "instances": {
+    "menu": 1,
+    "collection": 1,
+    "settings": 1,
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.header"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "breadcrumb",
+   "title": "breadcrumb",
+   "pattern": "breadcrumb",
+   "selectors": [
+    ".crumbs"
+   ],
+   "instances": {
+    "menu": 1,
+    "collection": 1,
+    "settings": 1,
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.crumbs"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "action.bar",
+   "title": "action bar",
+   "pattern": "action",
+   "selectors": [
+    ".bar"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 1,
+    "collection": 1,
+    "settings": 1,
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.bar"
+    ],
+    "state": "title.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "action.prompt",
+   "title": "action prompt",
+   "pattern": "action",
+   "selectors": [
+    ".bar .prompt"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 2,
+    "collection": 3,
+    "settings": 3,
+    "quit": 2,
+    "reset": 2
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.bar.prompt[*]"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  }
+ ],
+ "files": {
+  "templates/panel.html": "<nav class=\"panel menu-panel\"><a>a</a></nav>\n",
+  "templates/menu.item.html": "<div class=\"menu-item focus\">Play &#233;&#55357;&#56832;<img></div>\n"
+ },
+ "jobs": [
+  {
+   "id": "popup",
+   "selectors": [
+    ".popup"
+   ],
+   "state": "quit.main"
+  },
+  {
+   "id": "title",
+   "selectors": [
+    ".popup-title",
+    ".game-name",
+    ".news-title",
+    ".list-head",
+    ".detail-name",
+    ".page-title"
+   ],
+   "state": "collection.items"
+  }
+ ],
+ "expression": "(function(jobs, stageSel, maxChars){\n  var S = document.querySelector(stageSel); var out = {};\n  var DROP = { SCRIPT:1, IFRAME:1, OBJECT:1, EMBED:1, FRAME:1, FRAMESET:1, BASE:1, META:1, LINK:1, NOSCRIPT:1 };\n  var URLATTR = /^(href|src|xlink:href|action|formaction|poster|srcset|data|background)$/i;\n  function clean(root){\n    var all = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));\n    for (var i = all.length - 1; i >= 0; i--) {\n      var n = all[i];\n      if (DROP[n.tagName.toUpperCase()]) { if (n.parentNode) n.parentNode.removeChild(n); continue; }\n      for (var k = n.attributes.length - 1; k >= 0; k--) {\n        var a = n.attributes[k], nm = a.name.toLowerCase(), v = a.value || '';\n        if (nm.indexOf('on') === 0 || nm.indexOf('data-tux') === 0) { n.removeAttribute(a.name); continue; }\n        if (URLATTR.test(nm) && /^\\s*(javascript|vbscript):/i.test(v.replace(/[\\x00-\\x20]/g, ''))) { n.removeAttribute(a.name); continue; }\n        if (nm === 'style' && /javascript:|expression\\(|behavior:/i.test(v)) n.removeAttribute(a.name);\n      }\n    }\n    return root;\n  }\n  function props(el){\n    var list = [], used = {};\n    var nodes = [el].concat(Array.prototype.slice.call(el.querySelectorAll('*')));\n    nodes.forEach(function(n){\n      var own = ''; for (var c = n.firstChild; c; c = c.nextSibling) if (c.nodeType === 3) own += c.nodeValue;\n      own = own.replace(/\\s+/g, ' ').trim();\n      var bg = ''; try { bg = getComputedStyle(n).backgroundImage || ''; } catch (e) {}\n      var kind = own ? 'text' : (n.tagName === 'IMG' || /url\\(/.test(bg)) ? 'image' : null;\n      if (!kind) return;\n      var base = (n.classList && n.classList[0]) || n.tagName.toLowerCase();\n      var name = base, i = 2; while (used[name]) name = base + '_' + (i++);\n      used[name] = 1;\n      list.push({ name: name, kind: kind, sample: kind === 'text' ? own.slice(0, 60) : null });\n    });\n    return list.slice(0, 40);\n  }\n  jobs.forEach(function(j){\n    if (!S) return;\n    var el = null;\n    for (var i = 0; i < j.selectors.length && !el; i++) { try { el = S.querySelector(j.selectors[i]); } catch (e) {} }\n    if (!el) return;\n    var r = el.getBoundingClientRect(), sr = S.getBoundingClientRect();\n    var html = clean(el.cloneNode(true)).outerHTML;\n    out[j.id] = { html: html.length > maxChars ? null : html, size: html.length, props: props(el), classes: Array.prototype.slice.call(el.classList || []), tag: el.tagName.toLowerCase(),\n      rect: [Math.round((r.left - sr.left) * 100) / 100, Math.round((r.top - sr.top) * 100) / 100, Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100] };\n  });\n  return out;\n})([{\"id\":\"popup\",\"selectors\":[\".popup\"],\"state\":\"quit.main\"},{\"id\":\"title\",\"selectors\":[\".popup-title\",\".game-name\",\".news-title\",\".list-head\",\".detail-name\",\".page-title\"],\"state\":\"collection.items\"}], \"#stage\", 300000)"
+}

@@ -1,0 +1,286 @@
+{
+ "case": "demo-provenance",
+ "runs": [
+  {
+   "args": [
+    "provenance",
+    "list",
+    "--project",
+    "@P"
+   ],
+   "code": 0,
+   "stdout": "img/fonts/*.woff2            1 file(s)\nimg/new/*.png                2 file(s)\nimg/new/*.svg                1 file(s)\nimg/*                        1 file(s)\nembedded/*.png               1 file(s)\nembedded/*.svg               1 file(s)\n7 file(s) with no rule in 6 group(s)\n"
+  },
+  {
+   "args": [
+    "provenance",
+    "fill",
+    "--project",
+    "@P",
+    "--dry-run"
+   ],
+   "code": 0,
+   "stdout": "add img/fonts/*.woff2            unknown  Added by tux provenance fill: 1 font file(s) in img/fonts/ with no rule. Font files: check the license and the game font asset. Source not stated: the...\nadd img/new/*.png                unknown  Added by tux provenance fill: 2 picture file(s) in img/new/ with no rule. Source not stated: the UI owner sets the value.\nadd img/new/*.svg                unknown  Added by tux provenance fill: 1 vector picture file(s) in img/new/ with no rule. Source not stated: the UI owner sets the value.\nadd img/*                        unknown  Added by tux provenance fill: 1 file file(s) in img/ with no rule. Source not stated: the UI owner sets the value.\nadd embedded/*.png               unknown  Added by tux provenance fill: 1 picture file(s) in embedded/ with no rule. Data URIs of the page sources (modules/01_data.js: 1). Source keys: heroArt...\nadd embedded/*.svg               unknown  Added by tux provenance fill: 1 vector picture file(s) in embedded/ with no rule. Data URIs of the page sources (modules/01_data.js: 1). Source keys: ...\n[dry run] 6 rule(s) for 7 file(s)\n"
+  },
+  {
+   "args": [
+    "provenance",
+    "fill",
+    "--project",
+    "@P"
+   ],
+   "code": 0,
+   "stdout": "add img/fonts/*.woff2            unknown  Added by tux provenance fill: 1 font file(s) in img/fonts/ with no rule. Font files: check the license and the game font asset. Source not stated: the...\nadd img/new/*.png                unknown  Added by tux provenance fill: 2 picture file(s) in img/new/ with no rule. Source not stated: the UI owner sets the value.\nadd img/new/*.svg                unknown  Added by tux provenance fill: 1 vector picture file(s) in img/new/ with no rule. Source not stated: the UI owner sets the value.\nadd img/*                        unknown  Added by tux provenance fill: 1 file file(s) in img/ with no rule. Source not stated: the UI owner sets the value.\nadd embedded/*.png               unknown  Added by tux provenance fill: 1 picture file(s) in embedded/ with no rule. Data URIs of the page sources (modules/01_data.js: 1). Source keys: heroArt...\nadd embedded/*.svg               unknown  Added by tux provenance fill: 1 vector picture file(s) in embedded/ with no rule. Data URIs of the page sources (modules/01_data.js: 1). Source keys: ...\nprovenance.json: revision 1, 6 rule(s) added for 7 file(s)\n"
+  },
+  {
+   "args": [
+    "provenance",
+    "fill",
+    "--project",
+    "@P"
+   ],
+   "code": 0,
+   "stdout": "every asset file matches a rule: nothing to add\n"
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--golden",
+    "@P/golden",
+    "--only",
+    "asset.provenance",
+    "--json",
+    "@O/f.json"
+   ],
+   "code": 1,
+   "stdout": "asset.provenance       errors 0, warnings 8, info 4, new 12\n    49 uses of short inline data URIs (no file, not checked)\n    stats {\"files\":12,\"usedAssets\":5,\"byProvenance\":{\"unknown\":8,\"ai-placeholder\":3,\"authored\":1}}\nNEW warning asset.provenance embedded/0123456789ab.png embedded/0123456789ab.png is \"unknown\" (record embedded/*.png). Not shown in a captured state.\nNEW warning asset.provenance embedded/abcdefabcdef.svg embedded/abcdefabcdef.svg is \"unknown\" (record embedded/*.svg). Not shown in a captured state.\nNEW warning asset.provenance img/badges/star.svg img/badges/star.svg is \"unknown\" (record img/badges/*.svg). Shown in 1 state(s), for example collection.badges.\nNEW warning asset.provenance img/fonts/f.woff2 img/fonts/f.woff2 is \"unknown\" (record img/fonts/*.woff2). Not shown in a captured state.\nNEW info asset.provenance img/items/bolt.svg img/items/bolt.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.\nNEW info asset.provenance img/items/gem.svg img/items/gem.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.\nNEW info asset.provenance img/items/shield.svg img/items/shield.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.\nNEW warning asset.provenance img/new/b.png img/new/b.png is \"unknown\" (record img/new/*.png). Not shown in a captured state.\nNEW warning asset.provenance img/new/c.png img/new/c.png is \"unknown\" (record img/new/*.png). Not shown in a captured state.\nNEW warning asset.provenance img/new/d.svg img/new/d.svg is \"unknown\" (record img/new/*.svg). Not shown in a captured state.\nNEW warning asset.provenance img/noext img/noext is \"unknown\" (record img/*). Not shown in a captured state.\nNEW info asset.provenance  element record .news-card is \"ai-placeholder\": key art of the featured event (listed, not checked: selectors need a live page)\njson: <O>/f.json\nFAIL: 12 findings, 12 new, 0 baseline keys fixed, 0 exceptions (no baseline file)\n"
+  }
+ ],
+ "files": {
+  "provenance.json": {
+   "version": 1,
+   "values": [
+    "game",
+    "authored",
+    "ai-placeholder",
+    "ai-accepted",
+    "unknown"
+   ],
+   "assets": [
+    {
+     "match": "img/logo.svg",
+     "provenance": "authored",
+     "hint": "Drawn for the demo project."
+    },
+    {
+     "match": "img/items/*.svg",
+     "provenance": "ai-placeholder",
+     "standsFor": "item icons",
+     "hint": "Flat placeholder shapes."
+    },
+    {
+     "match": "img/badges/*.svg",
+     "provenance": "unknown",
+     "hint": "Placeholder shape, origin not recorded."
+    },
+    {
+     "match": "img/fonts/*.woff2",
+     "provenance": "unknown",
+     "hint": "Added by tux provenance fill: 1 font file(s) in img/fonts/ with no rule. Font files: check the license and the game font asset. Source not stated: the UI owner sets the value.",
+     "standsFor": null
+    },
+    {
+     "match": "img/new/*.png",
+     "provenance": "unknown",
+     "hint": "Added by tux provenance fill: 2 picture file(s) in img/new/ with no rule. Source not stated: the UI owner sets the value.",
+     "standsFor": null
+    },
+    {
+     "match": "img/new/*.svg",
+     "provenance": "unknown",
+     "hint": "Added by tux provenance fill: 1 vector picture file(s) in img/new/ with no rule. Source not stated: the UI owner sets the value.",
+     "standsFor": null
+    },
+    {
+     "match": "img/*",
+     "provenance": "unknown",
+     "hint": "Added by tux provenance fill: 1 file file(s) in img/ with no rule. Source not stated: the UI owner sets the value.",
+     "standsFor": null
+    },
+    {
+     "match": "embedded/*.png",
+     "provenance": "unknown",
+     "hint": "Added by tux provenance fill: 1 picture file(s) in embedded/ with no rule. Data URIs of the page sources (modules/01_data.js: 1). Source keys: heroArt. Source not stated: the UI owner sets the value.",
+     "standsFor": null
+    },
+    {
+     "match": "embedded/*.svg",
+     "provenance": "unknown",
+     "hint": "Added by tux provenance fill: 1 vector picture file(s) in embedded/ with no rule. Data URIs of the page sources (modules/01_data.js: 1). Source keys: icon-x. Source not stated: the UI owner sets the value.",
+     "standsFor": null
+    }
+   ],
+   "elements": [
+    {
+     "selector": ".news-card",
+     "provenance": "ai-placeholder",
+     "standsFor": "key art of the featured event",
+     "hint": "Empty card: the art is not made yet."
+    },
+    {
+     "selector": ".prompt img",
+     "provenance": "authored",
+     "hint": "Keycap glyphs drawn in the page."
+    }
+   ],
+   "revision": 1
+  },
+  "@O/f.json": {
+   "format": "turboux-lint",
+   "version": 1,
+   "date": "<date>",
+   "project": "live-demo",
+   "golden": "<P>/golden",
+   "summary": [
+    {
+     "id": "asset.provenance",
+     "describe": "Each asset (folder file or asset shown in a state) has a provenance record",
+     "configured": true,
+     "notes": [
+      "49 uses of short inline data URIs (no file, not checked)"
+     ],
+     "stats": {
+      "files": 12,
+      "usedAssets": 5,
+      "byProvenance": {
+       "unknown": 8,
+       "ai-placeholder": 3,
+       "authored": 1
+      }
+     },
+     "counts": {
+      "error": 0,
+      "warning": 8,
+      "info": 4,
+      "total": 12
+     }
+    }
+   ],
+   "ratchet": {
+    "new": 12,
+    "fixed": [],
+    "exceptions": 0,
+    "unusedDecisions": []
+   },
+   "decisionsRevision": 0,
+   "findings": [
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "embedded/0123456789ab.png",
+     "key": "asset.provenance|unknown|embedded/0123456789ab.png",
+     "message": "embedded/0123456789ab.png is \"unknown\" (record embedded/*.png). Not shown in a captured state.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "embedded/abcdefabcdef.svg",
+     "key": "asset.provenance|unknown|embedded/abcdefabcdef.svg",
+     "message": "embedded/abcdefabcdef.svg is \"unknown\" (record embedded/*.svg). Not shown in a captured state.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "img/badges/star.svg",
+     "key": "asset.provenance|unknown|img/badges/star.svg",
+     "message": "img/badges/star.svg is \"unknown\" (record img/badges/*.svg). Shown in 1 state(s), for example collection.badges.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "img/fonts/f.woff2",
+     "key": "asset.provenance|unknown|img/fonts/f.woff2",
+     "message": "img/fonts/f.woff2 is \"unknown\" (record img/fonts/*.woff2). Not shown in a captured state.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "info",
+     "file": "img/items/bolt.svg",
+     "key": "asset.provenance|ai-placeholder|img/items/bolt.svg",
+     "message": "img/items/bolt.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "info",
+     "file": "img/items/gem.svg",
+     "key": "asset.provenance|ai-placeholder|img/items/gem.svg",
+     "message": "img/items/gem.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "info",
+     "file": "img/items/shield.svg",
+     "key": "asset.provenance|ai-placeholder|img/items/shield.svg",
+     "message": "img/items/shield.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "img/new/b.png",
+     "key": "asset.provenance|unknown|img/new/b.png",
+     "message": "img/new/b.png is \"unknown\" (record img/new/*.png). Not shown in a captured state.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "img/new/c.png",
+     "key": "asset.provenance|unknown|img/new/c.png",
+     "message": "img/new/c.png is \"unknown\" (record img/new/*.png). Not shown in a captured state.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "img/new/d.svg",
+     "key": "asset.provenance|unknown|img/new/d.svg",
+     "message": "img/new/d.svg is \"unknown\" (record img/new/*.svg). Not shown in a captured state.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "warning",
+     "file": "img/noext",
+     "key": "asset.provenance|unknown|img/noext",
+     "message": "img/noext is \"unknown\" (record img/*). Not shown in a captured state.",
+     "status": "new"
+    },
+    {
+     "rule": "asset.provenance",
+     "severity": "info",
+     "element": ".news-card",
+     "key": "asset.provenance|element|.news-card",
+     "message": "element record .news-card is \"ai-placeholder\": key art of the featured event (listed, not checked: selectors need a live page)",
+     "status": "new"
+    }
+   ]
+  },
+  "journal.jsonl": [
+   {
+    "date": "<date>",
+    "actor": "tux provenance fill",
+    "op": "provenance.fill",
+    "summary": "6 unknown rule(s) for 7 file(s): img/fonts/*.woff2, img/new/*.png, img/new/*.svg, img/*, embedded/*.png, embedded/*.svg"
+   }
+  ]
+ }
+}

@@ -76,7 +76,7 @@ test('overrides list: selector and source hints; withRecords puts only the chose
     const html = '<html><head><meta charset="utf-8"><script id="tux-config">window.__TUX__ = {"project":{"id":"x"},"overrides":{"version":1,"revision":0,"records":[]}};</script></head><body></body></html>';
     const a = withRecords(html, proj, [JSON.parse(readFileSync(join(fx.proj, 'overrides.json'), 'utf8')).records[0]]);
     assert.equal(a.records, 1);
-    assert.match(a.html, /<style id="tux-overrides">#S \.panel\{translate:0px 8px !important\}<\/style>/);
+    assert.match(a.html, /<style id="tux-overrides">@layer turboux-override\{\n#S \.panel\{translate:0px 8px !important\}\n\}<\/style>/);
     const cfg = JSON.parse(/window\.__TUX__ = (.*?);<\/script>/.exec(a.html)[1]);
     assert.equal(cfg.overrides.records.length, 1);
     assert.equal(cfg.project.id, 'x');

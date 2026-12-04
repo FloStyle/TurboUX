@@ -1,4 +1,8 @@
 # Keep bytes as authored: generated bundles are compared byte for byte.
+# No end-of-line conversion at all: a checkout holds the committed bytes on every machine,
+# whatever core.autocrlf says. Build outputs, embedded runtime scripts and expected test
+# files are hashed, so a converted line end changes a result.
+* -text
 # Mark binary files so Git never converts or diffs them as text.
 *.ttf binary
 *.png binary
