@@ -1,6 +1,6 @@
 # Contract against native layout: menu rev 2
 
-State `menu.main`. Native file `C:\Users\user\Desktop\TurboUx_Mockups&amp;Workflows\wt\rc3b\crates\turboux-contract\tests\fixtures\native\native.json`. Bindings `C:\Users\user\Desktop\TurboUx_Mockups&amp;Workflows\wt\rc3b\crates\turboux-contract\tests\fixtures\native\bindings.json`. Tolerance 1 px.
+State `menu.main`. Native file `FIX/native/native.json`. Bindings `FIX/native/bindings.json`. Tolerance 1 px.
 
 | Element ID | Native widget | Contract rect | Native rect | Delta (x, y, w, h) | Verdict | Binding note | Native evidence |
 |---|---|---|---|---|---|---|---|

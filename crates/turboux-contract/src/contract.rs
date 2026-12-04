@@ -705,17 +705,17 @@ pub fn diff_markdown(changes: &[Change], a: &Json, b: &Json) -> String {
     let mut lines: Vec<String> = vec![
         format!(
             "# Contract diff: {}, revision {} to {}",
-            jsonv::js_string(a.get("screen")),
-            jsonv::js_string(a.get("revision")),
-            jsonv::js_string(b.get("revision"))
+            esc_md(&jsonv::js_string(a.get("screen"))),
+            esc_md(&jsonv::js_string(a.get("revision"))),
+            esc_md(&jsonv::js_string(b.get("revision")))
         ),
         String::new(),
         format!(
             "From {} (source {}) to {} (source {}).",
-            jsonv::js_string(a.get("date")),
-            short_sha(a),
-            jsonv::js_string(b.get("date")),
-            short_sha(b)
+            esc_md(&jsonv::js_string(a.get("date"))),
+            esc_md(&short_sha(a)),
+            esc_md(&jsonv::js_string(b.get("date"))),
+            esc_md(&short_sha(b))
         ),
         String::new(),
     ];
@@ -901,7 +901,8 @@ fn first_instance<'a>(e: &'a Json, def: Option<&str>) -> (Option<&'a Json>, bool
 pub fn pack_markdown(c: &Json, input: &PackInput<'_>) -> String {
     let states = get_list(c, "states");
     let def = states.first().map(|x| jsonv::js_string(x.get("id")));
-    let screen = jsonv::js_string(c.get("screen"));
+    // Identifiers are checked by the tools; escaped here for a contract read from elsewhere.
+    let screen = esc_md(&jsonv::js_string(c.get("screen")));
     let revision = c.get("revision").and_then(Json::as_f64).unwrap_or(0.0);
     let mut l: Vec<String> = Vec::with_capacity(64);
     l.push(format!("# Work pack: {screen}, revision {}", num(revision)));
@@ -951,20 +952,22 @@ pub fn pack_markdown(c: &Json, input: &PackInput<'_>) -> String {
             .and_then(|m| m.get(&id))
             .filter(|v| !v.is_null())
             .map_or_else(|| "-".to_owned(), |v| jsonv::js_string(Some(v)));
+        let shown = esc_md(&id);
         l.push(format!(
-            "| `{id}` | {} | `{}` | [{id}.png]({id}.png) | {un} |",
+            "| `{shown}` | {} | `{}` | [{shown}.png]({shown}.png) | {un} |",
             esc_md(&title_text(st.get("title"))),
             esc_md(&key)
         ));
     }
     l.push(String::new());
     if let Some(d) = &def {
+        let d = esc_md(d);
         l.push(format!("![{d}]({d}.png)"));
         l.push(String::new());
     }
     l.push(format!(
         "## 3. Elements (rectangle in the default state `{}`)",
-        def.as_deref().unwrap_or("-")
+        def.as_deref().map_or_else(|| "-".to_owned(), esc_md)
     ));
     l.push(String::new());
     l.push("| ID | Component | Count | Rectangle | Text |".to_owned());
@@ -991,7 +994,7 @@ pub fn pack_markdown(c: &Json, input: &PackInput<'_>) -> String {
             "| `{}` | {} | {} | {rect} | {text} |",
             code(&jsonv::js_string(e.get("id"))),
             esc_md(&comp),
-            jsonv::js_string(e.get("repeat"))
+            esc_md(&jsonv::js_string(e.get("repeat")))
         ));
     }
     l.push(String::new());
@@ -1039,7 +1042,7 @@ pub fn pack_markdown(c: &Json, input: &PackInput<'_>) -> String {
         .and_then(Json::as_object)
         .map(|m| {
             m.iter()
-                .map(|(k, v)| format!("- `{}`: {}", code(k), jsonv::js_string(Some(v))))
+                .map(|(k, v)| format!("- `{}`: {}", code(k), esc_md(&jsonv::js_string(Some(v)))))
                 .collect()
         })
         .unwrap_or_default();

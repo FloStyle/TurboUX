@@ -24,6 +24,8 @@ mkdirSync(FIX, { recursive: true });
 const put = (rel, text) => { const f = join(EXP, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
 const fix = (rel, text) => { const f = join(FIX, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
 const exits = {};
+// The fixture folder as the reference prints it (escaped Markdown) becomes FIX.
+const fixPath = s => s.replace(/`[^`]*fixtures[\\/]native[\\/]/g, '`FIX/native/');
 
 function tux(name, args) {
   const r = spawnSync(process.execPath, ['--import', preload, join(root, 'tux/bin/tux.mjs'), ...args], { cwd: root, encoding: 'utf8' });
@@ -86,7 +88,7 @@ writeFileSync(join(EXP, '.keep'), '');
 // ---------------------------------------------------------------- phase 1: freeze
 const screens = ['title', 'menu', 'collection', 'settings', 'quit', 'reset'];
 tux('lint', ['lint', '--project', P, '--golden', golden, '--json', join(tmp, 'lint.json'), '--quiet']);
-put('lint.json', lf(readFileSync(join(tmp, 'lint.json'), 'utf8')));
+put('lint.json', lf(readFileSync(join(tmp, 'lint.json'), 'utf8')).replace(/"golden": "[^"]*"/, '"golden": "GOLDEN"'));
 const snap = (dir, s) => {
   const d = join(P, 'screens', s);
   for (const f of readdirSync(d)) {
@@ -100,7 +102,7 @@ for (const s of screens) { put(`log/freeze-${s}.txt`, tux(`freeze-${s}`, ['freez
 for (const st of ['menu.main', 'menu.focus.settings']) cpSync(join(FIX, `rev2/golden/${st}.geom.json`), join(golden, st + '.geom.json'));
 cpSync(join(FIX, 'rev2/provenance.json'), join(P, 'provenance.json'));
 tux('lint2', ['lint', '--project', P, '--golden', golden, '--json', join(tmp, 'lint2.json'), '--quiet']);
-put('lint2.json', lf(readFileSync(join(tmp, 'lint2.json'), 'utf8')));
+put('lint2.json', lf(readFileSync(join(tmp, 'lint2.json'), 'utf8')).replace(/"golden": "[^"]*"/, '"golden": "GOLDEN"'));
 for (const s of ['menu', 'collection']) { tux(`freeze2-${s}`, ['freeze', '--project', P, '--screen', s, '--golden', golden, '--note', 'second | [n](x)']); snap('freeze2', s); }
 put('log/freeze-again.txt', tux('freeze-again', ['freeze', '--project', P, '--screen', 'menu', '--golden', golden]));
 put('diff-menu.md', tux('diff-menu', ['freeze', 'diff', '--project', P, '--screen', 'menu', '--from', '1', '--to', '2']));
@@ -115,7 +117,7 @@ const c2 = JSON.parse(readFileSync(contractFile, 'utf8'));
 const e0 = c2.elements[0], r0 = e0.states[c2.states[0].id][0].rect;
 fix('native/native.json', JSON.stringify({ widgets: [{ name: 'Panel', rect: [r0[0] + 0.5, r0[1], r0[2], null], pngCheck: 'ok | fine' }, { name: 'Far', rect: [0, 0, 1, 1] }] }, null, 1));
 fix('native/bindings.json', JSON.stringify({ elements: { [e0.id]: { widget: 'Panel', note: 'n|1' }, [c2.elements[1].id]: 'Far', 'nope.x': 'Ghost' } }, null, 1));
-put('compare.md', tux('compare', ['freeze', 'compare', '--contract', contractFile, '--native', join(FIX, 'native/native.json'), '--bindings', join(FIX, 'native/bindings.json')]));
+put('compare.md', fixPath(tux('compare', ['freeze', 'compare', '--contract', contractFile, '--native', join(FIX, 'native/native.json'), '--bindings', join(FIX, 'native/bindings.json')])));
 
 // ---------------------------------------------------------------- pages
 tux('flow', ['flow', '--project', P, '--golden', golden, '--out', join(tmp, 'flow/flow.html')]);
