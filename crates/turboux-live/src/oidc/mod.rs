@@ -73,7 +73,8 @@ pub const PUBLIC_PATHS: [&str; 6] = [
 ];
 /// Longest query of a sign-in route.
 pub const MAX_QUERY: usize = 8192;
-/// A session records its last request at most this often (seconds).
+/// A session records its last request at most this often (seconds), and at most every half
+/// idle time, so a short idle time still sees the activity.
 pub const TOUCH_EVERY: u64 = 60;
 
 /// The CSRF token of the session of a request, for `GET /api/session`.
@@ -372,7 +373,7 @@ impl Oidc {
                     None => continue,
                 }
             }
-            if now >= s.last_seen.saturating_add(TOUCH_EVERY) {
+            if now >= s.last_seen.saturating_add(TOUCH_EVERY.min(idle / 2)) {
                 s.last_seen = now;
                 if !self
                     .store
