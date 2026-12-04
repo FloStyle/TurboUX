@@ -144,6 +144,8 @@ export function createLiveClient(options: LiveClientOptions = {}) {
     // ---------- reads ----------
     projects: (signal?: AbortSignal) => get('projects', G.projects, 'the project list', signal),
     summary: (id: string, signal?: AbortSignal) => get(p(id) + 'summary', G.summary, 'the summary', signal),
+    /** The summary as JSON: the host reads the badge facts of each screen (comments, lint, evidence). */
+    summaryFacts: (id: string, signal?: AbortSignal) => get(p(id) + 'summary', v => (G.isObj(v) ? v : null), 'the summary', signal),
     flow: (id: string, signal?: AbortSignal) => get(p(id) + 'flow', G.flow, 'flow.json', signal),
     tracker: (id: string, signal?: AbortSignal) => get(p(id) + 'tracker', G.tracker, 'the tracker', signal),
     lint: (id: string, signal?: AbortSignal) => get(p(id) + 'lint', v => (v === null ? { lint: null } : (() => { const l = G.lint(v); return l ? { lint: l } : null; })()), 'the lint findings', signal),
@@ -166,6 +168,10 @@ export function createLiveClient(options: LiveClientOptions = {}) {
     jobs: (id: string, signal?: AbortSignal) => get(p(id) + 'jobs', G.jobs, 'the job list', signal),
     job: (id: string, jobId: string, signal?: AbortSignal) => get(p(id) + 'jobs/' + seg(jobId), G.jobStatusView, 'the job', signal),
     pulse: (id: string, signal?: AbortSignal) => get(p(id) + 'pulse', G.pulse, 'the pulse', signal),
+    /** The canvas document of the project, with the saved or seeded frame positions. */
+    canvas: (id: string, signal?: AbortSignal) => get(p(id) + 'canvas', G.canvasDocument, 'the canvas document', signal),
+    /** The scene document of the latest contract of a screen. */
+    scene: (id: string, screen: string, signal?: AbortSignal) => get(p(id) + 'scene/' + seg(screen), G.sceneDocument, 'the scene', signal),
     unrealIndex: (id: string, query: string, signal?: AbortSignal) => get(p(id) + 'unreal-index?query=' + encodeURIComponent(query.slice(0, 120)), G.indexSearch, 'the game index', signal),
     // ---------- writes: each one is sent once ----------
     startJob: (id: string, type: C.JobType, args: Record<string, C.JsonValue>, author?: string | null) => post(p(id) + 'jobs', withAuthor<C.JobStartBody>({ type, args }, author), G.jobStart, 'the job start'),
@@ -178,6 +184,8 @@ export function createLiveClient(options: LiveClientOptions = {}) {
     saveDecisions: (id: string, body: C.DecisionsBody) => write(p(id) + 'decisions', body),
     saveSpec: (id: string, screen: string, body: C.SpecBody) => write(p(id) + 'spec/' + seg(screen), body),
     saveConcept: (id: string, body: C.ConceptBody) => write(p(id) + 'concepts', body),
+    /** A single-use ticket for the events stream (the stream cannot carry the key header). */
+    eventsTicket: (id: string) => post(p(id) + 'events', {}, G.eventsTicket, 'the events ticket'),
     presence: (id: string, body: C.PresenceBody) => post(p(id) + 'presence', body, v => (G.isObj(v) || v === null ? true : null), 'the presence'),
     /** Uploads carry the author and the expected revision in the query: the body is the bytes. */
     uploadConcept: (id: string, screen: string, conceptId: string, file: BodyInit, type: string, author?: string | null, expectedRevision?: number | null) =>
@@ -194,11 +202,6 @@ export function createLiveClient(options: LiveClientOptions = {}) {
     templateText: (id: string, componentId: string, signal?: AbortSignal) => staticGet(base + '/live/' + seg(id) + '/template/' + seg(componentId + '.html'), true, signal).then(r => checked(r, v => (typeof v === 'string' ? v : null), 'the template')),
     /** A JSON file that a job result names (for example the diff of a concept). */
     staticJson: (url: string, signal?: AbortSignal) => staticGet(url, false, signal),
-    /** The raw JSON of a route, for the compatibility adapter of the older host. */
-    raw: (path: string, signal?: AbortSignal) => send(path, { method: 'GET', signal }),
-    rawText: (path: string, signal?: AbortSignal) => send(path, { method: 'GET', text: true, signal }),
-    rawPost: (path: string, body: unknown) => send(path, { method: 'POST', body }),
-    rawPut: (path: string, raw: BodyInit, contentType: string) => send(path, { method: 'PUT', raw, contentType }),
     async exists(url: string): Promise<boolean> { try { return (await doFetch(url, { method: 'HEAD' })).ok; } catch { return false; } },
   };
 }
