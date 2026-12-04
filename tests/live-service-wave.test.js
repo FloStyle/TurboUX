@@ -187,7 +187,7 @@ test('wave routes: tokens, components, bindings, decisions, spec', async () => {
     for (const f of ['tokens/tokens.json', 'bindings/unreal.json', 'rules/decisions.json', 'screens/shop/screen.json']) assert.ok(asciiOnly(await fs.readFile(path.join(proj, f), 'utf8')), f);
   } finally {
     await app.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -335,7 +335,7 @@ test('wave routes: concepts, intake sandbox, presence and pulse, bulk provenance
     if (insOk) { ov = (await get(ID + '/overrides')).body; assert.ok(ov.records.some(x => x.op === 'insert' && x.component === 'button')); assert.equal(r.body.ids.length, 1); }
   } finally {
     await app.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -450,7 +450,7 @@ test('wave jobs: argument validation, ports from the environment, publish-page, 
   } finally {
     if (mcp) await mcp.close();
     await app.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -488,7 +488,7 @@ test('wave jobs with a stub CLI: sync (copy, split, capture, compare) and kit re
     assert.ok(failing.log.some(l => /^error: /.test(l)), failing.log.join('\n'));
   } finally {
     jobs.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -522,6 +522,6 @@ test('team mode at the HTTP level: two clients, user B sees the writes of user A
     assert.ok(Date.now() - t0 < 5000);
   } finally {
     await app.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

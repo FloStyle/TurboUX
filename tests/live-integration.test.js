@@ -88,7 +88,7 @@ test('integration: capabilities, source, insert registry check, insert ids, scen
     assert.deepEqual((await get(ID + '/spec/shop')).body.intents[0].states, ['shop.main', 'pop.main']);
   } finally {
     await app.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -115,5 +115,5 @@ console.log('ran ' + cmd); process.exit(0);
     assert.deepEqual(j.result.changedModules, []);
     // The build and the capture did not run after the stop.
     assert.ok(!j.log.some(l => /^ran (build|golden)/.test(l)), j.log.join('\n'));
-  } finally { jobs.close(); await fs.rm(root, { recursive: true, force: true }); }
+  } finally { jobs.close(); await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });

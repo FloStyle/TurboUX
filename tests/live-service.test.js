@@ -62,7 +62,7 @@ test('canvas document: plain and live schema, routes as connections, back and gl
     }
     // A flow ID that cannot be a schema ID is refused, never renamed.
     assert.throws(() => buildCanvasDoc({ project, flow: { ...flow, screens: [...flow.screens, { id: 'Bad Id', title: 'x' }] }, states }), /not a valid canvas ID/);
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 test('live service: read and write routes, conflicts, journal, static routes, jobs, MCP', async () => {
@@ -265,7 +265,7 @@ test('live service: read and write routes, conflicts, journal, static routes, jo
   } finally {
     if (client) await client.close();
     await app.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -300,6 +300,6 @@ test('host modes: default loopback checks, opt-in team host, CLI arguments', asy
     assert.equal((await raw(app.origin, '/api/live/projects', { Host: `localhost:${TEAM_PORT}`, 'X-TurboUX-Key': 'wrong', 'X-TurboUI-Key': key })).status, 401);
   } finally {
     if (app) await app.close();
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
