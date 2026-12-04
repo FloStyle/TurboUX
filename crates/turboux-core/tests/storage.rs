@@ -352,3 +352,81 @@ fn a_link_out_of_the_project_is_refused() {
     let _ = fs::remove_dir(&in_link);
     fs::remove_dir_all(base).unwrap();
 }
+
+#[test]
+fn an_override_write_composes_body_check_normalization_and_store() {
+    use turboux_core::model::records::OverridesFile;
+    use turboux_core::model::service::OverridesBody;
+    use turboux_core::validate::{bodies, overrides};
+
+    let dir = fixture_copy("overrides");
+    let store = FolderStore::open(&dir).unwrap();
+    let body: OverridesBody = json::parse_typed(
+        br#"{"expectedRevision":18,"author":"Ana","upsert":[{"target":{"id":"shop.tabs"},"css":{"fontSize":"20px"},"screen":"shop"}],"remove":["o-e5673047"]}"#,
+        turboux_core::validate::MAX_BODY,
+        "request body",
+    )
+    .unwrap();
+    bodies::overrides_body(&body).unwrap();
+    let ctx = overrides::RecordContext {
+        now: "2026-12-04T00:00:00.000Z",
+        nonce: "n",
+        components: None,
+    };
+    let upsert: Vec<_> = body
+        .upsert
+        .iter()
+        .flatten()
+        .map(|r| overrides::normalize_record(r, &ctx).unwrap())
+        .collect();
+    let ids: Vec<String> = upsert.iter().map(|r| r.id.to_string()).collect();
+    let remove = body.remove.clone().unwrap_or_default();
+    let req = UpdateRequest {
+        op: "overrides.update",
+        actor: "Ana",
+        ..request(Some(body.expected_revision.get()))
+    };
+    let out = update_document::<OverridesFile>(
+        &store,
+        &ProjectPath::new("overrides.json").unwrap(),
+        &req,
+        &|| unreachable!(),
+        &mut |doc| {
+            overrides::apply_write(&mut doc.records, upsert.clone(), &remove)?;
+            Ok(format!(
+                "upsert {}; remove {}",
+                ids.join(", "),
+                remove.join(", ")
+            ))
+        },
+    )
+    .unwrap();
+    assert_eq!(out.revision.get(), 19);
+    let text = fs::read_to_string(dir.join("overrides.json")).unwrap();
+    assert!(
+        text.starts_with("{\n  \"version\": 1,\n  \"revision\": 19,\n  \"records\": [\n    {\"")
+    );
+    assert!(!text.contains("o-e5673047"));
+    assert!(text.contains("\"css\":{\"font-size\":\"20px\"}"));
+    assert_eq!(
+        text.lines().filter(|l| l.starts_with("    {")).count(),
+        3,
+        "one record per line"
+    );
+    // A second write with the old revision is a conflict.
+    let stale = update_document::<OverridesFile>(
+        &store,
+        &ProjectPath::new("overrides.json").unwrap(),
+        &req,
+        &|| unreachable!(),
+        &mut |_| Ok(String::new()),
+    );
+    assert!(matches!(
+        stale,
+        Err(CoreError::Conflict {
+            current: 19,
+            expected: 18
+        })
+    ));
+    fs::remove_dir_all(dir).unwrap();
+}

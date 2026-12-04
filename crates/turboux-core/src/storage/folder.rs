@@ -16,8 +16,7 @@ use crate::json::{self, Json, JsonStyle};
 use crate::model::service::JournalEntry;
 use crate::validate::now_iso;
 
-/// Name of the journal file.
-pub const JOURNAL: &str = "journal.jsonl";
+use super::files::JOURNAL;
 /// Lock file of the writers of one project, shared with other processes.
 pub const LOCK_FILE: &str = ".turboux/write.lock";
 /// Attempts of a rename that Windows refuses for a short time (antivirus, an editor).

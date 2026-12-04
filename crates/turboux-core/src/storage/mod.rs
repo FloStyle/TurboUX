@@ -6,6 +6,7 @@
 //! writes nothing; a write is atomic (temporary file, then rename) and appends one line to
 //! `journal.jsonl`. Writes of one project never interleave their read-check-write.
 
+pub mod files;
 mod folder;
 pub mod path;
 
