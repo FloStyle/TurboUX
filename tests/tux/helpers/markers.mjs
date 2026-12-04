@@ -7,8 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
+// The generic markers are read from tools/private_markers.py, their one source (b'...' items of GENERIC).
 export function privateMarkers() {
-  const list = ['current-game'];
+  const generic = /^GENERIC = \[(.*)\]$/m.exec(readFileSync(join(root, 'tools', 'private_markers.py'), 'utf8'));
+  const list = generic ? [...generic[1].matchAll(/b'([^']+)'/g)].map(m => m[1]) : [];
   try { list.push(...JSON.parse(readFileSync(join(root, 'tools', 'private-markers.local.json'), 'utf8')).filter(x => typeof x === 'string' && x)); } catch { /* public checkout */ }
   return list;
 }
