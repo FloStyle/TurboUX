@@ -50,7 +50,7 @@ function ScreenBody({ data, screen }: { data: LiveData; screen: string }) {
     <p className="lv-meta">{data.index.groupTitle(s.group) + ' \u00b7 ' + s.pattern.join(', ') + ' \u00b7 '}<span className="lv-mono">{s.id}</span></p>
     {s.note ? <p className="lv-small lv-muted lv-clamp" style={{ margin: '-4px 0 8px' }} title={s.note}>{s.note}</p> : null}
     <div className="lv-small lv-muted">{s.states.length + ' states'}</div>
-    {s.states.length ? <div className="lv-strip" role="list" aria-label={'States of ' + s.title} onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') arrowKeys({ ...e, key: e.key === 'ArrowRight' ? 'ArrowDown' : 'ArrowUp', currentTarget: e.currentTarget, preventDefault: () => e.preventDefault() } as typeof e, '.lv-thumb'); }}>
+    {s.states.length ? <div className="lv-strip" role="list" aria-label={'States of ' + s.title} onKeyDown={e => arrowKeys(e, '.lv-thumb', true)}>
       {s.states.map(st => <Thumb key={st.id} src={p.client.thumbUrl(p.projectId, st.id, 384)} title={st.title} id={st.id} isDefault={st.id === s.defaultState} onOpen={() => p.open(s.id, st.id)} />)}</div> : <Empty>No state.</Empty>}
     {row ? <Block id="tracker" label="Tracker" count={(row.evidence ?? 'E?') + ' \u00b7 ' + M.liveLabel(row.game)}><TrackerEditor key={row.id + ':' + (data.tracker?.revision ?? 0)} row={row} data={data} /></Block> : null}
     <Block id="spec" label="Spec" count={specSummary(data, s.id)}><SpecBlock key={s.id + ':' + (spec?.revision ?? -1)} data={data} screen={s.id} /></Block>

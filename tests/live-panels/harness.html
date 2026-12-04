@@ -72,16 +72,22 @@ if (view === 'leaks') {
  // Mount every region and dispose, N times: no timer, interval or listener may stay.
  const n = Number(q.get('n')) || 100;
  const box = col('Leaks', 300);
+ // A first mount makes the one-time listeners of React (selectionchange on the document): they are not per mount.
+ { const w = make(); w.sections[0].render(box); await new Promise(r => setTimeout(r, 50)); w.dispose(); box.replaceChildren(); }
  const before = { timeouts: window.__leaks.timeouts.size, intervals: window.__leaks.intervals.size, listeners: window.__leaks.listeners };
  for (let i = 0; i < n; i++) {
   const p = make();
-  for (const s of p.sections) s.render(box);
-  p.inspector(box, 'menu'); p.element(box, element); p.layers(box, tree).select('shared.bar'); p.palette(box);
+  // One container per region, as in the application.
+  const c = () => { const d = document.createElement('div'); box.append(d); return d; };
+  for (const s of p.sections) s.render(c());
+  p.inspector(c(), 'menu'); p.element(c(), element); p.layers(c(), tree).select('shared.bar'); p.palette(c());
   await new Promise(r => setTimeout(r, i % 10 === 0 ? 120 : 5));
   p.dispose();
+  window.__leakRoots = Math.max(window.__leakRoots ?? 0, box.querySelectorAll('.lv-root').length);
+  box.replaceChildren();
  }
  await new Promise(r => setTimeout(r, 400));
- window.__leakResult = { n, before, after: { timeouts: window.__leaks.timeouts.size, intervals: window.__leaks.intervals.size, listeners: window.__leaks.listeners }, nodes: box.childNodes.length };
+ window.__leakResult = { n, before, after: { timeouts: window.__leaks.timeouts.size, intervals: window.__leaks.intervals.size, listeners: window.__leaks.listeners }, nodes: window.__leakRoots };
 } else {
  panels = make();
  const style = document.createElement('style'); style.id = 'live-panels-css'; style.textContent = panels.css; document.head.append(style);

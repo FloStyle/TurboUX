@@ -164,7 +164,7 @@ test('api sends the key, maps 409 to conflict and reads text packs', async () =>
 test('typed sources: ASCII, no closing script, no raw HTML sink, no any', () => {
  const dir = join(TOOL, 'typed', 'live');
  const files = readdirSync(dir, { recursive: true }).filter(f => /\.(ts|tsx|css)$/.test(f));
- assert.ok(files.length >= 5);
+ assert.ok(files.length >= 15);
  for (const f of files) {
   const src = readFileSync(join(dir, f), 'utf8');
   assert.ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(src), f + ' is printable ASCII');

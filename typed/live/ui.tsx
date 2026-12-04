@@ -51,14 +51,16 @@ export function People({ list }: { list: readonly M.Person[] | undefined }) {
     {list.slice(0, 3).map(p => <span key={p.name} className="lv-person">{p.initials}</span>)}{list.length > 3 ? <span className="lv-person">{'+' + (list.length - 3)}</span> : null}</span>;
 }
 export const DecisionBadge = ({ d }: { d: M.DecisionShown | null }) => (d ? <span className="lv-badge" data-decision={d.decision} title={M.liveLabel(d.decision) + (d.scope === 'group' ? ' (whole group)' : '') + (d.owner ? ', owner ' + d.owner : '') + (d.reason ? ': ' + d.reason : '')}>{d.decision === 'wontfix' ? 'won\u2019t fix' : d.decision}</span> : null);
-/** A list of buttons: arrow keys move the focus along the items, Home and End go to the ends. */
-export function arrowKeys(e: KeyboardEvent<HTMLElement>, selector: string) {
-  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+/** A list of buttons: arrow keys move the focus along the items, Home and End go to the ends.
+ * horizontal: ArrowLeft and ArrowRight move instead of ArrowUp and ArrowDown (a strip). */
+export function arrowKeys(e: KeyboardEvent<HTMLElement>, selector: string, horizontal = false) {
+  const back = horizontal ? 'ArrowLeft' : 'ArrowUp', forward = horizontal ? 'ArrowRight' : 'ArrowDown';
+  if (![back, forward, 'Home', 'End'].includes(e.key)) return;
   const items = [...e.currentTarget.querySelectorAll<HTMLElement>(selector)];
   const i = items.indexOf(document.activeElement as HTMLElement);
   if (i < 0) return;
   e.preventDefault();
-  const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, i + (e.key === forward ? 1 : -1)));
   items[next]?.focus();
 }
 export function StaleNotice({ onReload }: { onReload: () => void }) {

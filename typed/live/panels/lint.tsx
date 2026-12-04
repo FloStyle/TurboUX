@@ -112,6 +112,8 @@ function LintBody({ data, reload }: { data: LiveData; reload: () => void }) {
   const [openGroups, setOpenGroups] = useMemoState<readonly string[]>('lint.open', []);
   const [mustOpen, setMustOpen] = useMemoState('lint.must', true);
   const deciding = useDeciding('section');
+  // The owner block has its own form: a finding open there does not open in its screen group too.
+  const mustDeciding = useDeciding('must');
   const lint = data.lint;
   const decided = (f: C.Finding & { mustDecide?: boolean }, s: string | null) => !!M.liveDecisionOf(data.decisions, f, s);
   const all = useMemo(() => M.liveLintGroups(lint, data.index), [lint, data.index]);
@@ -130,7 +132,7 @@ function LintBody({ data, reload }: { data: LiveData; reload: () => void }) {
       <p className="lv-small lv-muted" style={{ margin: '0 0 4px' }}>Two tab axes on one page. The owner decides each finding: exception, fix or will not fix.</p>
       {must.groups.map(g => <div key={g.id}>
         <div className="lv-group">{g.screen ? <button type="button" className="lv-link lv-clip" title={'Open ' + g.title} onClick={() => g.screen && p.open(g.screen, stateOf(data, g.screen))}>{g.title}</button> : <span>{g.title}</span>}<span title={g.open + ' of ' + g.findings.length + ' without a decision'}>{g.open ? String(g.open) : 'done'}</span></div>
-        {g.findings.map((f, i) => <FindingRow key={M.liveFindingKey(f) + '#' + i} f={f} data={data} deciding={deciding} hideRule />)}
+        {g.findings.map((f, i) => <FindingRow key={M.liveFindingKey(f) + '#' + i} f={f} data={data} deciding={mustDeciding} hideRule />)}
       </div>)}
     </Details></div>;
   return <>
