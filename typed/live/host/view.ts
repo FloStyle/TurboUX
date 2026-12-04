@@ -138,6 +138,7 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
   function navigate(state: string | null): void {
     if (!session) return;
     link.reset();
+    layer.dataset['ready'] = 'false';
     frame.src = playUrl(place, session.projectId, state !== null && session.states.some(s => s.id === state) ? stateId(state) : null);
     status.textContent = 'Loading';
   }
@@ -304,6 +305,7 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
     was.pip = false;
     // Unload the page: a hidden game page keeps its timers, videos and sound.
     link.reset();
+    layer.dataset['ready'] = 'false';
     frameKeys?.(); frameKeys = null;
     scope.clear(loadTimer); loadTimer = null;
     frame.src = 'about:blank'; loadedProject = null; status.textContent = '';
@@ -335,6 +337,8 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
   scope.onDocument(document, 'keydown', event => { if (!layer.hidden && LIVE_LEAVE.test(event)) { event.preventDefault(); event.stopImmediatePropagation(); close(); } }, true);
 
   link.on('ready', () => {
+    // Tests and styles read the state of the page: true from `ready` until the next load.
+    layer.dataset['ready'] = 'true';
     status.textContent = 'Ready';
     focusGame();
   });
@@ -366,6 +370,8 @@ export function createLiveView({ workspace, host, hooks, place }: ViewOptions) {
     /** A message to the page; it waits for `ready` when the page loads. */
     post: (message: ToPage) => link.post(message),
     isOpen: () => !layer.hidden,
+    /** Load the page again (its build config changed: component templates, tokens). Not in Play. */
+    reload(): void { if (session && !layer.hidden && !session.play) navigate(session.state); },
     /** Escape from the application: picture in picture first, then close. */
     escape(): boolean { if (layer.hidden || !session) return false; if (session.pip) { setPip(false); return true; } return close(); },
     blocking: () => !layer.hidden && !session?.pip,

@@ -8,7 +8,7 @@ Page runtime: `typed/runtime/` is the code that a build injects into a live mock
 
 ## Live panels (`typed/live/`)
 
-The live panels are React regions in strict TypeScript. The former `src/live-api.js`, `live-model.js`, `live-ui.js`, `live-panels.js` and `live-panel-*.js` are removed.
+The live panels are React regions in strict TypeScript. The former `src/live-api.js`, `live-model.js`, `live-ui.js`, `live-panels.js` and `live-panel-*.js` are removed. The live host (`typed/live/host/`, see `docs/live-projects.md`) replaces `src/live-host.js`, `live-view.js` and `live-tools.js`; `src/main.js` calls `TurboUIAssets.liveHost.create(bridge)` with one `LegacyBridge` object.
 
 | File | Role |
 |---|---|
@@ -18,15 +18,15 @@ The live panels are React regions in strict TypeScript. The former `src/live-api
 | `model.ts` | Pure logic (indexes, tracker answers, lint groups, comments, overrides, contract diff, job links, tokens, components, bindings, spec, intake, sync, presence, layers). |
 | `store.ts` | One store per project: views by kind, jobs, pulse, presence, panel memory. No React. |
 | `hooks.ts`, `ui.tsx`, `panels/*.tsx` | The React views. |
-| `mount.tsx` | `createLiveMount` (typed API) and `createLivePanels` (shape of the former module). |
-| `compat.ts` | `createLiveApi`: the method names and thrown errors of the former client, for `src/live-host.js`. |
+| `mount.tsx` | `createLiveMount`: the typed mount API of the host. |
+| `host/*.ts` | The live host: page protocol, Live view and Play, pulse or events, presence, tools, seeded layout. |
 | `panels.css` | The `lv-` stylesheet, bundled as text and injected once as `<style id="live-panels-css">`. |
 
-`typed/live/tsconfig.json` is stricter than the root configuration: `strict`, `noImplicitAny`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `erasableSyntaxOnly`. Node runs `model.ts`, `guards.ts`, `api.ts` and `tests/live-panels/fake-data.ts` directly (type stripping), so the unit tests and the fake server use the TypeScript sources.
+`typed/live/tsconfig.json` is stricter than the root configuration: `strict`, `noImplicitAny`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `erasableSyntaxOnly`. Node runs `model.ts`, `guards.ts`, `api.ts`, the pure host modules (`host/logic.ts`, `ids.ts`, `layout.ts`, `events.ts`) and `tests/live-panels/fake-data.ts` directly (type stripping), so the unit tests and the fake server use the TypeScript sources.
 
 Rules of a live region: one React root per mounted region, in a host element that `mount.tsx` makes inside the container of the caller; no code outside React touches its descendants; no `dangerouslySetInnerHTML` (a test refuses every raw HTML sink in `typed/live`).
 
-Build order: `npm run typecheck` (the root config, then `typed/runtime`, then `typed/live`), `npm run emit:typed`, `npm run bundle:runtime`, `npm run bundle:react`, `python tools/package-domain.py`, then root/private `tools/package.py`. `tools/package-react.mjs` builds `typed/react-entry.ts` (asset panel, shell regions and live panels, one copy of React) to `assets/vendor/react-assets.js`; it runs the strict check of `typed/live` first. React19.3.1 is bundled locally with MIT license files. TypeScript7.0.2 and esbuild0.28.2 are build-time only; portable Rust delivery requires no Node.
+Build order: `npm run typecheck` (the root config, then `typed/runtime`, then `typed/live`), `npm run emit:typed` (it also emits `src/live-layout.js` from `typed/live/host/layout.ts` for `tux/lib/canvas-doc.mjs`; `--check` fails when an emitted file is stale), `npm run bundle:runtime`, `npm run bundle:react`, `python tools/package-domain.py`, then root/private `tools/package.py`. `tools/package-react.mjs` builds `typed/react-entry.ts` (asset panel, shell regions, live panels and live host, one copy of React) to `assets/vendor/react-assets.js`; it runs the strict check of `typed/live` first. React19.3.1 is bundled locally with MIT license files. TypeScript7.0.2 and esbuild0.28.2 are build-time only; portable Rust delivery requires no Node.
 
 Next stages: strengthen discriminated payload adapters and raw model types, migrate remaining shell/menu regions one owner at a time, then remaining panels. Full shell migration is not claimed. Browser acceptance of the new React panel remains pending because isolated IAB creation returned unavailable; native fallback is authorized but must avoid disrupting the user. Figma live tests remain deferred.
 

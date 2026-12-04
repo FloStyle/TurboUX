@@ -80,6 +80,7 @@ export function createLiveHost(bridge: LegacyBridge, place: Place = { origin: lo
   let active: ProjectId | null = null, liveSelected: ScreenId | null = null;
   let mount: LiveMount | null = null, feed: Feed | null = null;
   const facts = new Map<string, ScreenFacts>();
+  let factsSig = '';
   let presence: readonly C.Presence[] = [];
   let presenceSig = '', lastPulse: G.PulseView | null = null, firstPulse = true;
   let tree: unknown = null, lastState: { screen: string | null; state: string | null } | null = null;
@@ -245,6 +246,13 @@ export function createLiveHost(bridge: LegacyBridge, place: Place = { origin: lo
     if (!target || !active || !client) { message(SECTION_MESSAGE); return null; }
     return { id: active, c: client, screen: target.screen };
   };
+  /** The pack of the latest contract, or null when the screen has none (asked first: no 404 in the console). */
+  async function packOf(c: LiveClient, id: ProjectId, screen: ScreenId): Promise<{ ok: true; text: string | null } | { ok: false; message: string }> {
+    const list = await c.contracts(id);
+    if (list.ok && !list.value.contracts.some(k => k.screen === screen && k.latest)) return { ok: true, text: null };
+    const r = await c.pack(id, screen, null);
+    return r.ok ? { ok: true, text: r.value } : r.kind === 'not-found' ? { ok: true, text: null } : { ok: false, message: r.message };
+  }
   const hasCap = (name: string): boolean => projects.find(p => p.id === active)?.capabilities.some(x => x === name) ?? false;
   const exportEntries = createExportEntries(scope, document.querySelector('.export-menu > div'), {
     scene: () => void (async () => {
@@ -259,15 +267,16 @@ export function createLiveHost(bridge: LegacyBridge, place: Place = { origin: lo
     })(),
     pack: () => void (async () => {
       const t = targetOrSay(); if (!t) return;
-      const r = await t.c.pack(t.id, t.screen, null);
-      if (r.ok) { downloadText(fileName(t.screen + '.pack.md'), r.value, 'text/markdown'); message('Pack of ' + t.screen + ' downloaded.'); }
-      else message(r.kind === 'not-found' ? 'No pack for ' + t.screen + ': freeze the screen first (Contracts panel).' : 'Pack failed: ' + r.message);
+      const r = await packOf(t.c, t.id, t.screen);
+      if (!r.ok) message('Pack failed: ' + r.message);
+      else if (r.text === null) message('No pack for ' + t.screen + ': freeze the screen first (Contracts panel).');
+      else { downloadText(fileName(t.screen + '.pack.md'), r.text, 'text/markdown'); message('Pack of ' + t.screen + ' downloaded.'); }
     })(),
     umg: () => void (async () => {
       const t = targetOrSay(); if (!t) return;
-      const p = await t.c.pack(t.id, t.screen, null);
-      if (!p.ok && p.kind !== 'not-found') { message('UMG mapping report failed: ' + p.message); return; }
-      const pack = p.ok ? p.value : '_No contract pack for this screen: freeze the screen first._\n';
+      const p = await packOf(t.c, t.id, t.screen);
+      if (!p.ok) { message('UMG mapping report failed: ' + p.message); return; }
+      const pack = p.text ?? '_No contract pack for this screen: freeze the screen first._\n';
       const b = await t.c.bindings(t.id);
       if (!b.ok && b.kind !== 'not-found') { message('UMG mapping report failed: ' + b.message); return; }
       downloadText(fileName(t.screen + '.umg-mapping.md'), umgReport(t.screen, pack, b.ok ? b.value : null, !b.ok && !hasCap('bindings')), 'text/markdown');
@@ -319,7 +328,8 @@ export function createLiveHost(bridge: LegacyBridge, place: Place = { origin: lo
     // synthetic pulse of an older server (no presence, no kinds) is not fed: the host refreshes.
     if (real) mount?.pulse(p);
     if (real) {
-      const sig = JSON.stringify(p.presence.map(item => [item.name, item.screen, item.state]));
+      // Only the other users draw badges: the own presence must not redraw the canvas.
+      const sig = JSON.stringify(p.presence.filter(item => item.name !== user).map(item => [item.name, item.screen, item.state]));
       if (sig !== presenceSig) { presenceSig = sig; presence = p.presence; drawPresence(); if (!firstPulse) bridge.redraw(); }
     }
     firstPulse = false;
@@ -356,9 +366,15 @@ export function createLiveHost(bridge: LegacyBridge, place: Place = { origin: lo
     const r = await c.summaryFacts(id);
     if (active !== id) return;
     if (!r.ok) { if (r.kind !== 'network') message('Live summary unavailable: ' + r.message); return; }
-    facts.clear();
     const list = Array.isArray(r.value['screens']) ? r.value['screens'] : G.isObj(r.value['screens']) ? Object.values(r.value['screens']) : [];
-    for (const item of list) { const f = screenFacts(item); if (f && G.isObj(item) && typeof item['id'] === 'string') facts.set(item['id'], f); }
+    const next = new Map<string, ScreenFacts>();
+    for (const item of list) { const f = screenFacts(item); if (f && G.isObj(item) && typeof item['id'] === 'string') next.set(item['id'], f); }
+    // A redraw rebuilds the frames: only when a badge fact changed, so a double-click is not lost.
+    const sig = JSON.stringify([...next].map(([id, f]) => [id, f.evidence, f.comments, f.lint, f.states?.length]));
+    if (sig === factsSig) return;
+    factsSig = sig;
+    facts.clear();
+    for (const [id, f] of next) facts.set(id, f);
     bridge.redraw();
   }
   function openScreen(id: string, state: string | null, play: boolean): void {
@@ -374,7 +390,12 @@ export function createLiveHost(bridge: LegacyBridge, place: Place = { origin: lo
       openScreen: (screen, state) => openScreen(screen, state, false),
       selectElement: (element, index = null) => { if (view?.isOpen()) view.select(element, index); else message('Open the Live view of the screen to show element ' + element + '.'); },
       toast: message,
-      changed: what => { void refreshFacts(); if (what === 'overrides' || what === 'feedback' || what === 'provenance') view?.post({ tux: 'reload', what }); },
+      changed: what => {
+        void refreshFacts();
+        if (what === 'overrides' || what === 'feedback' || what === 'provenance') view?.post({ tux: 'reload', what });
+        // Templates and tokens are in the build config of the page: only a new load reads them.
+        else if (what === 'components' || what === 'tokens') view?.reload();
+      },
       user: () => user,
       insertComponent,
       showConcept,
@@ -416,7 +437,7 @@ export function createLiveHost(bridge: LegacyBridge, place: Place = { origin: lo
     if (id === active) return;
     if (active) view?.closeProject();
     stopUpdates();
-    active = id; facts.clear(); inspector.hidden = true; inputsBox.hidden = true; liveSelected = null; specs.clear(); tree = null; pendingConcept = null;
+    active = id; facts.clear(); factsSig = ''; inspector.hidden = true; inputsBox.hidden = true; liveSelected = null; specs.clear(); tree = null; pendingConcept = null;
     document.body.dataset['live'] = id ? 'true' : 'false';
     userMenu.setHidden(!id); drawExport();
     if (!id) { mountPanels(null); return; }
