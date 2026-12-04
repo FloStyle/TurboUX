@@ -1,0 +1,239 @@
+{
+ "format": "turboux-contract",
+ "version": 2,
+ "screen": "title",
+ "revision": 2,
+ "date": "2026-01-02T03:04:05.678Z",
+ "source": {
+  "sha256": "41afa36656a50ddb0ca99f4f5708ed5a3201dd8b4ef18703d5d630ec3d98751f",
+  "golden": "2026-12-04T01:52:44.529Z"
+ },
+ "tool": "tux 0.1.0",
+ "states": [
+  {
+   "id": "title.main",
+   "title": "Title screen",
+   "stateKey": "title"
+  }
+ ],
+ "elements": [
+  {
+   "id": "title.logo",
+   "component": "image",
+   "selector": ".logo",
+   "map": "title",
+   "repeat": 1,
+   "states": {
+    "title.main": [
+     {
+      "rect": [
+       800,
+       296,
+       320,
+       320
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "title.name",
+   "component": "title",
+   "selector": ".game-name",
+   "map": "title",
+   "repeat": 1,
+   "states": {
+    "title.main": [
+     {
+      "rect": [
+       722.05,
+       640,
+       475.91,
+       85
+      ],
+      "text": "DEMO GAME",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "64px",
+       "fontWeight": "800",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "title.press",
+   "component": "text",
+   "selector": ".press",
+   "map": "title",
+   "repeat": 1,
+   "states": {
+    "title.main": [
+     {
+      "rect": [
+       883.42,
+       749,
+       153.14,
+       35
+      ],
+      "text": "Press any key",
+      "style": {
+       "color": "rgb(169, 177, 188)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared.bar",
+   "component": "action.bar",
+   "selector": ".bar",
+   "map": "_shared",
+   "repeat": 1,
+   "states": {
+    "title.main": [
+     {
+      "rect": [
+       80,
+       980,
+       1760,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared.bar.prompt[*]",
+   "component": "action.prompt",
+   "selector": ".bar .prompt",
+   "map": "_shared",
+   "repeat": 1,
+   "states": {
+    "title.main": [
+     {
+      "rect": [
+       1733.33,
+       980,
+       106.67,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  }
+ ],
+ "absent": [
+  "shared.header",
+  "shared.title",
+  "shared.crumbs"
+ ],
+ "assets": [
+  {
+   "path": "img/logo.svg",
+   "provenance": "ai-placeholder",
+   "standsFor": null
+  }
+ ],
+ "unmapped": {
+  "title.main": 2
+ },
+ "lint": {},
+ "spec": {
+  "revision": 1,
+  "data": [],
+  "intents": [
+   {
+    "id": "key-any",
+    "label": "",
+    "pad": null,
+    "key": "Key_Any",
+    "states": [
+     "title.main"
+    ],
+    "source": "measured"
+   }
+  ],
+  "focus": {
+   "onOpen": null,
+   "afterBack": null,
+   "note": ""
+  },
+  "dependencies": [],
+  "reviewer": null
+ },
+ "bindings": {
+  "screen": {
+   "binding": "WBP_TitleScreen",
+   "status": "found"
+  },
+  "elements": {
+   "title.logo": {
+    "binding": {
+     "asset": "T_Logo"
+    },
+    "status": "found"
+   }
+  },
+  "coverage": {
+   "bound": 1,
+   "ids": 5
+  }
+ },
+ "tokens": null
+}

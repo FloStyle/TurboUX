@@ -1,0 +1,320 @@
+{
+ "format": "turboux-lint",
+ "version": 1,
+ "date": "2026-01-02T03:04:05.678Z",
+ "project": "live-demo",
+ "golden": "C:\\Users\\user\\AppData\\Local\\Temp\\tux-expected-lg6wmo\\demo\\golden",
+ "summary": [
+  {
+   "id": "asset.provenance",
+   "describe": "Each asset (folder file or asset shown in a state) has a provenance record",
+   "configured": true,
+   "notes": [
+    "49 uses of short inline data URIs (no file, not checked)"
+   ],
+   "stats": {
+    "files": 5,
+    "usedAssets": 5,
+    "byProvenance": {
+     "unknown": 1,
+     "ai-placeholder": 3,
+     "authored": 1
+    }
+   },
+   "counts": {
+    "error": 0,
+    "warning": 1,
+    "info": 4,
+    "total": 5
+   }
+  },
+  {
+   "id": "component.no-anonymous",
+   "describe": "Repeated unmapped elements with the same class signature (component candidates), per screen",
+   "configured": true,
+   "notes": [],
+   "stats": {
+    "clusters": 0,
+    "screens": 0
+   },
+   "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0,
+    "total": 0
+   }
+  },
+  {
+   "id": "grid.block-on-grid",
+   "describe": "Edges of declared blocks lie on the layout grid lines",
+   "configured": true,
+   "notes": [],
+   "stats": {
+    "edgesChecked": 194,
+    "edgesOnGrid": 194,
+    "nearMiss": 0,
+    "offGrid": 0
+   },
+   "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0,
+    "total": 0
+   }
+  },
+  {
+   "id": "id.coverage",
+   "describe": "Share of visible text and interactive elements that have an element ID, per screen",
+   "configured": true,
+   "notes": [],
+   "stats": {
+    "screens": {
+     "collection": "56% of 106 in 5 states",
+     "menu": "77% of 39 in 3 states",
+     "quit": "82% of 34 in 2 states",
+     "reset": "55% of 22 in 1 states",
+     "settings": "42% of 76 in 4 states",
+     "title": "67% of 3 in 1 states"
+    }
+   },
+   "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 3,
+    "total": 3
+   }
+  },
+  {
+   "id": "nav.single-tabs",
+   "describe": "At most one tab-style navigation axis per state (prompts and tab bars)",
+   "configured": true,
+   "notes": [],
+   "stats": {
+    "statesWithActionBar": 16,
+    "statesWithATabAxis": 5,
+    "statesWithMoreThanOne": 0
+   },
+   "counts": {
+    "error": 0,
+    "warning": 0,
+    "info": 0,
+    "total": 0
+   }
+  },
+  {
+   "id": "string.keyed",
+   "describe": "Texts identical in two languages are candidates for strings with no key",
+   "configured": true,
+   "notes": [],
+   "stats": {
+    "pairs": 3,
+    "textsCompared": 41,
+    "translated": 30,
+    "identical": 11,
+    "identicalAllowed": 4
+   },
+   "counts": {
+    "error": 0,
+    "warning": 6,
+    "info": 0,
+    "total": 6
+   }
+  },
+  {
+   "id": "token.no-raw-value",
+   "describe": "No raw color, font size or inline style outside a token (count per file must not grow)",
+   "configured": true,
+   "notes": [
+    "no allowed token values declared: every raw value counts"
+   ],
+   "stats": {
+    "distinctHexColors": 6,
+    "distinctFontSizes": 1,
+    "hexUses": 6,
+    "fontSizeUses": 2,
+    "inlineStyleAttrs": 1,
+    "allFilesDistinctHexColors": 6,
+    "allFilesDistinctFontSizes": 1
+   },
+   "counts": {
+    "error": 0,
+    "warning": 4,
+    "info": 0,
+    "total": 4
+   }
+  }
+ ],
+ "ratchet": {
+  "new": 18,
+  "fixed": [],
+  "exceptions": 0,
+  "unusedDecisions": []
+ },
+ "decisionsRevision": 0,
+ "findings": [
+  {
+   "rule": "asset.provenance",
+   "severity": "warning",
+   "file": "img/badges/star.svg",
+   "key": "asset.provenance|unknown|img/badges/star.svg",
+   "message": "img/badges/star.svg is \"unknown\" (record img/badges/*.svg). Shown in 1 state(s), for example collection.badges.",
+   "status": "new"
+  },
+  {
+   "rule": "asset.provenance",
+   "severity": "info",
+   "file": "img/items/bolt.svg",
+   "key": "asset.provenance|ai-placeholder|img/items/bolt.svg",
+   "message": "img/items/bolt.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.",
+   "status": "new"
+  },
+  {
+   "rule": "asset.provenance",
+   "severity": "info",
+   "file": "img/items/gem.svg",
+   "key": "asset.provenance|ai-placeholder|img/items/gem.svg",
+   "message": "img/items/gem.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.",
+   "status": "new"
+  },
+  {
+   "rule": "asset.provenance",
+   "severity": "info",
+   "file": "img/items/shield.svg",
+   "key": "asset.provenance|ai-placeholder|img/items/shield.svg",
+   "message": "img/items/shield.svg is \"ai-placeholder\" (record img/items/*.svg, stands for item icons). Shown in 3 state(s), for example collection.items.",
+   "status": "new"
+  },
+  {
+   "rule": "asset.provenance",
+   "severity": "info",
+   "element": ".news-card",
+   "key": "asset.provenance|element|.news-card",
+   "message": "element record .news-card is \"ai-placeholder\": key art of the featured event (listed, not checked: selectors need a live page)",
+   "status": "new"
+  },
+  {
+   "rule": "id.coverage",
+   "severity": "info",
+   "screen": "collection",
+   "key": "id.coverage|collection",
+   "message": "ID coverage 56% (59/106) is under 60% in 5 state(s). Most missing: name x24, span x15, detail-text x5, value x3",
+   "status": "new"
+  },
+  {
+   "rule": "id.coverage",
+   "severity": "info",
+   "screen": "reset",
+   "key": "id.coverage|reset",
+   "message": "ID coverage 55% (12/22) is under 60% in 1 state(s). Most missing: label x4, val x4, span x2",
+   "status": "new"
+  },
+  {
+   "rule": "id.coverage",
+   "severity": "info",
+   "screen": "settings",
+   "key": "id.coverage|settings",
+   "message": "ID coverage 42% (32/76) is under 60% in 4 state(s). Most missing: label x16, val x16, span x12",
+   "status": "new"
+  },
+  {
+   "rule": "string.keyed",
+   "severity": "warning",
+   "state": "fr.collection.items",
+   "element": "div:nth-child(1)>section:nth-child(2)>div:nth-child(3)>div:nth-child(1)>span:nth-child(2)",
+   "key": "string.keyed|fr.collection.items|Lantern Gem",
+   "message": "\"Lantern Gem\" is the same in collection.items and fr.collection.items: no translation, maybe no string key",
+   "status": "new",
+   "screen": "collection"
+  },
+  {
+   "rule": "string.keyed",
+   "severity": "warning",
+   "state": "fr.collection.items",
+   "element": "div:nth-child(1)>section:nth-child(2)>div:nth-child(3)>div:nth-child(2)>span:nth-child(2)",
+   "key": "string.keyed|fr.collection.items|Road Shield",
+   "message": "\"Road Shield\" is the same in collection.items and fr.collection.items: no translation, maybe no string key",
+   "status": "new",
+   "screen": "collection"
+  },
+  {
+   "rule": "string.keyed",
+   "severity": "warning",
+   "state": "fr.collection.items",
+   "element": "div:nth-child(1)>section:nth-child(2)>div:nth-child(3)>div:nth-child(3)>span:nth-child(2)",
+   "key": "string.keyed|fr.collection.items|Spark Bolt",
+   "message": "\"Spark Bolt\" is the same in collection.items and fr.collection.items: no translation, maybe no string key",
+   "status": "new",
+   "screen": "collection"
+  },
+  {
+   "rule": "string.keyed",
+   "severity": "warning",
+   "state": "fr.collection.items",
+   "element": "div:nth-child(1)>section:nth-child(2)>div:nth-child(3)>div:nth-child(4)>span:nth-child(2)",
+   "key": "string.keyed|fr.collection.items|Night Gem",
+   "message": "\"Night Gem\" is the same in collection.items and fr.collection.items: no translation, maybe no string key",
+   "status": "new",
+   "screen": "collection"
+  },
+  {
+   "rule": "string.keyed",
+   "severity": "warning",
+   "state": "fr.collection.items",
+   "element": "div:nth-child(1)>section:nth-child(2)>div:nth-child(3)>div:nth-child(5)>span:nth-child(2)",
+   "key": "string.keyed|fr.collection.items|Hill Shield",
+   "message": "\"Hill Shield\" is the same in collection.items and fr.collection.items: no translation, maybe no string key",
+   "status": "new",
+   "screen": "collection"
+  },
+  {
+   "rule": "string.keyed",
+   "severity": "warning",
+   "state": "fr.collection.items",
+   "element": "div:nth-child(1)>section:nth-child(2)>div:nth-child(3)>div:nth-child(6)>span:nth-child(2)",
+   "key": "string.keyed|fr.collection.items|Storm Bolt",
+   "message": "\"Storm Bolt\" is the same in collection.items and fr.collection.items: no translation, maybe no string key",
+   "status": "new",
+   "screen": "collection"
+  },
+  {
+   "rule": "token.no-raw-value",
+   "severity": "warning",
+   "file": "styles/02_layout.css",
+   "line": 2,
+   "count": 1,
+   "key": "token.no-raw-value|styles/02_layout.css|hex",
+   "message": "1 raw hex colors (1 distinct) in styles/02_layout.css",
+   "status": "new"
+  },
+  {
+   "rule": "token.no-raw-value",
+   "severity": "warning",
+   "file": "styles/03_screens.css",
+   "line": 43,
+   "count": 5,
+   "key": "token.no-raw-value|styles/03_screens.css|hex",
+   "message": "5 raw hex colors (5 distinct) in styles/03_screens.css",
+   "status": "new"
+  },
+  {
+   "rule": "token.no-raw-value",
+   "severity": "warning",
+   "file": "styles/03_screens.css",
+   "line": 44,
+   "count": 2,
+   "key": "token.no-raw-value|styles/03_screens.css|font-size",
+   "message": "2 raw font sizes (1 distinct: 13px) in styles/03_screens.css",
+   "status": "new"
+  },
+  {
+   "rule": "token.no-raw-value",
+   "severity": "warning",
+   "file": "modules/02_app.js",
+   "line": 11,
+   "count": 1,
+   "key": "token.no-raw-value|modules/02_app.js|style-attr",
+   "message": "1 inline style attributes in modules/02_app.js",
+   "status": "new"
+  }
+ ]
+}

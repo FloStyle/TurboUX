@@ -1,0 +1,10 @@
+{
+ "elements": {
+  "menu.panel": {
+   "widget": "Panel",
+   "note": "n|1"
+  },
+  "menu.item[*]": "Far",
+  "nope.x": "Ghost"
+ }
+}

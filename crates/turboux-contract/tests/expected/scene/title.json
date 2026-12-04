@@ -1,0 +1,129 @@
+{
+ "format": "turboui-scene",
+ "version": 1,
+ "coordinateSpace": "artboard",
+ "projectId": "live-demo",
+ "baseRevision": 1,
+ "viewport": {
+  "width": 1920,
+  "height": 1080,
+  "safeArea": 0.06
+ },
+ "tokens": {},
+ "gridPresets": [],
+ "nodes": [
+  {
+   "id": "title",
+   "type": "frame",
+   "name": "Title screen",
+   "grid": null,
+   "children": [
+    {
+     "id": "title.logo",
+     "type": "image",
+     "name": "title.logo",
+     "box": {
+      "x": 800,
+      "y": 296,
+      "width": 320,
+      "height": 320
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "image",
+     "children": []
+    },
+    {
+     "id": "title.name",
+     "type": "card",
+     "name": "DEMO GAME",
+     "box": {
+      "x": 722.05,
+      "y": 640,
+      "width": 475.91,
+      "height": 85
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 64,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "title",
+     "children": []
+    },
+    {
+     "id": "title.press",
+     "type": "text",
+     "name": "Press any key",
+     "box": {
+      "x": 883.42,
+      "y": 749,
+      "width": 153.14,
+      "height": 35
+     },
+     "appearance": {
+      "ink": "#a9b1bc",
+      "fontSize": 26,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "text",
+     "children": []
+    },
+    {
+     "id": "shared.bar",
+     "type": "group",
+     "name": "shared.bar",
+     "box": {
+      "x": 80,
+      "y": 980,
+      "width": 1760,
+      "height": 40
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "action.bar",
+     "children": [
+      {
+       "id": "shared.bar.prompt[*]#0",
+       "type": "card",
+       "name": "shared.bar.prompt[*]",
+       "box": {
+        "x": 1733.33,
+        "y": 980,
+        "width": 106.67,
+        "height": 40
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 20,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "action.prompt",
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "losses": [
+  "Measured contract title revision 1, state title.main. Geometry is in artboard (design) pixels.",
+  "Live screen elements have no TurboUX control type: the type is derived from the component name.",
+  "Pictures, fonts, gradients, shadows and animations are not embedded. Only solid colors, font size and radius are carried.",
+  "Hidden elements and element IDs with no instance in this state are left out."
+ ],
+ "source": {
+  "kind": "contract",
+  "screen": "title",
+  "revision": 1,
+  "state": "title.main",
+  "date": "2026-01-02T03:04:05.678Z",
+  "sha256": "41afa36656a50ddb0ca99f4f5708ed5a3201dd8b4ef18703d5d630ec3d98751f"
+ }
+}

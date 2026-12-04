@@ -1,0 +1,43 @@
+{
+  "format": "turboux-feedback",
+  "version": 1,
+  "project": "live-demo",
+  "author": "Ann",
+  "exportedAt": "2026-11-05T10:00:00.000Z",
+  "comments": [
+    {
+      "n": 1,
+      "elementId": "menu.panel",
+      "idSource": "map",
+      "stateKey": "menu",
+      "text": "Move it | left [x](http://e) <b>",
+      "status": "open",
+      "createdAt": "2026-11-01T10:00:00.000Z"
+    },
+    {
+      "n": 2,
+      "elementId": "menu.item[*]",
+      "idSource": "map",
+      "stateKey": "menu",
+      "text": "Two\n lines",
+      "status": "open",
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "rect": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "selector": ".menu-item"
+    },
+    {
+      "n": 3,
+      "elementId": "menu.news",
+      "idSource": "map",
+      "stateKey": "menu",
+      "text": "done one",
+      "status": "done",
+      "createdAt": "2026-11-03T10:00:00.000Z"
+    }
+  ]
+}

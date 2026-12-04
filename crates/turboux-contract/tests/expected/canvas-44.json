@@ -1,0 +1,3119 @@
+{
+ "doc": {
+  "version": 1,
+  "id": "big",
+  "title": "Big",
+  "start": "s0",
+  "viewport": {
+   "width": 1280,
+   "height": 720,
+   "safeArea": 0.06
+  },
+  "settings": [],
+  "actions": [
+   {
+    "id": "route.1",
+    "label": "open 1",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s1"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.2",
+    "label": "open 2",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s2"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.3",
+    "label": "open 3",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s3"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.4",
+    "label": "open 4",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s4"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.5",
+    "label": "open 5",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s5"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.6",
+    "label": "open 6",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s6"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.7",
+    "label": "open 7",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s7"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.8",
+    "label": "open 8",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s8"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.9",
+    "label": "open 9",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s9"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.10",
+    "label": "open 10",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.11",
+    "label": "open 11",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s11"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.12",
+    "label": "open 12",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s12"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.13",
+    "label": "open 13",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s13"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.14",
+    "label": "open 14",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s14"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.15",
+    "label": "open 15",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s15"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.16",
+    "label": "open 16",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s16"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.17",
+    "label": "open 17",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s17"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.18",
+    "label": "open 18",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s18"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.19",
+    "label": "open 19",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s19"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.20",
+    "label": "open 20",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s20"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.21",
+    "label": "open 21",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s21"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.22",
+    "label": "open 22",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s22"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.23",
+    "label": "open 23",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s23"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.24",
+    "label": "open 24",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s24"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.25",
+    "label": "open 25",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s25"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.26",
+    "label": "open 26",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s26"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.27",
+    "label": "open 27",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s27"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.28",
+    "label": "open 28",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s28"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.29",
+    "label": "open 29",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s29"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.30",
+    "label": "open 30",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s30"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.31",
+    "label": "open 31",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s31"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.32",
+    "label": "open 32",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s32"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.33",
+    "label": "open 33",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s33"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.34",
+    "label": "open 34",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s34"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.35",
+    "label": "open 35",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s35"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.36",
+    "label": "open 36",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s36"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.37",
+    "label": "open 37",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s37"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.38",
+    "label": "open 38",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s38"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.39",
+    "label": "open 39",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s39"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.40",
+    "label": "open 40",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s40"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.41",
+    "label": "open 41",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s41"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.42",
+    "label": "open 42",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s42"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.43",
+    "label": "open 43",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s43"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.44",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s0"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.45",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s2"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.46",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s3"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.47",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s4"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.48",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s6"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.49",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s7"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.50",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s8"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.51",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s10"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.52",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s11"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.53",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s12"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.54",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s14"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.55",
+    "label": "Menu",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s1"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.56",
+    "label": "Menu",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s1"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.57",
+    "label": "Menu",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s1"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.58",
+    "label": "Menu",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s1"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.59",
+    "label": "Menu",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s1"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.60",
+    "label": "loop",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "s2"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "screens": [
+   {
+    "id": "s0",
+    "kind": "screen",
+    "title": "Screen 0",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s0.route-1",
+      "type": "button",
+      "label": "open 1",
+      "action": "route.1"
+     },
+     {
+      "id": "s0.route-2",
+      "type": "button",
+      "label": "open 2",
+      "action": "route.2"
+     },
+     {
+      "id": "s0.route-3",
+      "type": "button",
+      "label": "open 3",
+      "action": "route.3"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s0",
+     "defaultState": "s0.main",
+     "states": [
+      {
+       "id": "s0.main",
+       "title": "State s0"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s0.main.png",
+     "alt": "Screen 0, state State s0",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s0.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s0.route-1"
+   },
+   {
+    "id": "s5",
+    "kind": "menu",
+    "title": "Screen 5",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s5.route-1",
+      "type": "button",
+      "label": "open 16",
+      "action": "route.16"
+     },
+     {
+      "id": "s5.route-2",
+      "type": "button",
+      "label": "open 17",
+      "action": "route.17"
+     },
+     {
+      "id": "s5.route-3",
+      "type": "button",
+      "label": "open 18",
+      "action": "route.18"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s5",
+     "defaultState": "s5.main",
+     "states": [
+      {
+       "id": "s5.main",
+       "title": "State s5"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s5.main.png",
+     "alt": "Screen 5, state State s5",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s5.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "pause": "route.55",
+    "initialFocus": "s5.route-1"
+   },
+   {
+    "id": "s10",
+    "kind": "menu",
+    "title": "Screen 10",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s10.route-1",
+      "type": "button",
+      "label": "open 31",
+      "action": "route.31"
+     },
+     {
+      "id": "s10.route-2",
+      "type": "button",
+      "label": "open 32",
+      "action": "route.32"
+     },
+     {
+      "id": "s10.route-3",
+      "type": "button",
+      "label": "open 33",
+      "action": "route.33"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s10",
+     "defaultState": "s10.main",
+     "states": [
+      {
+       "id": "s10.main",
+       "title": "State s10"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s10.main.png",
+     "alt": "Screen 10, state State s10",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s10.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s10.route-1"
+   },
+   {
+    "id": "s15",
+    "kind": "menu",
+    "title": "Screen 15",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s15",
+     "defaultState": "s15.main",
+     "states": [
+      {
+       "id": "s15.main",
+       "title": "State s15"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s15.main.png",
+     "alt": "Screen 15, state State s15",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s15.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.47"
+   },
+   {
+    "id": "s20",
+    "kind": "menu",
+    "title": "Screen 20",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s20",
+     "defaultState": "s20.main",
+     "states": [
+      {
+       "id": "s20.main",
+       "title": "State s20"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s20.main.png",
+     "alt": "Screen 20, state State s20",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s20.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s25",
+    "kind": "menu",
+    "title": "Screen 25",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s25",
+     "defaultState": "s25.main",
+     "states": [
+      {
+       "id": "s25.main",
+       "title": "State s25"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s25.main.png",
+     "alt": "Screen 25, state State s25",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s25.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s30",
+    "kind": "menu",
+    "title": "Screen 30",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s30",
+     "defaultState": "s30.main",
+     "states": [
+      {
+       "id": "s30.main",
+       "title": "State s30"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s30.main.png",
+     "alt": "Screen 30, state State s30",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s30.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s35",
+    "kind": "menu",
+    "title": "Screen 35",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s35",
+     "defaultState": "s35.main",
+     "states": [
+      {
+       "id": "s35.main",
+       "title": "State s35"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s35.main.png",
+     "alt": "Screen 35, state State s35",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s35.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.52"
+   },
+   {
+    "id": "s40",
+    "kind": "menu",
+    "title": "Screen 40",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "BOOT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s40.route-1",
+      "type": "button",
+      "label": "loop",
+      "action": "route.60"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s40",
+     "defaultState": "s40.main",
+     "states": [
+      {
+       "id": "s40.main",
+       "title": "State s40"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s40.main.png",
+     "alt": "Screen 40, state State s40",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s40.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s40.route-1"
+   },
+   {
+    "id": "s3",
+    "kind": "menu",
+    "title": "Screen 3",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s3.route-1",
+      "type": "button",
+      "label": "open 10",
+      "action": "route.10"
+     },
+     {
+      "id": "s3.route-2",
+      "type": "button",
+      "label": "open 11",
+      "action": "route.11"
+     },
+     {
+      "id": "s3.route-3",
+      "type": "button",
+      "label": "open 12",
+      "action": "route.12"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s3",
+     "defaultState": "s3.main",
+     "states": [
+      {
+       "id": "s3.main",
+       "title": "State s3"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s3.main.png",
+     "alt": "Screen 3, state State s3",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s3.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.44",
+    "initialFocus": "s3.route-1"
+   },
+   {
+    "id": "s8",
+    "kind": "menu",
+    "title": "Screen 8",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s8.route-1",
+      "type": "button",
+      "label": "open 25",
+      "action": "route.25"
+     },
+     {
+      "id": "s8.route-2",
+      "type": "button",
+      "label": "open 26",
+      "action": "route.26"
+     },
+     {
+      "id": "s8.route-3",
+      "type": "button",
+      "label": "open 27",
+      "action": "route.27"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s8",
+     "defaultState": "s8.main",
+     "states": [
+      {
+       "id": "s8.main",
+       "title": "State s8"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s8.main.png",
+     "alt": "Screen 8, state State s8",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s8.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s8.route-1"
+   },
+   {
+    "id": "s13",
+    "kind": "menu",
+    "title": "Screen 13",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s13.route-1",
+      "type": "button",
+      "label": "open 40",
+      "action": "route.40"
+     },
+     {
+      "id": "s13.route-2",
+      "type": "button",
+      "label": "open 41",
+      "action": "route.41"
+     },
+     {
+      "id": "s13.route-3",
+      "type": "button",
+      "label": "open 42",
+      "action": "route.42"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s13",
+     "defaultState": "s13.main",
+     "states": [
+      {
+       "id": "s13.main",
+       "title": "State s13"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s13.main.png",
+     "alt": "Screen 13, state State s13",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s13.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s13.route-1"
+   },
+   {
+    "id": "s18",
+    "kind": "menu",
+    "title": "Screen 18",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s18",
+     "defaultState": "s18.main",
+     "states": [
+      {
+       "id": "s18.main",
+       "title": "State s18"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s18.main.png",
+     "alt": "Screen 18, state State s18",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s18.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s23",
+    "kind": "menu",
+    "title": "Screen 23",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s23",
+     "defaultState": "s23.main",
+     "states": [
+      {
+       "id": "s23.main",
+       "title": "State s23"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s23.main.png",
+     "alt": "Screen 23, state State s23",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s23.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.49",
+    "pause": "route.57"
+   },
+   {
+    "id": "s28",
+    "kind": "menu",
+    "title": "Screen 28",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s28",
+     "defaultState": "s28.main",
+     "states": [
+      {
+       "id": "s28.main",
+       "title": "State s28"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s28.main.png",
+     "alt": "Screen 28, state State s28",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s28.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s33",
+    "kind": "menu",
+    "title": "Screen 33",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s33",
+     "defaultState": "s33.main",
+     "states": [
+      {
+       "id": "s33.main",
+       "title": "State s33"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s33.main.png",
+     "alt": "Screen 33, state State s33",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s33.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s38",
+    "kind": "menu",
+    "title": "Screen 38",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s38",
+     "defaultState": "s38.main",
+     "states": [
+      {
+       "id": "s38.main",
+       "title": "State s38"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s38.main.png",
+     "alt": "Screen 38, state State s38",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s38.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s43",
+    "kind": "menu",
+    "title": "Screen 43",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "FRONT",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s43",
+     "defaultState": "s43.main",
+     "states": [
+      {
+       "id": "s43.main",
+       "title": "State s43"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s43.main.png",
+     "alt": "Screen 43, state State s43",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s43.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.54"
+   },
+   {
+    "id": "s1",
+    "kind": "menu",
+    "title": "Screen 1",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s1.route-1",
+      "type": "button",
+      "label": "open 4",
+      "action": "route.4"
+     },
+     {
+      "id": "s1.route-2",
+      "type": "button",
+      "label": "open 5",
+      "action": "route.5"
+     },
+     {
+      "id": "s1.route-3",
+      "type": "button",
+      "label": "open 6",
+      "action": "route.6"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s1",
+     "defaultState": "s1.main",
+     "states": [
+      {
+       "id": "s1.main",
+       "title": "State s1"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s1.main.png",
+     "alt": "Screen 1, state State s1",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s1.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s1.route-1"
+   },
+   {
+    "id": "s6",
+    "kind": "menu",
+    "title": "Screen 6",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s6.route-1",
+      "type": "button",
+      "label": "open 19",
+      "action": "route.19"
+     },
+     {
+      "id": "s6.route-2",
+      "type": "button",
+      "label": "open 20",
+      "action": "route.20"
+     },
+     {
+      "id": "s6.route-3",
+      "type": "button",
+      "label": "open 21",
+      "action": "route.21"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s6",
+     "defaultState": "s6.main",
+     "states": [
+      {
+       "id": "s6.main",
+       "title": "State s6"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s6.main.png",
+     "alt": "Screen 6, state State s6",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s6.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s6.route-1"
+   },
+   {
+    "id": "s11",
+    "kind": "menu",
+    "title": "Screen 11",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s11.route-1",
+      "type": "button",
+      "label": "open 34",
+      "action": "route.34"
+     },
+     {
+      "id": "s11.route-2",
+      "type": "button",
+      "label": "open 35",
+      "action": "route.35"
+     },
+     {
+      "id": "s11.route-3",
+      "type": "button",
+      "label": "open 36",
+      "action": "route.36"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s11",
+     "defaultState": "s11.main",
+     "states": [
+      {
+       "id": "s11.main",
+       "title": "State s11"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s11.main.png",
+     "alt": "Screen 11, state State s11",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s11.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.46",
+    "initialFocus": "s11.route-1"
+   },
+   {
+    "id": "s16",
+    "kind": "menu",
+    "title": "Screen 16",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s16",
+     "defaultState": "s16.main",
+     "states": [
+      {
+       "id": "s16.main",
+       "title": "State s16"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s16.main.png",
+     "alt": "Screen 16, state State s16",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s16.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s21",
+    "kind": "menu",
+    "title": "Screen 21",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s21",
+     "defaultState": "s21.main",
+     "states": [
+      {
+       "id": "s21.main",
+       "title": "State s21"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s21.main.png",
+     "alt": "Screen 21, state State s21",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s21.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s26",
+    "kind": "menu",
+    "title": "Screen 26",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s26",
+     "defaultState": "s26.main",
+     "states": [
+      {
+       "id": "s26.main",
+       "title": "State s26"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s26.main.png",
+     "alt": "Screen 26, state State s26",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s26.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s31",
+    "kind": "menu",
+    "title": "Screen 31",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s31",
+     "defaultState": "s31.main",
+     "states": [
+      {
+       "id": "s31.main",
+       "title": "State s31"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s31.main.png",
+     "alt": "Screen 31, state State s31",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s31.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.51"
+   },
+   {
+    "id": "s36",
+    "kind": "menu",
+    "title": "Screen 36",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s36",
+     "defaultState": "s36.main",
+     "states": [
+      {
+       "id": "s36.main",
+       "title": "State s36"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s36.main.png",
+     "alt": "Screen 36, state State s36",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s36.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s41",
+    "kind": "menu",
+    "title": "Screen 41",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SHOP",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s41",
+     "defaultState": "s41.main",
+     "states": [
+      {
+       "id": "s41.main",
+       "title": "State s41"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s41.main.png",
+     "alt": "Screen 41, state State s41",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s41.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "pause": "route.59"
+   },
+   {
+    "id": "s4",
+    "kind": "menu",
+    "title": "Screen 4",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s4.route-1",
+      "type": "button",
+      "label": "open 13",
+      "action": "route.13"
+     },
+     {
+      "id": "s4.route-2",
+      "type": "button",
+      "label": "open 14",
+      "action": "route.14"
+     },
+     {
+      "id": "s4.route-3",
+      "type": "button",
+      "label": "open 15",
+      "action": "route.15"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s4",
+     "defaultState": "s4.main",
+     "states": [
+      {
+       "id": "s4.main",
+       "title": "State s4"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s4.main.png",
+     "alt": "Screen 4, state State s4",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s4.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s4.route-1"
+   },
+   {
+    "id": "s9",
+    "kind": "menu",
+    "title": "Screen 9",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s9.route-1",
+      "type": "button",
+      "label": "open 28",
+      "action": "route.28"
+     },
+     {
+      "id": "s9.route-2",
+      "type": "button",
+      "label": "open 29",
+      "action": "route.29"
+     },
+     {
+      "id": "s9.route-3",
+      "type": "button",
+      "label": "open 30",
+      "action": "route.30"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s9",
+     "defaultState": "s9.main",
+     "states": [
+      {
+       "id": "s9.main",
+       "title": "State s9"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s9.main.png",
+     "alt": "Screen 9, state State s9",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s9.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s9.route-1"
+   },
+   {
+    "id": "s14",
+    "kind": "menu",
+    "title": "Screen 14",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s14.route-1",
+      "type": "button",
+      "label": "open 43",
+      "action": "route.43"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s14",
+     "defaultState": "s14.main",
+     "states": [
+      {
+       "id": "s14.main",
+       "title": "State s14"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s14.main.png",
+     "alt": "Screen 14, state State s14",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s14.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "pause": "route.56",
+    "initialFocus": "s14.route-1"
+   },
+   {
+    "id": "s19",
+    "kind": "menu",
+    "title": "Screen 19",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s19",
+     "defaultState": "s19.main",
+     "states": [
+      {
+       "id": "s19.main",
+       "title": "State s19"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s19.main.png",
+     "alt": "Screen 19, state State s19",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s19.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.48"
+   },
+   {
+    "id": "s24",
+    "kind": "menu",
+    "title": "Screen 24",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s24",
+     "defaultState": "s24.main",
+     "states": [
+      {
+       "id": "s24.main",
+       "title": "State s24"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s24.main.png",
+     "alt": "Screen 24, state State s24",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s24.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s29",
+    "kind": "menu",
+    "title": "Screen 29",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s29",
+     "defaultState": "s29.main",
+     "states": [
+      {
+       "id": "s29.main",
+       "title": "State s29"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s29.main.png",
+     "alt": "Screen 29, state State s29",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s29.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s34",
+    "kind": "menu",
+    "title": "Screen 34",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s34",
+     "defaultState": "s34.main",
+     "states": [
+      {
+       "id": "s34.main",
+       "title": "State s34"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s34.main.png",
+     "alt": "Screen 34, state State s34",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s34.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s39",
+    "kind": "menu",
+    "title": "Screen 39",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "SOCIAL",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s39",
+     "defaultState": "s39.main",
+     "states": [
+      {
+       "id": "s39.main",
+       "title": "State s39"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s39.main.png",
+     "alt": "Screen 39, state State s39",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s39.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.53"
+   },
+   {
+    "id": "s2",
+    "kind": "menu",
+    "title": "Screen 2",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s2.route-1",
+      "type": "button",
+      "label": "open 7",
+      "action": "route.7"
+     },
+     {
+      "id": "s2.route-2",
+      "type": "button",
+      "label": "open 8",
+      "action": "route.8"
+     },
+     {
+      "id": "s2.route-3",
+      "type": "button",
+      "label": "open 9",
+      "action": "route.9"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s2",
+     "defaultState": "s2.main",
+     "states": [
+      {
+       "id": "s2.main",
+       "title": "State s2"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s2.main.png",
+     "alt": "Screen 2, state State s2",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s2.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s2.route-1"
+   },
+   {
+    "id": "s7",
+    "kind": "menu",
+    "title": "Screen 7",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s7.route-1",
+      "type": "button",
+      "label": "open 22",
+      "action": "route.22"
+     },
+     {
+      "id": "s7.route-2",
+      "type": "button",
+      "label": "open 23",
+      "action": "route.23"
+     },
+     {
+      "id": "s7.route-3",
+      "type": "button",
+      "label": "open 24",
+      "action": "route.24"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s7",
+     "defaultState": "s7.main",
+     "states": [
+      {
+       "id": "s7.main",
+       "title": "State s7"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s7.main.png",
+     "alt": "Screen 7, state State s7",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s7.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.45",
+    "initialFocus": "s7.route-1"
+   },
+   {
+    "id": "s12",
+    "kind": "menu",
+    "title": "Screen 12",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "s12.route-1",
+      "type": "button",
+      "label": "open 37",
+      "action": "route.37"
+     },
+     {
+      "id": "s12.route-2",
+      "type": "button",
+      "label": "open 38",
+      "action": "route.38"
+     },
+     {
+      "id": "s12.route-3",
+      "type": "button",
+      "label": "open 39",
+      "action": "route.39"
+     }
+    ],
+    "live": {
+     "project": "big",
+     "screen": "s12",
+     "defaultState": "s12.main",
+     "states": [
+      {
+       "id": "s12.main",
+       "title": "State s12"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s12.main.png",
+     "alt": "Screen 12, state State s12",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s12.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "s12.route-1"
+   },
+   {
+    "id": "s17",
+    "kind": "menu",
+    "title": "Screen 17",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s17",
+     "defaultState": "s17.main",
+     "states": [
+      {
+       "id": "s17.main",
+       "title": "State s17"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s17.main.png",
+     "alt": "Screen 17, state State s17",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s17.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s22",
+    "kind": "menu",
+    "title": "Screen 22",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s22",
+     "defaultState": "s22.main",
+     "states": [
+      {
+       "id": "s22.main",
+       "title": "State s22"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s22.main.png",
+     "alt": "Screen 22, state State s22",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s22.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s27",
+    "kind": "menu",
+    "title": "Screen 27",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s27",
+     "defaultState": "s27.main",
+     "states": [
+      {
+       "id": "s27.main",
+       "title": "State s27"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s27.main.png",
+     "alt": "Screen 27, state State s27",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s27.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.50"
+   },
+   {
+    "id": "s32",
+    "kind": "menu",
+    "title": "Screen 32",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s32",
+     "defaultState": "s32.main",
+     "states": [
+      {
+       "id": "s32.main",
+       "title": "State s32"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s32.main.png",
+     "alt": "Screen 32, state State s32",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s32.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "pause": "route.58"
+   },
+   {
+    "id": "s37",
+    "kind": "menu",
+    "title": "Screen 37",
+    "description": "Live screen. 1 state(s). Pattern list.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s37",
+     "defaultState": "s37.main",
+     "states": [
+      {
+       "id": "s37.main",
+       "title": "State s37"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s37.main.png",
+     "alt": "Screen 37, state State s37",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s37.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   },
+   {
+    "id": "s42",
+    "kind": "menu",
+    "title": "Screen 42",
+    "description": "Live screen. 1 state(s). Pattern tabs, popup.",
+    "lane": "POPUPS",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "big",
+     "screen": "s42",
+     "defaultState": "s42.main",
+     "states": [
+      {
+       "id": "s42.main",
+       "title": "State s42"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/big/thumb/s42.main.png",
+     "alt": "Screen 42, state State s42",
+     "width": 1280,
+     "height": 720,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state s42.main, captured from the live mockup."
+     },
+     "hotspots": []
+    }
+   }
+  ]
+ },
+ "warnings": [],
+ "bytes": 38279,
+ "positions": {
+  "s0": {
+   "x": 16,
+   "y": 40
+  },
+  "s5": {
+   "x": 532,
+   "y": 40
+  },
+  "s10": {
+   "x": 1048,
+   "y": 40
+  },
+  "s15": {
+   "x": 16,
+   "y": 390
+  },
+  "s20": {
+   "x": 532,
+   "y": 390
+  },
+  "s25": {
+   "x": 1048,
+   "y": 390
+  },
+  "s30": {
+   "x": 16,
+   "y": 740
+  },
+  "s35": {
+   "x": 532,
+   "y": 740
+  },
+  "s40": {
+   "x": 1048,
+   "y": 740
+  },
+  "s3": {
+   "x": 1632,
+   "y": 40
+  },
+  "s8": {
+   "x": 2148,
+   "y": 40
+  },
+  "s13": {
+   "x": 2664,
+   "y": 40
+  },
+  "s18": {
+   "x": 1632,
+   "y": 390
+  },
+  "s23": {
+   "x": 2148,
+   "y": 390
+  },
+  "s28": {
+   "x": 2664,
+   "y": 390
+  },
+  "s33": {
+   "x": 1632,
+   "y": 740
+  },
+  "s38": {
+   "x": 2148,
+   "y": 740
+  },
+  "s43": {
+   "x": 2664,
+   "y": 740
+  },
+  "s1": {
+   "x": 16,
+   "y": 1178
+  },
+  "s6": {
+   "x": 532,
+   "y": 1178
+  },
+  "s11": {
+   "x": 1048,
+   "y": 1178
+  },
+  "s16": {
+   "x": 16,
+   "y": 1528
+  },
+  "s21": {
+   "x": 532,
+   "y": 1528
+  },
+  "s26": {
+   "x": 1048,
+   "y": 1528
+  },
+  "s31": {
+   "x": 16,
+   "y": 1878
+  },
+  "s36": {
+   "x": 532,
+   "y": 1878
+  },
+  "s41": {
+   "x": 1048,
+   "y": 1878
+  },
+  "s4": {
+   "x": 1632,
+   "y": 1178
+  },
+  "s9": {
+   "x": 2148,
+   "y": 1178
+  },
+  "s14": {
+   "x": 1632,
+   "y": 1528
+  },
+  "s19": {
+   "x": 2148,
+   "y": 1528
+  },
+  "s24": {
+   "x": 1632,
+   "y": 1878
+  },
+  "s29": {
+   "x": 2148,
+   "y": 1878
+  },
+  "s34": {
+   "x": 1632,
+   "y": 2228
+  },
+  "s39": {
+   "x": 2148,
+   "y": 2228
+  },
+  "s2": {
+   "x": 2732,
+   "y": 1178
+  },
+  "s7": {
+   "x": 3248,
+   "y": 1178
+  },
+  "s12": {
+   "x": 3764,
+   "y": 1178
+  },
+  "s17": {
+   "x": 2732,
+   "y": 1528
+  },
+  "s22": {
+   "x": 3248,
+   "y": 1528
+  },
+  "s27": {
+   "x": 3764,
+   "y": 1528
+  },
+  "s32": {
+   "x": 2732,
+   "y": 1878
+  },
+  "s37": {
+   "x": 3248,
+   "y": 1878
+  },
+  "s42": {
+   "x": 3764,
+   "y": 1878
+  }
+ },
+ "lanes": [
+  {
+   "group": "boot",
+   "x": 0,
+   "y": 0,
+   "width": 1544,
+   "height": 1066
+  },
+  {
+   "group": "front",
+   "x": 1616,
+   "y": 0,
+   "width": 1544,
+   "height": 1066
+  },
+  {
+   "group": "shop",
+   "x": 0,
+   "y": 1138,
+   "width": 1544,
+   "height": 1066
+  },
+  {
+   "group": "social",
+   "x": 1616,
+   "y": 1138,
+   "width": 1028,
+   "height": 1416
+  },
+  {
+   "group": "popups",
+   "x": 2716,
+   "y": 1138,
+   "width": 1544,
+   "height": 1066
+  }
+ ],
+ "schemaOk": true
+}

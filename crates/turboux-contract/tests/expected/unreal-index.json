@@ -1,0 +1,79 @@
+{
+ "format": "turboux-unreal-index",
+ "version": 1,
+ "date": "2026-01-02T03:04:05.678Z",
+ "root": "GAME",
+ "content": [
+  "Content"
+ ],
+ "source": [
+  "Source"
+ ],
+ "assetPrefixes": [
+  "WBP_",
+  "T_"
+ ],
+ "stats": {
+  "assetFilesSeen": 4,
+  "assets": 4,
+  "headersSeen": 2,
+  "classes": 4,
+  "ms": 0
+ },
+ "assets": [
+  {
+   "name": "WBP_MainMenu",
+   "path": "Content/UI/Old/WBP_MainMenu.uasset",
+   "modified": "MTIME",
+   "size": 0
+  },
+  {
+   "name": "T_Logo",
+   "path": "Content/UI/T_Logo.uasset",
+   "modified": "MTIME",
+   "size": 0
+  },
+  {
+   "name": "WBP_MainMenu",
+   "path": "Content/UI/WBP_MainMenu.uasset",
+   "modified": "MTIME",
+   "size": 0
+  },
+  {
+   "name": "WBP_TitleScreen",
+   "path": "Content/UI/WBP_TitleScreen.uasset",
+   "modified": "MTIME",
+   "size": 0
+  }
+ ],
+ "classes": [
+  {
+   "name": "EMenuMode",
+   "kind": "UENUM",
+   "file": "Source/Game/UI/MenuWidget.h",
+   "line": 6
+  },
+  {
+   "name": "FMenuRow",
+   "kind": "USTRUCT",
+   "file": "Source/Game/Data.h",
+   "line": 1
+  },
+  {
+   "name": "UMenuWidget",
+   "kind": "UCLASS",
+   "file": "Source/Game/UI/MenuWidget.h",
+   "line": 2
+  },
+  {
+   "name": "UTabbed",
+   "kind": "UINTERFACE",
+   "file": "Source/Game/Data.h",
+   "line": 5
+  }
+ ],
+ "headers": [
+  "Source/Game/Data.h",
+  "Source/Game/UI/MenuWidget.h"
+ ]
+}

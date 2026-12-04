@@ -1,0 +1,5 @@
+asset  WBP_MainMenu  Content/UI/Old/WBP_MainMenu.uasset
+asset  WBP_MainMenu  Content/UI/WBP_MainMenu.uasset
+class  EMenuMode  Source/Game/UI/MenuWidget.h:6
+class  FMenuRow  Source/Game/Data.h:1
+class  UMenuWidget  Source/Game/UI/MenuWidget.h:2

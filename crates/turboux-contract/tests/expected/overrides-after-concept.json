@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "revision": 4,
+  "records": [
+    {
+      "target": {
+        "id": "menu.panel"
+      },
+      "screen": "menu",
+      "state": null,
+      "stateKey": null,
+      "css": {
+        "width": "410px",
+        "color": "#ff0000"
+      },
+      "note": "wider",
+      "author": "Ann",
+      "date": "2026-11-01T00:00:00.000Z",
+      "status": "pending",
+      "id": "o-d2ea012b"
+    },
+    {
+      "target": {
+        "id": "menu.news.title"
+      },
+      "screen": "menu",
+      "state": "menu.main",
+      "stateKey": "menu",
+      "css": {},
+      "text": "Latest news",
+      "note": "",
+      "author": "Bob",
+      "date": "2026-11-02T00:00:00.000Z",
+      "status": "requested",
+      "id": "o-39c575e0"
+    },
+    {
+      "id": "o-4eafbda0",
+      "op": "set",
+      "target": {
+        "id": "menu.item[*]",
+        "path": "#stage > div:nth-child(1)>nav:nth-child(2)>div:nth-child(1)"
+      },
+      "screen": "menu",
+      "state": "menu.main",
+      "stateKey": "menu",
+      "css": {
+        "translate": "12px 0px",
+        "width": "412px"
+      },
+      "note": "concept c1: layer \"Play\" (id, IoU 0.94)",
+      "author": "Dee",
+      "date": "2026-01-02T03:04:05.678Z",
+      "status": "proposed",
+      "source": {
+        "concept": "c1",
+        "layer": "menu.item[*]#0"
+      }
+    },
+    {
+      "id": "o-4eafbda0",
+      "op": "set",
+      "target": {
+        "id": "menu.item[*]",
+        "path": "#stage > div:nth-child(1)>nav:nth-child(2)>div:nth-child(2)"
+      },
+      "screen": "menu",
+      "state": "menu.main",
+      "stateKey": "menu",
+      "css": {
+        "translate": "12px 0px",
+        "width": "412px"
+      },
+      "note": "concept c1: layer \"Collection\" (id, IoU 0.94)",
+      "author": "Dee",
+      "date": "2026-01-02T03:04:05.678Z",
+      "status": "proposed",
+      "source": {
+        "concept": "c1",
+        "layer": "menu.item[*]#1"
+      }
+    }
+  ]
+}

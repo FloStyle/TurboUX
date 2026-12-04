@@ -41,7 +41,9 @@ pub fn run_in(ctx: &Context<'_>, args: &[String], out: &mut dyn Write) -> CliRes
                 );
             };
             let doc = build_index(&cfg, &ctx.cwd, &ctx.now())?;
-            let file = project.dir.join(INDEX_FILE);
+            let file = project
+                .dir
+                .join(INDEX_FILE.replace('/', std::path::MAIN_SEPARATOR_STR));
             let text = jsonv::ascii_json(&doc, 1);
             let rel = turboux_core::storage::ProjectPath::new(INDEX_FILE)?;
             turboux_core::storage::ProjectStore::write_blob(

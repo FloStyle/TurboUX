@@ -1,0 +1,565 @@
+{
+ "version": 1,
+ "screen": "menu",
+ "concept": "c1",
+ "state": "menu.main",
+ "elementsFrom": "PROJ\\golden\\menu.main.geom.json",
+ "matched": [
+  {
+   "layer": {
+    "id": "menu.item[*]#0",
+    "name": "Play",
+    "box": {
+     "x": 92,
+     "y": 220,
+     "width": 412,
+     "height": 72
+    }
+   },
+   "element": {
+    "id": "menu.item[*]",
+    "nid": "menu.item[*]#0",
+    "n": 0,
+    "rect": [
+     80,
+     220,
+     410,
+     72
+    ],
+    "path": "div:nth-child(1)>nav:nth-child(2)>div:nth-child(1)"
+   },
+   "by": "id",
+   "iou": 0.94,
+   "delta": [
+    12,
+    0,
+    2,
+    0
+   ],
+   "changed": true
+  },
+  {
+   "layer": {
+    "id": "menu.item[*]#1",
+    "name": "Collection",
+    "box": {
+     "x": 92,
+     "y": 300,
+     "width": 412,
+     "height": 72
+    }
+   },
+   "element": {
+    "id": "menu.item[*]",
+    "nid": "menu.item[*]#1",
+    "n": 1,
+    "rect": [
+     80,
+     300,
+     410,
+     72
+    ],
+    "path": "div:nth-child(1)>nav:nth-child(2)>div:nth-child(2)"
+   },
+   "by": "id",
+   "iou": 0.94,
+   "delta": [
+    12,
+    0,
+    2,
+    0
+   ],
+   "changed": true
+  },
+  {
+   "layer": {
+    "id": "menu.item[*]#2",
+    "name": "Settings",
+    "box": {
+     "x": 80,
+     "y": 380,
+     "width": 410,
+     "height": 72
+    }
+   },
+   "element": {
+    "id": "menu.item[*]",
+    "nid": "menu.item[*]#2",
+    "n": 2,
+    "rect": [
+     80,
+     380,
+     410,
+     72
+    ],
+    "path": "div:nth-child(1)>nav:nth-child(2)>div:nth-child(3)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "menu.item[*]#3",
+    "name": "Quit",
+    "box": {
+     "x": 80,
+     "y": 460,
+     "width": 410,
+     "height": 72
+    }
+   },
+   "element": {
+    "id": "menu.item[*]",
+    "nid": "menu.item[*]#3",
+    "n": 3,
+    "rect": [
+     80,
+     460,
+     410,
+     72
+    ],
+    "path": "div:nth-child(1)>nav:nth-child(2)>div:nth-child(4)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "menu.news",
+    "name": "menu.news",
+    "box": {
+     "x": 530,
+     "y": 180,
+     "width": 1310,
+     "height": 760
+    }
+   },
+   "element": {
+    "id": "menu.news",
+    "nid": "menu.news",
+    "n": 0,
+    "rect": [
+     530,
+     180,
+     1310,
+     760
+    ],
+    "path": "div:nth-child(1)>section:nth-child(3)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "menu.news.title",
+    "name": "Season of Lanterns",
+    "box": {
+     "x": 570,
+     "y": 220,
+     "width": 1230,
+     "height": 53
+    }
+   },
+   "element": {
+    "id": "menu.news.title",
+    "nid": "menu.news.title",
+    "n": 0,
+    "rect": [
+     570,
+     220,
+     1230,
+     53
+    ],
+    "path": "div:nth-child(1)>section:nth-child(3)>h2:nth-child(1)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "menu.news.text",
+    "name": "A new set of routes and rewards is open. Visit the collection to see what is new",
+    "box": {
+     "x": 570,
+     "y": 289,
+     "width": 900,
+     "height": 72.78
+    }
+   },
+   "element": {
+    "id": "menu.news.text",
+    "nid": "menu.news.text",
+    "n": 0,
+    "rect": [
+     570,
+     289,
+     900,
+     72.78
+    ],
+    "path": "div:nth-child(1)>section:nth-child(3)>p:nth-child(2)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "menu.news.card",
+    "name": "menu.news.card",
+    "box": {
+     "x": 570,
+     "y": 400,
+     "width": 1230,
+     "height": 400
+    }
+   },
+   "element": {
+    "id": "menu.news.card",
+    "nid": "menu.news.card",
+    "n": 0,
+    "rect": [
+     570,
+     400,
+     1230,
+     400
+    ],
+    "path": "div:nth-child(1)>section:nth-child(3)>div:nth-child(3)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "menu.meta.build",
+    "name": "Build 0.4.2",
+    "box": {
+     "x": 570,
+     "y": 883,
+     "width": 90.75,
+     "height": 27
+    }
+   },
+   "element": {
+    "id": "menu.meta.build",
+    "nid": "menu.meta.build",
+    "n": 0,
+    "rect": [
+     570,
+     883,
+     90.75,
+     27
+    ],
+    "path": "div:nth-child(1)>section:nth-child(3)>div:nth-child(4)>span:nth-child(1)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "menu.meta.region",
+    "name": "Region West",
+    "box": {
+     "x": 676.52,
+     "y": 883,
+     "width": 110.61,
+     "height": 27
+    }
+   },
+   "element": {
+    "id": "menu.meta.region",
+    "nid": "menu.meta.region",
+    "n": 0,
+    "rect": [
+     676.52,
+     883,
+     110.61,
+     27
+    ],
+    "path": "div:nth-child(1)>section:nth-child(3)>div:nth-child(4)>span:nth-child(3)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "shared.header",
+    "name": " |x| <b> & \"q\"",
+    "box": {
+     "x": 83.5,
+     "y": 60,
+     "width": 1760,
+     "height": 81
+    }
+   },
+   "element": {
+    "id": "shared.header",
+    "nid": "shared.header",
+    "n": 0,
+    "rect": [
+     83.5,
+     60,
+     1760,
+     81
+    ],
+    "path": "div:nth-child(1)>header:nth-child(1)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "shared.title",
+    "name": "Home |x| <b> & \"q\"",
+    "box": {
+     "x": 83.5,
+     "y": 73.5,
+     "width": 116.59,
+     "height": 54
+    }
+   },
+   "element": {
+    "id": "shared.title",
+    "nid": "shared.title",
+    "n": 0,
+    "rect": [
+     83.5,
+     73.5,
+     116.59,
+     54
+    ],
+    "path": "div:nth-child(1)>header:nth-child(1)>h1:nth-child(1)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "shared.crumbs",
+    "name": "DEMO GAME |x| <b> & \"q\"",
+    "box": {
+     "x": 224.09,
+     "y": 86.5,
+     "width": 117.36,
+     "height": 28
+    }
+   },
+   "element": {
+    "id": "shared.crumbs",
+    "nid": "shared.crumbs",
+    "n": 0,
+    "rect": [
+     224.09,
+     86.5,
+     117.36,
+     28
+    ],
+    "path": "div:nth-child(1)>header:nth-child(1)>span:nth-child(2)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "shared.bar",
+    "name": "shared.bar",
+    "box": {
+     "x": 80,
+     "y": 980,
+     "width": 1760,
+     "height": 40
+    }
+   },
+   "element": {
+    "id": "shared.bar",
+    "nid": "shared.bar",
+    "n": 0,
+    "rect": [
+     80,
+     980,
+     1760,
+     40
+    ],
+    "path": "div:nth-child(1)>footer:nth-child(4)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "shared.bar.prompt[*]#0",
+    "name": "shared.bar.prompt[*]",
+    "box": {
+     "x": 1561.56,
+     "y": 980,
+     "width": 134.41,
+     "height": 40
+    }
+   },
+   "element": {
+    "id": "shared.bar.prompt[*]",
+    "nid": "shared.bar.prompt[*]#0",
+    "n": 0,
+    "rect": [
+     1561.56,
+     980,
+     134.41,
+     40
+    ],
+    "path": "div:nth-child(1)>footer:nth-child(4)>div:nth-child(1)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  },
+  {
+   "layer": {
+    "id": "shared.bar.prompt[*]#1",
+    "name": "shared.bar.prompt[*]",
+    "box": {
+     "x": 1735.97,
+     "y": 980,
+     "width": 104.03,
+     "height": 40
+    }
+   },
+   "element": {
+    "id": "shared.bar.prompt[*]",
+    "nid": "shared.bar.prompt[*]#1",
+    "n": 1,
+    "rect": [
+     1735.97,
+     980,
+     104.03,
+     40
+    ],
+    "path": "div:nth-child(1)>footer:nth-child(4)>div:nth-child(2)"
+   },
+   "by": "id",
+   "iou": 1,
+   "delta": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "changed": false
+  }
+ ],
+ "layersOnly": [
+  {
+   "id": "new-layer",
+   "name": "New card",
+   "box": {
+    "x": 1500,
+    "y": 900,
+    "width": 200,
+    "height": 80
+   }
+  }
+ ],
+ "elementsOnly": [
+  {
+   "id": "menu.panel",
+   "nid": "menu.panel",
+   "rect": [
+    80,
+    180,
+    410,
+    760
+   ]
+  }
+ ],
+ "proposed": [
+  "o-4eafbda0",
+  "o-4eafbda0"
+ ]
+}

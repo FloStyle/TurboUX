@@ -1,0 +1,2 @@
+  screen.json: revision 1, 2 intent(s) (2 measured)
+frozen menu rev-1: 5 states, 13 element IDs, 0 assets, 2 intents, no bindings, tokens -, lint {} -> PROJ\screens\menu\rev-1

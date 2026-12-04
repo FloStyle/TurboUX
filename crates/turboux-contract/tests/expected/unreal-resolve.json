@@ -1,0 +1,203 @@
+{
+ "index": {
+  "date": "2026-01-02T03:04:05.678Z",
+  "assets": 4,
+  "classes": 4
+ },
+ "screens": {
+  "title": {
+   "fields": {
+    "widget": {
+     "kind": "asset",
+     "name": "WBP_TitleScreen",
+     "path": "Content/UI/WBP_TitleScreen.uasset",
+     "modified": "MTIME",
+     "size": 0,
+     "match": "WBP_TitleScreen",
+     "status": "found"
+    }
+   },
+   "status": "found"
+  },
+  "menu": {
+   "fields": {
+    "widget": {
+     "kind": "asset",
+     "name": "/Game/UI/WBP_MainMenu.WBP_MainMenu",
+     "path": "Content/UI/WBP_MainMenu.uasset",
+     "modified": "MTIME",
+     "size": 0,
+     "match": "WBP_MainMenu",
+     "status": "found"
+    },
+    "class": {
+     "kind": "class",
+     "name": "MenuWidget",
+     "classKind": "UCLASS",
+     "file": "Source/Game/UI/MenuWidget.h",
+     "line": 2,
+     "match": "UMenuWidget",
+     "status": "found"
+    }
+   },
+   "status": "found"
+  },
+  "settings": {
+   "fields": {
+    "widget": {
+     "name": "WBP_Settings",
+     "status": "missing"
+    }
+   },
+   "status": "missing"
+  }
+ },
+ "elements": {
+  "menu.panel": {
+   "fields": {
+    "class": {
+     "kind": "class",
+     "name": "UMenuWidget",
+     "classKind": "UCLASS",
+     "file": "Source/Game/UI/MenuWidget.h",
+     "line": 2,
+     "match": "UMenuWidget",
+     "status": "found"
+    },
+    "widget": {
+     "name": "Panel",
+     "status": "inner"
+    }
+   },
+   "status": "found"
+  },
+  "menu.news": {
+   "fields": {
+    "asset": {
+     "name": "WBP_MainMenu",
+     "status": "ambiguous",
+     "count": 2,
+     "candidates": [
+      {
+       "kind": "asset",
+       "name": "WBP_MainMenu",
+       "path": "Content/UI/Old/WBP_MainMenu.uasset",
+       "modified": "MTIME",
+       "size": 0
+      },
+      {
+       "kind": "asset",
+       "name": "WBP_MainMenu",
+       "path": "Content/UI/WBP_MainMenu.uasset",
+       "modified": "MTIME",
+       "size": 0
+      }
+     ]
+    }
+   },
+   "status": "ambiguous"
+  },
+  "title.logo": {
+   "fields": {
+    "asset": {
+     "kind": "asset",
+     "name": "T_Logo",
+     "path": "Content/UI/T_Logo.uasset",
+     "modified": "MTIME",
+     "size": 0,
+     "match": "T_Logo",
+     "status": "found"
+    }
+   },
+   "status": "found"
+  }
+ },
+ "assets": {
+  "img/logo.svg": {
+   "fields": {
+    "asset": {
+     "kind": "asset",
+     "name": "T_Logo",
+     "path": "Content/UI/T_Logo.uasset",
+     "modified": "MTIME",
+     "size": 0,
+     "match": "T_Logo",
+     "status": "found"
+    }
+   },
+   "status": "found"
+  },
+  "img/items/*.svg": {
+   "fields": {
+    "widget": {
+     "name": "T_Missing",
+     "status": "missing"
+    }
+   },
+   "status": "missing"
+  },
+  "none": {
+   "fields": {},
+   "status": "empty"
+  }
+ },
+ "native": {
+  "title": [
+   {
+    "kind": "asset",
+    "name": "WBP_TitleScreen",
+    "path": "Content/UI/WBP_TitleScreen.uasset",
+    "modified": "MTIME",
+    "size": 0,
+    "match": "WBP_TitleScreen",
+    "status": "found"
+   }
+  ],
+  "menu": [
+   {
+    "name": "WBP_MainMenu",
+    "status": "ambiguous",
+    "count": 2,
+    "candidates": [
+     {
+      "kind": "asset",
+      "name": "WBP_MainMenu",
+      "path": "Content/UI/Old/WBP_MainMenu.uasset",
+      "modified": "MTIME",
+      "size": 0
+     },
+     {
+      "kind": "asset",
+      "name": "WBP_MainMenu",
+      "path": "Content/UI/WBP_MainMenu.uasset",
+      "modified": "MTIME",
+      "size": 0
+     }
+    ]
+   }
+  ],
+  "collection": [
+   {
+    "name": "WBP_Collection",
+    "status": "missing"
+   }
+  ],
+  "quit": [
+   {
+    "name": "WBP_ConfirmPopup",
+    "status": "missing"
+   }
+  ]
+ },
+ "summary": {
+  "found": 6,
+  "missing": 2,
+  "ambiguous": 1,
+  "inner": 1
+ },
+ "nativeSummary": {
+  "found": 1,
+  "missing": 2,
+  "ambiguous": 1
+ }
+}
