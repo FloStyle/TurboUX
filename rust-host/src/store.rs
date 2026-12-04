@@ -12,6 +12,13 @@ pub struct Store {
     gate: Mutex<()>,
     _lock: fs::File,
 }
+// The live service holds the store as its canvas store, which must be Debug.
+impl std::fmt::Debug for Store {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Store").field("root", &self.root).finish_non_exhaustive()
+    }
+}
+
 fn valid_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 80

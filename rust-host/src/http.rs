@@ -32,6 +32,21 @@ pub struct Host {
     key: String,
     monitor: Arc<Mutex<Value>>,
     ui: Arc<Mutex<crate::ui_session::UiSessions>>,
+    /// The live service (`turboux-live`): its router, jobs and MCP tools.
+    pub live: turboux_live::LiveState,
+}
+/// Start options of the host beyond the folders and the port.
+#[derive(Clone, Debug, Default)]
+pub struct ServeOptions {
+    /// Host name or address that clients use (`--host`); `None`: 127.0.0.1.
+    pub host: Option<String>,
+    /// Projects, demo and worker of the live service.
+    pub live: crate::live::LiveOptions,
+}
+/// True for the paths of the live router: it checks the session key through its identity
+/// provider, and it sets its own response headers (ranges and caching of the static files).
+fn live_path(path: &str) -> bool {
+    path == "/api/live" || path.starts_with("/api/live/") || path == "/live" || path.starts_with("/live/")
 }
 fn error(message: String) -> Response {
     let status = if message.contains("conflict") || message.contains("Stale revision") {
@@ -67,6 +82,7 @@ async fn guard(State(host): State<Host>, request: Request, next: Next) -> Respon
             .into_response();
     }
     let path = request.uri().path();
+    let live = live_path(path);
     if path == "/mcp" && !equal(header("authorization"), &format!("Bearer {}", host.token)) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -76,6 +92,7 @@ async fn guard(State(host): State<Host>, request: Request, next: Next) -> Respon
     }
     if path.starts_with("/api/")
         && path != "/api/session"
+        && !live
         && !equal(header("x-turboui-key"), &host.key)
     {
         return (
@@ -85,6 +102,9 @@ async fn guard(State(host): State<Host>, request: Request, next: Next) -> Respon
             .into_response();
     }
     let mut response = next.run(request).await;
+    if live {
+        return response;
+    }
     response
         .headers_mut()
         .insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
@@ -426,7 +446,18 @@ async fn asset(State(host): State<Host>, request: Request) -> Response {
 #[derive(Clone)]
 struct Mcp(Host);
 fn command_catalog() -> Value { serde_json::from_str(include_str!("command-catalog.json")).expect("packaged command catalog") }
-async fn tool_catalog()->Json<Value>{Json(json!(definitions()))}
+async fn tool_catalog()->Json<Value>{Json(json!(all_tools()))}
+/// Every MCP tool of the host: its own tools, then the four tools of the live service.
+fn all_tools() -> Vec<Tool> {
+    let mut tools = definitions();
+    tools.extend(turboux_live::mcp::tool_definitions());
+    tools
+}
+/// The MCP client acts with every role of the local session, as the key holder does.
+fn mcp_user() -> turboux_live::User {
+    use turboux_live::Role;
+    turboux_live::User { id: "mcp".into(), name: turboux_live::mcp::MCP_ACTOR.into(), roles: vec![Role::Viewer, Role::Commenter, Role::Editor, Role::Owner] }
+}
 fn session_catalog()->Value{serde_json::from_str(include_str!("session-catalog.json")).expect("packaged session catalog")}
 async fn ui_sync(State(host):State<Host>,Json(payload):Json<Value>)->Response{match host.ui.lock().unwrap().sync(&payload){Ok(v)=>Json(v).into_response(),Err(e)=>error(e)}}
 fn definitions() -> Vec<Tool> {
@@ -437,7 +468,7 @@ fn definitions() -> Vec<Tool> {
 }
 impl ServerHandler for Mcp {
     fn get_tool(&self, name: &str) -> Option<Tool> {
-        definitions().into_iter().find(|tool| tool.name == name)
+        all_tools().into_iter().find(|tool| tool.name == name)
     }
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
@@ -449,7 +480,7 @@ impl ServerHandler for Mcp {
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
         let mut result = ListToolsResult::default();
-        result.tools = definitions();
+        result.tools = all_tools();
         Ok(result)
     }
     async fn call_tool(
@@ -464,6 +495,14 @@ impl ServerHandler for Mcp {
             .unwrap_or_else(|| "MCP client".into());
         let started = Instant::now();
         let args = Value::Object(request.arguments.unwrap_or_default());
+        if let Some(reply) = turboux_live::mcp::call_tool(&self.0.live, &mcp_user(), &request.name, args.clone()).await {
+            let mut monitor = self.0.monitor.lock().unwrap();
+            monitor["lastClient"] = json!(actor);
+            monitor["lastOperation"] = json!(request.name);
+            monitor["elapsedMs"] = json!(started.elapsed().as_millis());
+            monitor["error"] = Value::Null;
+            return Ok(reply.into());
+        }
         let result = if request.name == "turboux_session_inspect" {
             self.0.ui.lock().unwrap().inspect(&args,session_catalog())
         } else if request.name == "turboux_session_command" {
@@ -561,6 +600,34 @@ pub async fn serve_ready(
     port: u16,
     ready: Option<std::sync::mpsc::Sender<String>>,
 ) -> Result<(), String> {
+    serve_with(root, data_root, port, ServeOptions::default(), ready).await
+}
+/// The bind address of a host name: a loopback name binds the loopback address. A wildcard
+/// address cannot pass the Host check, so it is refused.
+async fn bind_address(host: Option<&str>, port: u16) -> Result<std::net::SocketAddr, String> {
+    let Some(host) = host else {
+        return Ok((std::net::Ipv4Addr::LOCALHOST, port).into());
+    };
+    if ["0.0.0.0", "::", "", "[::]"].contains(&host) {
+        return Err("--host needs the name or address that clients use; a wildcard address cannot pass the Host check".into());
+    }
+    let name = if host == "localhost" { "127.0.0.1" } else { host.trim_start_matches('[').trim_end_matches(']') };
+    tokio::net::lookup_host((name, port))
+        .await
+        .map_err(|e| format!("{host}: {e}"))?
+        .next()
+        .ok_or_else(|| format!("{host}: no address"))
+}
+/// Serves the host: the application files, its API and MCP tools, and the live service.
+/// Stops on Ctrl+C: the live jobs and event streams stop first (at most 5 s), then requests
+/// in flight finish.
+pub async fn serve_with(
+    root: PathBuf,
+    data_root: PathBuf,
+    port: u16,
+    options: ServeOptions,
+    ready: Option<std::sync::mpsc::Sender<String>>,
+) -> Result<(), String> {
     let root = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
     let store = Arc::new(Store::open(&data_root)?);
     if store.read("skills", "turboui-workflow", None)?.is_none() {
@@ -601,29 +668,39 @@ pub async fn serve_ready(
         std::fs::write(&key_path, &value).map_err(|e| e.to_string())?;
         value
     };
-    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port))
+    let address = bind_address(options.host.as_deref(), port).await?;
+    let listener = tokio::net::TcpListener::bind(address)
         .await
         .map_err(|e| e.to_string())?;
-    let origin = format!(
-        "http://127.0.0.1:{}",
-        listener.local_addr().map_err(|e| e.to_string())?.port()
-    );
+    let bound = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let host_text = match options.host.as_deref() {
+        None => "127.0.0.1".to_owned(),
+        Some(h) if h.contains(':') && !h.starts_with('[') => format!("[{h}]"),
+        Some(h) => h.to_owned(),
+    };
+    let origin = format!("http://{host_text}:{bound}");
+    let key = uuid::Uuid::new_v4().to_string();
+    let live = crate::live::build(&root, &data_root, store.clone(), &key, &options.live)?;
     let host = Host {
+        live: live.clone(),
         store,
         root,
         origin: origin.clone(),
         token,
-        key: uuid::Uuid::new_v4().to_string(),
+        key,
         monitor: Arc::new(Mutex::new(
             json!({"lastClient":null,"lastOperation":null,"error":null}),
         )),
         ui: Arc::new(Mutex::new(crate::ui_session::UiSessions::default())),
     };
     let factory = host.clone();
+    let mut mcp_config = StreamableHttpServerConfig::default();
+    // The MCP transport checks the Host header itself: it must accept the origin of the host.
+    mcp_config.allowed_hosts = vec![format!("{host_text}:{bound}"), host_text.clone()];
     let service = StreamableHttpService::new(
         move || Ok(Mcp(factory.clone())),
         LocalSessionManager::default().into(),
-        StreamableHttpServerConfig::default(),
+        mcp_config,
     );
     let router = Router::new()
         .nest_service("/mcp", service)
@@ -651,15 +728,23 @@ pub async fn serve_ready(
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
             64 * 1024 * 1024,
         ))
-        .layer(middleware::from_fn_with_state(host.clone(), guard))
-        .with_state(host);
+        .with_state(host.clone())
+        // The live routes have their own body limits per route; the asset fallback stays last.
+        .merge(turboux_live::router(live.clone()))
+        .layer(middleware::from_fn_with_state(host, guard));
+    let projects = live.project_ids();
+    if !projects.is_empty() {
+        println!("Live projects: {}", projects.join(", "));
+    }
     println!("TurboUX Rust {origin} (MCP /mcp; key remains in data root)");
     if let Some(ready) = ready {
         let _ = ready.send(origin);
     }
     axum::serve(listener, router)
-        .with_graceful_shutdown(async {
+        .with_graceful_shutdown(async move {
             let _ = tokio::signal::ctrl_c().await;
+            // Event streams end and jobs stop first, so the graceful stop does not wait for them.
+            live.shutdown(std::time::Duration::from_secs(5)).await;
         })
         .await
         .map_err(|e| e.to_string())
