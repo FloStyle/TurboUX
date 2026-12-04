@@ -10,9 +10,10 @@
     "start": "node server/app.js",
     "check": "node --test tests/service.test.js",
     "package": "python tools/package-app.py",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p typed/runtime",
     "emit:typed": "node tools/package-typed.mjs",
-    "bundle:react": "node tools/package-react.mjs"
+    "bundle:react": "node tools/package-react.mjs",
+    "bundle:runtime": "node tools/package-runtime.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.2",
