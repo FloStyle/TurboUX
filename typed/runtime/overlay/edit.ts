@@ -2,7 +2,7 @@
 // resize, text, property box fields), snapping, and the text editor.
 
 import { O, SNAP, clone, live, save } from './ctx';
-import { autoPath, idInfo, inStageList, insId, lookupId, ownText, resolve, stageBox, stageEl, stateKey } from './page';
+import { autoPath, inStageList, insId, lookupId, ownText, stageBox, stageEl, stateKey } from './page';
 import { GRID, TOKENS, TOKEN_PROP, designRect, r2, tokenOf } from './facts';
 import { commitRecord, findRecord, previewRecord, pushOverrides, setPreview, undo, redo } from './store';
 import { textBox, toast } from './ui';
@@ -326,4 +326,3 @@ export function editKey(e: KeyboardEvent, leave: () => void): boolean {
   if (e.key === 'Delete' && cur) { removeSelectionRecord(); return true; }
   return !O.ui.inspect;
 }
-export { idInfo, resolve };

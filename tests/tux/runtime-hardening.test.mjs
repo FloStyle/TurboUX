@@ -218,7 +218,7 @@ test('concept picture: only a same-origin URL under /live/ after URL parsing', a
     await e.page.goto(e.srv.url + 'p.html', { ready: 'window.__tuxOverlay' });
     const origin = e.srv.url.replace(/\/$/, '');
     for (const url of ['//evil.example/live/a.png', 'http://evil.example/live/a.png', '/live/../x.png', '/live/%2e%2e/x.png', '/live/%2E%2e/%2e%2e/x.png', 'javascript:alert(1)',
-      '/other/a.png', 'data:image/png;base64,AAAA', 'blob:' + origin + '/x', origin.replace('127.0.0.1', 'localhost') + '/live/a.png', 'http://u:p@' + origin.slice(7) + '/live/a.png']) {
+      '/other/a.png', 'data:image/png;base64,AAAA', 'blob:' + origin + '/x', origin.replace('127.0.0.1', 'localhost') + '/live/a.png', 'http://' + 'u' + ':p@' + origin.slice(7) + '/live/a.png']) {
       await ev(`__tuxOverlay.live({ tux: 'concept', url: ${JSON.stringify(url)} })`);
       assert.equal(await ev('__tuxOverlay.concept()'), null, url);
       assert.equal(await ev('document.querySelectorAll("tux-concept").length'), 0, url);

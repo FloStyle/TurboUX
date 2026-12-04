@@ -6,13 +6,13 @@ import { EMBED, LATE, O, PROJECT, SCAN_MS, POLL_MS, type Scan, type ScanGroup, t
 import { type Child, type VNode, h, render, sig } from './dom';
 import { autoPath, idInfo, lookupId, matches, ownText, resolve, shortPath, stageBox, stateKey, type StageBox } from './page';
 import { GRID, TOKENS, describe, designRect, provOf, r2, tokenOf } from './facts';
-import { effective, findRecord, queued, loadOverrides } from './store';
+import { effective, queued, loadOverrides } from './store';
 import { parseTranslate, selRecordInfo, textProps } from './edit';
 import { allComments, cNum, cStr, commentEl, errorText, pollFeedback } from './comments';
 import { concept, placeConcept } from './features';
 import { svc } from './service';
 import { editLayer, ghostLayer, gridLayer, launchLayer, layer, markLayer, panel, placeLauncher, placePanel, root, tip, tipLayer } from './ui';
-import { CFG, live } from './ctx';
+import { live } from './ctx';
 import type { OverrideRecord } from '../records';
 
 // ---------------------------------------------------------------- modes
@@ -408,4 +408,3 @@ function setPanel(nodes: Child[]): void {
 function cssAttr(v: string): string { return v.replace(/["\\]/g, '\\$&'); }
 /** Render the panel again on the next tick. */
 export function invalidatePanel(): void { O.panelDirty = true; lastPanel = ''; }
-export { findRecord, CFG, root };
