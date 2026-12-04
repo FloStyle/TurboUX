@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "revision": 1,
+  "data": [],
+  "intents": [
+    {
+      "id": "key-left-key-right",
+      "label": "",
+      "pad": null,
+      "key": "Key_Left+Key_Right",
+      "states": [
+        "settings.main",
+        "settings.music.changed",
+        "settings.reset.focus"
+      ],
+      "source": "measured"
+    },
+    {
+      "id": "key-enter",
+      "label": "",
+      "pad": null,
+      "key": "Key_Enter",
+      "states": [
+        "settings.main",
+        "settings.music.changed",
+        "settings.reset.focus",
+        "reset.main"
+      ],
+      "source": "measured"
+    },
+    {
+      "id": "key-esc",
+      "label": "",
+      "pad": null,
+      "key": "Key_Esc",
+      "states": [
+        "settings.main",
+        "settings.music.changed",
+        "settings.reset.focus",
+        "reset.main"
+      ],
+      "source": "measured"
+    }
+  ],
+  "focus": {
+    "onOpen": null,
+    "afterBack": null,
+    "note": ""
+  },
+  "dependencies": [],
+  "reviewer": null
+}

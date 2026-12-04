@@ -1,0 +1,43 @@
+{
+ "index": null,
+ "screens": {},
+ "elements": {},
+ "assets": {},
+ "native": {
+  "title": [
+   {
+    "name": "WBP_TitleScreen",
+    "status": "no-index"
+   }
+  ],
+  "menu": [
+   {
+    "name": "WBP_MainMenu",
+    "status": "no-index"
+   }
+  ],
+  "collection": [
+   {
+    "name": "WBP_Collection",
+    "status": "no-index"
+   }
+  ],
+  "quit": [
+   {
+    "name": "WBP_ConfirmPopup",
+    "status": "no-index"
+   }
+  ]
+ },
+ "summary": {
+  "found": 0,
+  "missing": 0,
+  "ambiguous": 0,
+  "inner": 0
+ },
+ "nativeSummary": {
+  "found": 0,
+  "missing": 0,
+  "ambiguous": 0
+ }
+}

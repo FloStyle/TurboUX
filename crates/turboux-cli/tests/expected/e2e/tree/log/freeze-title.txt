@@ -1,0 +1,5 @@
+exit 0
+--- stdout
+  screen.json: revision 1, 1 intent(s) (1 measured)
+frozen title rev-1: 1 states, 5 element IDs, 1 assets, 1 intents, no bindings, tokens 5 on / 10 off, lint {} -> ROOT/proj/screens/title/rev-1
+--- stderr

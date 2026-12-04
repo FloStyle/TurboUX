@@ -1,0 +1,22 @@
+exit 0
+--- stdout
+asset.provenance       errors 0, warnings 1, info 4, new 0
+    49 uses of short inline data URIs (no file, not checked)
+    stats {"files":5,"usedAssets":5,"byProvenance":{"unknown":1,"ai-placeholder":3,"authored":1}}
+component.no-anonymous errors 0, warnings 0, info 0, new 0
+    stats {"clusters":0,"screens":0}
+grid.block-on-grid     errors 0, warnings 0, info 0, new 0
+    stats {"edgesChecked":194,"edgesOnGrid":194,"nearMiss":0,"offGrid":0}
+id.coverage            errors 0, warnings 0, info 3, new 0
+    stats {"screens":{"collection":"56% of 106 in 5 states","menu":"77% of 39 in 3 states","quit":"82% of 34 in 2 states","reset":"55% of 22 in 1 states","settings":"42% of 76 in 4 states","title":"67% of 3 in 1 states"}}
+nav.single-tabs        errors 0, warnings 0, info 0, new 0
+    stats {"statesWithActionBar":16,"statesWithATabAxis":5,"statesWithMoreThanOne":0}
+string.keyed           errors 0, warnings 6, info 0, new 0
+    stats {"pairs":3,"textsCompared":41,"translated":30,"identical":11,"identicalAllowed":4}
+token.no-raw-value     errors 0, warnings 1, info 0, new 0
+    mode: token registry (tokens/tokens.json)
+    stats {"registryRevision":1,"files":5,"scannedUses":20,"offRegistryUses":0,"inlineStyleAttrs":1}
+json: ROOT/out/lint.json
+report: ROOT/out/lint.html
+PASS: 15 findings, 0 new, 0 baseline keys fixed, 0 exceptions
+--- stderr

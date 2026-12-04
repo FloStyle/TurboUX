@@ -1,0 +1,263 @@
+{
+ "format": "turboui-scene",
+ "version": 1,
+ "coordinateSpace": "artboard",
+ "projectId": "live-demo",
+ "baseRevision": 1,
+ "viewport": {
+  "width": 1920,
+  "height": 1080,
+  "safeArea": 0.06
+ },
+ "tokens": {
+  "color.black.1": "#0b0d10",
+  "color.black.2": "#0b1117",
+  "color.black.3": "rgba(5,7,10,.72)",
+  "color.blue.1": "#2a313b",
+  "color.blue.2": "#3a4350",
+  "color.blue.3": "#3fa7d6",
+  "color.gray.1": "#14171c",
+  "color.gray.2": "#181b20",
+  "color.gray.3": "#1f242c",
+  "color.gray.4": "#262b33",
+  "color.gray.5": "#333a44",
+  "color.gray.6": "#8a929c",
+  "color.gray.7": "#a9b1bc",
+  "color.gray.8": "#c8ced6",
+  "color.red.1": "#d65a4a",
+  "color.white.1": "#f2f4f7",
+  "size.13": "13px",
+  "radius.4": "4px",
+  "radius.6": "6px"
+ },
+ "gridPresets": [],
+ "nodes": [
+  {
+   "id": "quit",
+   "type": "frame",
+   "name": "Quit confirm",
+   "grid": null,
+   "children": [
+    {
+     "id": "quit.popup",
+     "type": "card",
+     "name": "quit.popup",
+     "box": {
+      "x": 640,
+      "y": 340,
+      "width": 640,
+      "height": 400
+     },
+     "appearance": {
+      "fill": "#1f242c",
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "popup",
+     "children": []
+    },
+    {
+     "id": "quit.title",
+     "type": "card",
+     "name": "Quit the game?",
+     "box": {
+      "x": 690,
+      "y": 390,
+      "width": 540,
+      "height": 53
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 40,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "title",
+     "children": []
+    },
+    {
+     "id": "quit.text",
+     "type": "text",
+     "name": "Unsaved progress on this route is lost.",
+     "box": {
+      "x": 690,
+      "y": 467,
+      "width": 540,
+      "height": 135
+     },
+     "appearance": {
+      "ink": "#a9b1bc",
+      "fontSize": 26,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "text",
+     "children": []
+    },
+    {
+     "id": "quit.yes",
+     "type": "button",
+     "name": "Yes",
+     "box": {
+      "x": 690,
+      "y": 626,
+      "width": 258,
+      "height": 64
+     },
+     "appearance": {
+      "fill": "#2a313b",
+      "ink": "#f2f4f7",
+      "fontSize": 26,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "button",
+     "children": []
+    },
+    {
+     "id": "quit.no",
+     "type": "button",
+     "name": "No",
+     "box": {
+      "x": 972,
+      "y": 626,
+      "width": 258,
+      "height": 64
+     },
+     "appearance": {
+      "fill": "#3fa7d6",
+      "ink": "#0b1117",
+      "fontSize": 26,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "button",
+     "children": []
+    },
+    {
+     "id": "shared.header",
+     "type": "card",
+     "name": "shared.header",
+     "box": {
+      "x": 80,
+      "y": 60,
+      "width": 1760,
+      "height": 80
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "header",
+     "children": []
+    },
+    {
+     "id": "shared.title",
+     "type": "card",
+     "name": "Home",
+     "box": {
+      "x": 80,
+      "y": 73.5,
+      "width": 116.59,
+      "height": 53
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 40,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "title",
+     "children": []
+    },
+    {
+     "id": "shared.crumbs",
+     "type": "card",
+     "name": "DEMO GAME",
+     "box": {
+      "x": 220.59,
+      "y": 86.5,
+      "width": 117.36,
+      "height": 27
+     },
+     "appearance": {
+      "ink": "#a9b1bc",
+      "fontSize": 20,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "breadcrumb",
+     "children": []
+    },
+    {
+     "id": "shared.bar",
+     "type": "group",
+     "name": "shared.bar",
+     "box": {
+      "x": 80,
+      "y": 980,
+      "width": 1760,
+      "height": 40
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "action.bar",
+     "children": [
+      {
+       "id": "shared.bar.prompt[*]#0",
+       "type": "card",
+       "name": "shared.bar.prompt[*]",
+       "box": {
+        "x": 1522.88,
+        "y": 980,
+        "width": 152.7,
+        "height": 40
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 20,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "action.prompt",
+       "children": []
+      },
+      {
+       "id": "shared.bar.prompt[*]#1",
+       "type": "card",
+       "name": "shared.bar.prompt[*]",
+       "box": {
+        "x": 1715.58,
+        "y": 980,
+        "width": 124.42,
+        "height": 40
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 20,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "action.prompt",
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "losses": [
+  "Measured contract quit revision 1, state quit.main. Geometry is in artboard (design) pixels.",
+  "Live screen elements have no TurboUX control type: the type is derived from the component name.",
+  "Pictures, fonts, gradients, shadows and animations are not embedded. Only solid colors, font size and radius are carried.",
+  "Hidden elements and element IDs with no instance in this state are left out."
+ ],
+ "source": {
+  "kind": "contract",
+  "screen": "quit",
+  "revision": 1,
+  "state": "quit.main",
+  "date": "DATE",
+  "sha256": "41afa36656a50ddb0ca99f4f5708ed5a3201dd8b4ef18703d5d630ec3d98751f"
+ }
+}

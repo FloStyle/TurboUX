@@ -1,0 +1,45 @@
+
+.title-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.logo { width: 320px; height: 320px; display: block; }
+.game-name { margin: 0; font-size: var(--size-title); font-weight: 800; letter-spacing: .12em; }
+.press { font-size: var(--size-body); color: var(--ink-2); animation: blink 1.6s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.menu-panel { left: 80px; width: 410px; padding: 40px 0; display: flex; flex-direction: column; gap: 8px; }
+.menu-item { height: 72px; padding: 0 40px; display: flex; align-items: center; font-size: var(--size-body); font-weight: 600; color: var(--ink-2); }
+.menu-item.focus { background: var(--accent); color: var(--accent-ink); }
+.news { left: 530px; width: 1310px; padding: 40px; }
+.news-title { margin: 0 0 16px; font-size: var(--size-head); }
+.news-text { margin: 0; max-width: 900px; font-size: var(--size-body); line-height: 1.4; color: var(--ink-2); }
+.news-card { position: absolute; left: 40px; top: 220px; width: 1230px; height: 400px; background: var(--panel-2); border-radius: var(--radius); }
+.meta { position: absolute; left: 40px; bottom: 30px; font-size: var(--size-small); color: var(--ink-2); }
+.meta-build { color: var(--ink); }
+.collection { left: 80px; width: 1310px; padding: 0 40px 40px; }
+.tabs { display: flex; height: 64px; border-bottom: 2px solid var(--line); margin: 0 -40px 24px; padding: 0 40px; gap: 8px; }
+.tab { display: flex; align-items: center; padding: 0 28px; font-size: var(--size-body); color: var(--ink-2); }
+.tab.active { color: var(--ink); box-shadow: inset 0 -4px 0 var(--accent); }
+.list-head { margin: 0 0 20px; font-size: var(--size-body); color: var(--ink-2); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(3, 380px); gap: 25px; }
+.tile { height: 240px; background: var(--panel-2); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: var(--size-small); box-sizing: border-box; border: 3px solid transparent; }
+.tile.focus { border-color: var(--accent); }
+.tile img { width: 96px; height: 96px; }
+.tile .value { font-size: var(--size-head); font-weight: 700; }
+.detail { left: 1430px; width: 410px; padding: 40px; }
+.detail-name { margin: 0 0 12px; font-size: var(--size-head); }
+.detail-text { margin: 0; font-size: var(--size-small); color: var(--ink-2); line-height: 1.4; }
+.settings { left: 80px; width: 1760px; padding: 40px 0; }
+.row { height: 88px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; font-size: var(--size-body); }
+.row.focus { background: var(--panel-2); box-shadow: inset 6px 0 0 var(--accent); }
+.row .val { color: var(--accent); font-weight: 600; }
+.meter { display: inline-block; width: 300px; height: 12px; margin-left: 24px; background: var(--line); border-radius: 6px; vertical-align: middle; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.reset-button { color: var(--danger); font-weight: 600; }
+.veil { position: absolute; inset: 0; background: rgba(5, 7, 10, .72); }
+.popup { position: absolute; left: 640px; top: 340px; width: 640px; height: 400px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 24px; }
+.popup-title { margin: 0; font-size: var(--size-head); }
+.popup-text { margin: 0; font-size: var(--size-body); color: var(--ink-2); flex: 1; }
+.popup-buttons { display: flex; gap: 24px; }
+.popup-buttons div { flex: 1; height: 64px; display: flex; align-items: center; justify-content: center; font-size: var(--size-body); font-weight: 600; background: var(--panel-2); border-radius: var(--radius); }
+.popup-buttons div.focus { background: var(--accent); color: var(--accent-ink); }
+.demo-tools { flex: none; width: 300px; box-sizing: border-box; padding: 16px; background: #181b20; color: #c8ced6; font: 13px var(--font); display: flex; flex-direction: column; gap: 8px; }
+.demo-tools h2 { margin: 8px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #8a929c; }
+.demo-tools button { font: inherit; padding: 6px 8px; text-align: left; background: #262b33; color: inherit; border: 1px solid #333a44; border-radius: 4px; cursor: pointer; }

@@ -1,0 +1,471 @@
+{
+ "version": 1,
+ "revision": 1,
+ "date": "DATE",
+ "golden": "proj/golden",
+ "note": "Derived by tux components extract. mapped = a component name of the ID maps; candidate = a repeated unmapped cluster (possible one-off). Templates are sanitized outer HTML of one instance.",
+ "components": [
+  {
+   "id": "popup",
+   "title": "popup",
+   "pattern": "popup",
+   "selectors": [
+    ".popup"
+   ],
+   "instances": {
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "quit.popup",
+     "reset.popup"
+    ],
+    "state": "quit.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "title",
+   "title": "title",
+   "pattern": "title",
+   "selectors": [
+    ".popup-title",
+    ".game-name",
+    ".news-title",
+    ".list-head",
+    ".detail-name",
+    ".page-title"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 2,
+    "collection": 3,
+    "settings": 1,
+    "quit": 3,
+    "reset": 2
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "quit.title",
+     "reset.title",
+     "title.name",
+     "menu.news.title",
+     "collection.heading",
+     "collection.detail.name",
+     "shared.title"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "text",
+   "title": "text",
+   "pattern": "text",
+   "selectors": [
+    ".popup-text",
+    ".press",
+    ".news-text",
+    ".meta-build",
+    ".meta-region"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 3,
+    "quit": 4,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "quit.text",
+     "reset.text",
+     "title.press",
+     "menu.news.text",
+     "menu.meta.build",
+     "menu.meta.region"
+    ],
+    "state": "quit.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "button",
+   "title": "button",
+   "pattern": "button",
+   "selectors": [
+    ".popup .yes",
+    ".popup .no",
+    ".reset-button"
+   ],
+   "instances": {
+    "settings": 1,
+    "quit": 2,
+    "reset": 3
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "quit.yes",
+     "quit.no",
+     "reset.yes",
+     "reset.no",
+     "settings.reset"
+    ],
+    "state": "reset.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "image",
+   "title": "image",
+   "pattern": "image",
+   "selectors": [
+    ".logo"
+   ],
+   "instances": {
+    "title": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "title.logo"
+    ],
+    "state": "title.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "panel",
+   "title": "panel",
+   "pattern": "panel",
+   "selectors": [
+    ".menu-panel",
+    ".news",
+    ".collection",
+    ".detail",
+    ".settings"
+   ],
+   "instances": {
+    "menu": 2,
+    "collection": 2,
+    "settings": 1,
+    "quit": 2,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "menu.panel",
+     "menu.news",
+     "collection.panel",
+     "collection.detail",
+     "settings.panel"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "menu.item",
+   "title": "menu item",
+   "pattern": "menu",
+   "selectors": [
+    ".menu-item"
+   ],
+   "instances": {
+    "menu": 4,
+    "quit": 4
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "menu.item[*]"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "card",
+   "title": "card",
+   "pattern": "card",
+   "selectors": [
+    ".news-card"
+   ],
+   "instances": {
+    "menu": 1,
+    "quit": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "menu.news.card"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tabs",
+   "title": "tabs",
+   "pattern": "tabs",
+   "selectors": [
+    ".tabs"
+   ],
+   "instances": {
+    "collection": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.tabs"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tabs.item",
+   "title": "tabs item",
+   "pattern": "tabs",
+   "selectors": [
+    ".tabs .tab"
+   ],
+   "instances": {
+    "collection": 3
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.tabs.tab[*]"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tile.grid",
+   "title": "tile grid",
+   "pattern": "tile",
+   "selectors": [
+    ".grid"
+   ],
+   "instances": {
+    "collection": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.grid"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "tile",
+   "title": "tile",
+   "pattern": "tile",
+   "selectors": [
+    ".tile"
+   ],
+   "instances": {
+    "collection": 6
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "collection.tile[*]"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "option.row",
+   "title": "option row",
+   "pattern": "option",
+   "selectors": [
+    ".row"
+   ],
+   "instances": {
+    "settings": 5,
+    "reset": 5
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "settings.row[*]"
+    ],
+    "state": "settings.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "header",
+   "title": "header",
+   "pattern": "header",
+   "selectors": [
+    ".head"
+   ],
+   "instances": {
+    "menu": 1,
+    "collection": 1,
+    "settings": 1,
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.header"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "breadcrumb",
+   "title": "breadcrumb",
+   "pattern": "breadcrumb",
+   "selectors": [
+    ".crumbs"
+   ],
+   "instances": {
+    "menu": 1,
+    "collection": 1,
+    "settings": 1,
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.crumbs"
+    ],
+    "state": "menu.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "action.bar",
+   "title": "action bar",
+   "pattern": "action",
+   "selectors": [
+    ".bar"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 1,
+    "collection": 1,
+    "settings": 1,
+    "quit": 1,
+    "reset": 1
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.bar"
+    ],
+    "state": "title.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "action.prompt",
+   "title": "action prompt",
+   "pattern": "action",
+   "selectors": [
+    ".bar .prompt"
+   ],
+   "instances": {
+    "title": 1,
+    "menu": 2,
+    "collection": 3,
+    "settings": 3,
+    "quit": 2,
+    "reset": 2
+   },
+   "template": null,
+   "props": [],
+   "recipe": {
+    "root": null,
+    "size": null,
+    "css": [],
+    "ids": [
+     "shared.bar.prompt[*]"
+    ],
+    "state": "collection.items"
+   },
+   "status": "mapped"
+  }
+ ]
+}

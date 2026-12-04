@@ -33,4 +33,8 @@ turboux-contract = { path = "../turboux-contract" }
 # turboux-live = { path = "../turboux-live", optional = true }
 
 [dev-dependencies]
+# The end-to-end test (tests/e2e.rs): the normalization patterns, the hash of binary outputs,
+# and a number of the changed geometry.
+regex = { version = "=1.13.1", default-features = false, features = ["std", "unicode", "perf"] }
+sha2 = "=0.11.1"
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
