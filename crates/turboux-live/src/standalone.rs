@@ -592,13 +592,19 @@ pub async fn start(args: &Args) -> Result<Running, String> {
     let key = Arc::new(LocalKey::generate());
     let store = Arc::new(MiniStore::new(&data));
     let tool_root = args.app_root.clone();
-    let runner: Option<Arc<dyn ToolRunner>> = match &args.worker {
+    // Lint, tokens and provenance fill run in process; the other commands go to the worker.
+    let worker: Option<Arc<dyn ToolRunner>> = match &args.worker {
         None => None,
         Some(line) => Some(Arc::new(WorkerProcess::from_command_line(
             line,
             tool_root.clone().unwrap_or_else(|| cwd.clone()),
         )?)),
     };
+    let runner: Option<Arc<dyn ToolRunner>> = Some(Arc::new(crate::jobs::ToolSet::new(
+        crate::jobs::in_process_tools(),
+        worker,
+    )));
+
     let live = LiveState::new(LiveConfig {
         projects: args.projects.clone(),
         identity: key.clone() as Arc<dyn IdentityProvider>,

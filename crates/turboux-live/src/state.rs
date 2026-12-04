@@ -66,8 +66,8 @@ pub struct LiveConfig {
     pub runner: Option<Arc<dyn ToolRunner>>,
     /// The host store of saved canvas projects.
     pub canvas_store: Option<Arc<dyn CanvasStore>>,
-    /// Folder of the tooling (`tux/runtime`, `tux/commands/build.mjs`): a change there gives a
-    /// new live page build.
+    /// Folder of the tooling: its `tux/runtime` scripts (when present) are the page runtime of
+    /// the live page builds; else the scripts embedded in `turboux-build`.
     pub tool_root: Option<PathBuf>,
     /// Limits of concurrent work.
     pub limits: Limits,
@@ -83,7 +83,7 @@ pub(crate) struct Inner {
     pub pulse: Pulse,
     pub hub: Arc<Hub>,
     pub canvas_store: Option<Arc<dyn CanvasStore>>,
-    pub tool_root: Option<PathBuf>,
+
     pub heavy: Semaphore,
     pub thumbs: Semaphore,
     pub uploads: Semaphore,
@@ -94,6 +94,7 @@ pub(crate) struct Inner {
     pub builds: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     pub audit: Mutex<()>,
     pub stop: watch::Sender<bool>,
+    pub runtime: Arc<turboux_build::Runtime>,
 }
 
 /// The state of the router. Cheap to clone.
@@ -123,6 +124,15 @@ impl LiveState {
     /// that breaks the rule or a duplicate ID. Must run inside a Tokio runtime (jobs spawn tasks).
     pub fn new(config: LiveConfig) -> Result<LiveState, String> {
         let registry = Registry::open(&config.projects)?;
+        // The page runtime of the tooling folder when it has one (a newer bundle), else the
+        // scripts embedded in turboux-build.
+        let runtime = config
+            .tool_root
+            .as_ref()
+            .map(|r| r.join("tux").join("runtime"))
+            .filter(|d| d.is_dir())
+            .and_then(|d| turboux_build::Runtime::from_dir(d.as_path()).ok())
+            .unwrap_or_else(turboux_build::Runtime::embedded);
         let hub = Arc::new(Hub::default());
         let jobs_hub = hub.clone();
         let jobs = Arc::new(Jobs::new(config.runner, move |e| {
@@ -141,7 +151,7 @@ impl LiveState {
             pulse: Pulse::default(),
             hub,
             canvas_store: config.canvas_store,
-            tool_root: config.tool_root,
+
             heavy: Semaphore::new(config.limits.heavy_reads.max(1)),
             thumbs: Semaphore::new(config.limits.thumbnails.max(1)),
             uploads: Semaphore::new(config.limits.uploads.max(1)),
@@ -152,6 +162,7 @@ impl LiveState {
             builds: Mutex::new(HashMap::new()),
             audit: Mutex::new(()),
             stop: watch::channel(false).0,
+            runtime: Arc::new(runtime),
         })))
     }
 

@@ -20,7 +20,6 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use turboux_core::storage::ProjectPath;
 
 use crate::error::{ApiError, ApiResult};
-use crate::jobs::{plain, LogSink};
 use crate::project::{Project, Stamp};
 use crate::state::LiveState;
 
@@ -35,7 +34,6 @@ pub const MAX_PNG: u64 = 64 * 1024 * 1024;
 /// Longest live page build.
 pub const BUILD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 /// The page config of the build: the service base goes right after it.
-const CONFIG_TAG: &[u8] = b"<script id=\"tux-config\">";
 
 /// Media type of a file name (`MIME` of the reference).
 pub fn mime(name: &str) -> &'static str {
@@ -215,184 +213,33 @@ pub async fn send_file(
     Ok(res)
 }
 
-/// Files whose change gives a new live page build (`signature` of the reference), as
-/// project-relative names with their stamps, then the tooling files.
-fn signature(p: &Project, tool_root: Option<&Path>) -> ApiResult<String> {
-    let m = p.manifest()?;
-    let mut parts: Vec<String> = Vec::new();
-    let add = |rel: &str, parts: &mut Vec<String>| {
-        let st = p.stamp(rel);
-        parts.push(format!(
-            "{rel}:{}",
-            st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))
-        ));
-    };
-    let rules = m.rules_dir().to_owned();
-    for f in [
-        "project.json".to_owned(),
-        m.value.shell.clone(),
-        m.states_file().to_owned(),
-        "flow.json".to_owned(),
-        m.provenance_file().to_owned(),
-        "overrides.json".to_owned(),
-        format!("{rules}/grid.json"),
-        "golden/index.json".to_owned(),
-        "tokens/tokens.json".to_owned(),
-        "components/components.json".to_owned(),
-    ] {
-        add(&f, &mut parts);
-    }
-    fn walk(p: &Project, dir: &str, depth: u8, parts: &mut Vec<String>) {
-        for e in p.list(dir).unwrap_or_default() {
-            let rel = format!("{dir}/{}", e.name);
-            if e.kind == turboux_core::storage::EntryKind::Dir {
-                if depth < 4 {
-                    walk(p, &rel, depth + 1, parts);
-                }
-            } else {
-                let st = p.stamp(&rel);
-                parts.push(format!(
-                    "{rel}:{}",
-                    st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))
-                ));
-            }
-        }
-    }
-    for d in [
-        "styles",
-        "modules",
-        "embedded",
-        m.ids_dir(),
-        "components/templates",
-    ] {
-        walk(p, d, 0, &mut parts);
-    }
-    if let Some(root) = tool_root {
-        let mut files: Vec<PathBuf> = std::fs::read_dir(root.join("tux").join("runtime"))
-            .map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect())
-            .unwrap_or_default();
-        files.sort();
-        files.push(root.join("tux").join("commands").join("build.mjs"));
-        for f in files {
-            let st = Stamp::of(&f);
-            let name = f
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            parts.push(format!(
-                "tool/{name}:{}",
-                st.map_or_else(|| "-".to_owned(), |s| format!("{}:{}", s.len, s.millis()))
-            ));
-        }
-    }
-    Ok(parts.join("|"))
-}
-
-const BUILD_DIR: &str = ".turboux/build/dev";
-
-/// The live page, built again when a source file changed. Returns the page bytes and the
-/// build date.
+/// The live page of a project: the cached build of `turboux-build` (`.turboux/build/dev`),
+/// built again when one of its inputs changed, with the service base of this server and no
+/// per-request data (the page reads overrides, comments and provenance from the service). One
+/// build per project at a time. Returns the page bytes and the build date.
 async fn play_page(st: &LiveState, p: Arc<Project>) -> ApiResult<(Vec<u8>, String)> {
     let lock = {
         let mut builds = crate::state::lock(&st.inner().builds);
         builds.entry(p.id.as_str().to_owned()).or_default().clone()
     };
     let _one = lock.lock().await;
-    let tool_root = st.inner().tool_root.clone();
-    let pp = p.clone();
-    let (sig, stored, has_page) =
-        tokio::task::spawn_blocking(move || -> ApiResult<(String, Option<String>, bool)> {
-            let sig = signature(&pp, tool_root.as_deref())?;
-            let stored = pp
-                .read_bytes(&format!("{BUILD_DIR}/signature.txt"), 1 << 20)?
-                .map(|b| String::from_utf8_lossy(&b).into_owned());
-            Ok((sig, stored, pp.exists(&format!("{BUILD_DIR}/index.html"))))
-        })
+    let runtime = st.inner().runtime.clone();
+    let dir = p.root().to_path_buf();
+    let base = format!("/api/live/{}", p.id);
+    let page = tokio::task::spawn_blocking(move || turboux_build::live_page(&dir, &base, &runtime))
         .await
-        .map_err(|_| ApiError::status(500, "build check failed"))??;
-    if !has_page || stored.as_deref() != Some(sig.as_str()) {
-        let Some(runner) = st.inner().jobs.runner() else {
-            if has_page {
-                return read_page(&p).await;
-            }
-            return Err(ApiError::Unavailable(
-                "worker not available: the live page has no build yet".to_owned(),
-            ));
-        };
-        let out = p
-            .root()
-            .join(".turboux")
-            .join("build")
-            .join("dev")
-            .join("index.html");
-        let args = vec![
-            "build".to_owned(),
-            "--project".to_owned(),
-            plain(p.root()),
-            "--out".to_owned(),
-            plain(&out),
-        ];
-        let log: Arc<std::sync::Mutex<Vec<String>>> = Arc::default();
-        let l2 = log.clone();
-        let sink = LogSink::new(move |line| {
-            let mut g = crate::state::lock(&l2);
-            if g.len() < 200 {
-                g.push(line.to_owned());
-            }
-        });
-        let run = runner.run(&args, sink, st.stop_signal());
-        let code = tokio::time::timeout(BUILD_TIMEOUT, run).await.unwrap_or(-1);
-        if code != 0 {
-            let lines = crate::state::lock(&log)
-                .iter()
-                .rev()
-                .take(5)
-                .rev()
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(" / ");
-            eprintln!("turboux-live: live page build of {} failed: {lines}", p.id);
-            return Err(ApiError::status(
-                500,
-                "The live page build failed: see the server log",
-            ));
-        }
-        let rel = ProjectPath::new(&format!("{BUILD_DIR}/signature.txt"))?;
-        use turboux_core::storage::ProjectStore;
-        p.store.write_blob(&rel, sig.as_bytes(), 1 << 20)?;
-    }
-    read_page(&p).await
-}
-
-async fn read_page(p: &Project) -> ApiResult<(Vec<u8>, String)> {
-    let rel = ProjectPath::new(&format!("{BUILD_DIR}/index.html"))?;
-    let abs = p.resolve(&rel)?;
-    let bytes = tokio::fs::read(&abs)
+        .map_err(|_| ApiError::status(500, "The live page build failed"))?
+        .map_err(|e| {
+            eprintln!("turboux-live: live page build of {} failed: {e}", p.id);
+            ApiError::status(500, "The live page build failed: see the server log")
+        })?;
+    let bytes = tokio::fs::read(&page.file)
         .await
         .map_err(|_| ApiError::status(500, "The live page build is missing"))?;
-    let date = Stamp::of(&abs).map_or_else(String::new, |s| {
+    let date = Stamp::of(&page.file).map_or_else(String::new, |s| {
         turboux_core::validate::iso_from_millis(s.millis())
     });
-    Ok((inject_service(&bytes, p.id.as_str()), date))
-}
-
-/// Adds the service base of this server right after the page config.
-pub fn inject_service(page: &[u8], id: &str) -> Vec<u8> {
-    let script = format!("<script id=\"tux-service\">Object.assign(window.__TUX__=window.__TUX__||{{}},{{\"service\":{{\"base\":\"/api/live/{id}\"}}}});</script>");
-    let at = find(page, CONFIG_TAG).and_then(|start| {
-        find(page.get(start..).unwrap_or(&[]), b"</script>")
-            .map(|end| start + end + b"</script>".len())
-    });
-    let at = at.or_else(|| find(page, b"</head>")).unwrap_or(0);
-    let mut out = Vec::with_capacity(page.len() + script.len());
-    out.extend_from_slice(page.get(..at).unwrap_or(&[]));
-    out.extend_from_slice(script.as_bytes());
-    out.extend_from_slice(page.get(at..).unwrap_or(&[]));
-    out
-}
-
-fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    hay.windows(needle.len()).position(|w| w == needle)
+    Ok((bytes, date))
 }
 
 fn with_headers(mut res: Response, extra: &[(&'static str, &str)]) -> Response {
@@ -706,17 +553,5 @@ mod tests {
         assert_eq!(percent_decode("%ZZ"), None);
         assert_eq!(percent_decode("%C3"), None);
         assert_eq!(percent_decode("%"), None);
-    }
-
-    #[test]
-    fn the_service_base_goes_after_the_config() {
-        let page = b"<html><head><script id=\"tux-config\">window.__TUX__ = {};</script><script id=\"tux-live\"></script></head>";
-        let out = String::from_utf8(inject_service(page, "p")).unwrap_or_default();
-        let config = out.find("tux-config").unwrap_or(0);
-        let service = out
-            .find("\"service\":{\"base\":\"/api/live/p\"}")
-            .unwrap_or(0);
-        let live = out.find("tux-live").unwrap_or(0);
-        assert!(config < service && service < live, "{out}");
     }
 }

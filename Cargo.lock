@@ -1253,7 +1253,9 @@ dependencies = [
  "tokio",
  "tower",
  "tower-http",
+ "turboux-build",
  "turboux-core",
+ "turboux-lint",
  "uuid",
 ]
 

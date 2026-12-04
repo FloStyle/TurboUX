@@ -80,6 +80,13 @@ pub trait ToolRunner: Send + Sync + fmt::Debug {
         log: LogSink,
         cancel: watch::Receiver<bool>,
     ) -> BoxFuture<'a, i32>;
+
+    /// True when the runner can run the command `name` (the first argument). A job whose
+    /// commands a runner cannot run answers "worker not available" before it starts.
+    fn handles(&self, name: &str) -> bool {
+        let _ = name;
+        true
+    }
 }
 
 /// A tooling command that runs in process (implemented by the Rust tooling crates; the shape
@@ -90,6 +97,41 @@ pub trait CliTool: Send + Sync + fmt::Debug {
     /// Runs the command with its arguments (the command name excluded); writes its output to
     /// `out`; returns the exit code. Runs on a blocking thread.
     fn run(&self, args: &[String], out: &mut dyn std::io::Write) -> i32;
+}
+
+/// The commands of `turboux-lint` (`lint`, `tokens`, `provenance`) as in-process tools. The
+/// `components extract` command of that crate needs the browser capture of the templates, so
+/// it stays with the worker.
+#[derive(Debug, Clone, Copy)]
+pub struct LintTool(pub &'static str);
+
+/// The in-process tools of the merged tooling crates.
+pub fn in_process_tools() -> Vec<Arc<dyn CliTool>> {
+    ["lint", "tokens", "provenance"]
+        .into_iter()
+        .map(|n| Arc::new(LintTool(n)) as Arc<dyn CliTool>)
+        .collect()
+}
+
+impl CliTool for LintTool {
+    fn name(&self) -> &str {
+        self.0
+    }
+    fn run(&self, args: &[String], out: &mut dyn std::io::Write) -> i32 {
+        match turboux_lint::cli::run_command(self.0, args, out) {
+            Ok(code) => i32::from(code),
+            Err(e) => {
+                let _ = std::io::Write::write_fmt(
+                    out,
+                    format_args!(
+                        "error: {e}
+"
+                    ),
+                );
+                1
+            }
+        }
+    }
 }
 
 /// In-process commands first, the fallback runner for the others.
@@ -127,6 +169,11 @@ impl std::io::Write for LineWriter {
 }
 
 impl ToolRunner for ToolSet {
+    fn handles(&self, name: &str) -> bool {
+        self.tools.iter().any(|t| t.name() == name)
+            || self.fallback.as_ref().is_some_and(|f| f.handles(name))
+    }
+
     fn run<'a>(
         &'a self,
         args: &'a [String],
@@ -1025,7 +1072,13 @@ impl Jobs {
         let args = check()?;
         let plan = plan(&p, &args)?;
         let runner = self.runner.clone();
-        if runner.is_none() && plan.steps.iter().any(|s| matches!(s, Step::Tool { .. })) {
+        let runnable = plan.steps.iter().all(|s| match s {
+            Step::Tool { args, .. } => runner
+                .as_ref()
+                .is_some_and(|r| r.handles(args.first().map_or("", String::as_str))),
+            Step::CopySource { .. } => true,
+        });
+        if !runnable {
             return Err(ApiError::Unavailable(
                 "worker not available: start the server with a worker to run jobs".to_owned(),
             ));
