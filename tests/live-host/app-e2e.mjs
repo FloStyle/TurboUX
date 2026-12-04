@@ -434,6 +434,7 @@ async function smallRun() {
     await t.shot('w1366-open');
     await t.fit(); await t.dblclick('section.screen-frame[data-screen="collection"] header');
     check('1366: the Live view opens', await viewReady(t));
+    check('1366: the Layers tree follows the page (collection elements)', await t.until(`return [...document.querySelectorAll('.live-layers .lv-layer')].some(b => b.dataset.key?.startsWith('collection.'))`, 8000), await t.run(`return [...document.querySelectorAll('.live-layers .lv-layer')].slice(0, 4).map(b => b.dataset.key).join(',')`));
     const fit = await t.run(`const vw = innerWidth; const out = [...document.querySelectorAll('.live-bar > *:not([hidden]), .live-states > *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > vw + 1).map(e => e.textContent); return out`);
     check('1366: the Live bar fits the window', !fit.length, JSON.stringify(fit));
     await t.shot('w1366-live');
