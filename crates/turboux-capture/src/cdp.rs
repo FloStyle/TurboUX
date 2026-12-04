@@ -393,8 +393,15 @@ pub struct PageSender {
 
 impl PageSender {
     /// Sends one call with a time limit.
-    pub async fn send(&self, method: &str, params: Value, timeout: Duration) -> CaptureResult<Value> {
-        self.conn.send(method, params, Some(&self.session), timeout).await
+    pub async fn send(
+        &self,
+        method: &str,
+        params: Value,
+        timeout: Duration,
+    ) -> CaptureResult<Value> {
+        self.conn
+            .send(method, params, Some(&self.session), timeout)
+            .await
     }
 }
 

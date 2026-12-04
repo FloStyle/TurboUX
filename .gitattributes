@@ -9,3 +9,6 @@
 # Rust contract fixtures and generated TypeScript types are compared byte for byte.
 crates/turboux-core/tests/fixtures/** -text
 typed/generated/** text eol=lf
+# Expected outputs of the capture tests are compared byte for byte.
+crates/turboux-capture/tests/expected/** -text
+crates/turboux-capture/tests/intake/** -text

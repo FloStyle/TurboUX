@@ -444,6 +444,13 @@ impl Browser {
         let _ = tokio::task::spawn_blocking(move || drop(self)).await;
     }
 
+    /// Stops the process tree at once, with no `Browser.close` (a page that loops or grows
+    /// with no end may not answer), then removes the profile folder. Never fails.
+    pub async fn kill(self) {
+        self.conn.abort();
+        let _ = tokio::task::spawn_blocking(move || drop(self)).await;
+    }
+
     /// Stops the tree now and removes the profile (sync; used by close and drop).
     fn stop_now(&mut self) {
         if let Some(g) = &self.guard {

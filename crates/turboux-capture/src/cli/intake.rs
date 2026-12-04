@@ -31,7 +31,11 @@ pub fn run(args: &[String], out: &mut dyn Write) -> Result<ExitCode, CliError> {
 
 fn name_ok(n: &str) -> bool {
     let b = n.as_bytes();
-    !b.is_empty() && b.len() <= 80 && b.first().is_some_and(u8::is_ascii_alphanumeric) && b.iter().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(c))
+    !b.is_empty()
+        && b.len() <= 80
+        && b.first().is_some_and(u8::is_ascii_alphanumeric)
+        && b.iter()
+            .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(c))
 }
 
 fn read_json(p: &Path) -> Option<Value> {
@@ -61,7 +65,11 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
     };
     let name = match f.string("name") {
         Some(n) if name_ok(n) => n.to_owned(),
-        _ => return Err(CliError("--name <name> is required (letters, digits, . _ -)".to_owned())),
+        _ => {
+            return Err(CliError(
+                "--name <name> is required (letters, digits, . _ -)".to_owned(),
+            ))
+        }
     };
     let cwd = cwd()?;
     let pdir = absolute(&cwd, project);
@@ -69,8 +77,11 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
     if !manifest_file.is_file() {
         return Err(CliError(format!("no project.json in {}", pdir.display())));
     }
-    let bytes = std::fs::read(&manifest_file).map_err(|e| CliError(format!("project.json: {e}")))?;
-    let manifest = Document::<ProjectManifest>::load(&bytes).map_err(|e| CliError(format!("project.json is not valid: {e}")))?.value;
+    let bytes =
+        std::fs::read(&manifest_file).map_err(|e| CliError(format!("project.json: {e}")))?;
+    let manifest = Document::<ProjectManifest>::load(&bytes)
+        .map_err(|e| CliError(format!("project.json is not valid: {e}")))?
+        .value;
     let dir = pdir.join("intake").join(&name);
     let file = match f.string("file") {
         Some(p) => absolute(&cwd, p),
@@ -83,10 +94,20 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
     let grid = normalize_grid(read_json(&rules.join("grid.json")).as_ref());
     let nav = read_json(&rules.join("navigation.json"));
     let registry = read_json(&pdir.join("tokens").join("tokens.json"));
-    let dim = |v: Option<f64>, d: u32| v.filter(|x| *x > 0.0 && *x <= 16384.0).map_or(d, |x| x as u32);
-    let size = [dim(manifest.stage.design_width, 1920), dim(manifest.stage.design_height, 1080)];
+    let dim = |v: Option<f64>, d: u32| {
+        v.filter(|x| *x > 0.0 && *x <= 16384.0)
+            .map_or(d, |x| x as u32)
+    };
+    let size = [
+        dim(manifest.stage.design_width, 1920),
+        dim(manifest.stage.design_height, 1080),
+    ];
     let settle = match f.string("settle") {
-        Some(s) => s.trim().parse::<f64>().map_err(|_| CliError(format!("bad --settle \"{s}\"")))?.clamp(0.0, 60_000.0) as u64,
+        Some(s) => s
+            .trim()
+            .parse::<f64>()
+            .map_err(|_| CliError(format!("bad --settle \"{s}\"")))?
+            .clamp(0.0, 60_000.0) as u64,
         None => 800,
     };
     let opts = CheckOptions {
@@ -96,7 +117,12 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
         size,
         settle_ms: settle,
         http_ports: f.ports("http-port", &[0]).map_err(CliError)?,
-        cdp_port: f.ports("cdp-port", &[0]).map_err(CliError)?.first().copied().unwrap_or(0),
+        cdp_port: f
+            .ports("cdp-port", &[0])
+            .map_err(CliError)?
+            .first()
+            .copied()
+            .unwrap_or(0),
         grid,
         nav,
         registry,
@@ -112,24 +138,84 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
     let rep = &r.report;
     let g = &rep.grid;
     say(out, &format!("intake {name}: {}", dir.display()));
-    say(out, &format!("  page \"{}\", {} elements, {} blocks", rep.page.title, rep.page.elements, r.block_count));
-    say(out, &format!("  grid: {}", if g.configured { format!("{} edges, {} on a line, {} near miss, {} off", g.edges, g.on, g.near, g.off) } else { "not configured".to_owned() }));
-    let axes = rep.navigation.axes.iter().map(|a| a.axis.as_str()).collect::<Vec<_>>().join(", ");
     say(
         out,
-        &format!("  navigation: {}{}", if axes.is_empty() { "no tab axis" } else { &axes }, if rep.navigation.tab_axes > 1 { " (DOUBLE NAVIGATION)" } else { "" }),
+        &format!(
+            "  page \"{}\", {} elements, {} blocks",
+            rep.page.title, rep.page.elements, r.block_count
+        ),
     );
-    let computed = rep.tokens.computed.iter().map(|(k, v)| format!("{k} {}", v.len())).collect::<Vec<_>>().join(", ");
+    say(
+        out,
+        &format!(
+            "  grid: {}",
+            if g.configured {
+                format!(
+                    "{} edges, {} on a line, {} near miss, {} off",
+                    g.edges, g.on, g.near, g.off
+                )
+            } else {
+                "not configured".to_owned()
+            }
+        ),
+    );
+    let axes = rep
+        .navigation
+        .axes
+        .iter()
+        .map(|a| a.axis.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    say(
+        out,
+        &format!(
+            "  navigation: {}{}",
+            if axes.is_empty() {
+                "no tab axis"
+            } else {
+                &axes
+            },
+            if rep.navigation.tab_axes > 1 {
+                " (DOUBLE NAVIGATION)"
+            } else {
+                ""
+            }
+        ),
+    );
+    let computed = rep
+        .tokens
+        .computed
+        .iter()
+        .map(|(k, v)| format!("{k} {}", v.len()))
+        .collect::<Vec<_>>()
+        .join(", ");
     let src: usize = rep.tokens.source.values().map(Vec::len).sum();
-    say(out, &format!("  raw values: {computed} distinct computed off-token; page text {src}"));
-    let dash = |v: Vec<String>| if v.is_empty() { "-".to_owned() } else { v.join(", ") };
+    say(
+        out,
+        &format!("  raw values: {computed} distinct computed off-token; page text {src}"),
+    );
+    let dash = |v: Vec<String>| {
+        if v.is_empty() {
+            "-".to_owned()
+        } else {
+            v.join(", ")
+        }
+    };
     let mut failed: Vec<String> = Vec::new();
     for x in &rep.fonts.failed {
         if !failed.contains(x) {
             failed.push(x.clone());
         }
     }
-    say(out, &format!("  fonts: used {}; not in registry {}; failed {}", dash(rep.fonts.used.clone()), dash(rep.fonts.not_in_registry.clone()), dash(failed)));
+    say(
+        out,
+        &format!(
+            "  fonts: used {}; not in registry {}; failed {}",
+            dash(rep.fonts.used.clone()),
+            dash(rep.fonts.not_in_registry.clone()),
+            dash(failed)
+        ),
+    );
     say(
         out,
         &format!(
@@ -138,7 +224,11 @@ pub fn run_code(args: &[String], out: &mut dyn Write) -> CliResult {
             rep.network.blocked.len(),
             rep.network.missing.len(),
             rep.errors.len(),
-            if r.wrote_spec { "written" } else { "kept (exists)" }
+            if r.wrote_spec {
+                "written"
+            } else {
+                "kept (exists)"
+            }
         ),
     );
     Ok(0)

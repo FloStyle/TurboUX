@@ -1,0 +1,483 @@
+{
+ "action.bar": {
+  "html": "<footer class=\"bar\"><div class=\"prompt\"><img alt=\"\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NiIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDU2IDQwIj48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iNTQiIGhlaWdodD0iMzgiIHJ4PSI2IiBmaWxsPSIjMmEzMTNiIiBzdHJva2U9IiNhOWIxYmMiIHN0cm9rZS13aWR0aD0iMiIvPjx0ZXh0IHg9IjI4IiB5PSIyNyIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmMmY0ZjciPkFueTwvdGV4dD48L3N2Zz4=\"><span>Start</span></div></footer>",
+  "size": 542,
+  "props": [
+   {
+    "name": "img",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "span",
+    "kind": "text",
+    "sample": "Start"
+   }
+  ],
+  "classes": [
+   "bar"
+  ],
+  "tag": "footer",
+  "rect": [
+   80,
+   980,
+   1760,
+   40
+  ]
+ },
+ "action.prompt": {
+  "html": "<div class=\"prompt\"><img alt=\"\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMzgiIGhlaWdodD0iMzgiIHJ4PSI2IiBmaWxsPSIjMmEzMTNiIiBzdHJva2U9IiNhOWIxYmMiIHN0cm9rZS13aWR0aD0iMiIvPjx0ZXh0IHg9IjIwIiB5PSIyNyIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmMmY0ZjciPlE8L3RleHQ+PC9zdmc+\"><img alt=\"\" src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMzgiIGhlaWdodD0iMzgiIHJ4PSI2IiBmaWxsPSIjMmEzMTNiIiBzdHJva2U9IiNhOWIxYmMiIHN0cm9rZS13aWR0aD0iMiIvPjx0ZXh0IHg9IjIwIiB5PSIyNyIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmMmY0ZjciPkU8L3RleHQ+PC9zdmc+\"><span>Tabs</span></div>",
+  "size": 973,
+  "props": [
+   {
+    "name": "img",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "img_2",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "span",
+    "kind": "text",
+    "sample": "Tabs"
+   }
+  ],
+  "classes": [
+   "prompt"
+  ],
+  "tag": "div",
+  "rect": [
+   1380.11,
+   980,
+   138.66,
+   40
+  ]
+ },
+ "breadcrumb": {
+  "html": "<span class=\"crumbs\">DEMO GAME</span>",
+  "size": 37,
+  "props": [
+   {
+    "name": "crumbs",
+    "kind": "text",
+    "sample": "DEMO GAME"
+   }
+  ],
+  "classes": [
+   "crumbs"
+  ],
+  "tag": "span",
+  "rect": [
+   220.59,
+   86.5,
+   117.36,
+   27
+  ]
+ },
+ "button": {
+  "html": "<div class=\"yes\">Yes</div>",
+  "size": 26,
+  "props": [
+   {
+    "name": "yes",
+    "kind": "text",
+    "sample": "Yes"
+   }
+  ],
+  "classes": [
+   "yes"
+  ],
+  "tag": "div",
+  "rect": [
+   690,
+   626,
+   258,
+   64
+  ]
+ },
+ "card": {
+  "html": "<div class=\"news-card\"></div>",
+  "size": 29,
+  "props": [],
+  "classes": [
+   "news-card"
+  ],
+  "tag": "div",
+  "rect": [
+   570,
+   400,
+   1230,
+   400
+  ]
+ },
+ "header": {
+  "html": "<header class=\"head\"><h1 class=\"page-title\">Home</h1><span class=\"crumbs\">DEMO GAME</span></header>",
+  "size": 99,
+  "props": [
+   {
+    "name": "page-title",
+    "kind": "text",
+    "sample": "Home"
+   },
+   {
+    "name": "crumbs",
+    "kind": "text",
+    "sample": "DEMO GAME"
+   }
+  ],
+  "classes": [
+   "head"
+  ],
+  "tag": "header",
+  "rect": [
+   80,
+   60,
+   1760,
+   80
+  ]
+ },
+ "image": {
+  "html": "<img class=\"logo\" src=\"img/logo.svg\" alt=\"\">",
+  "size": 44,
+  "props": [
+   {
+    "name": "logo",
+    "kind": "image",
+    "sample": null
+   }
+  ],
+  "classes": [
+   "logo"
+  ],
+  "tag": "img",
+  "rect": [
+   800,
+   296,
+   320,
+   320
+  ]
+ },
+ "menu.item": {
+  "html": "<div class=\"menu-item focus\">Play</div>",
+  "size": 39,
+  "props": [
+   {
+    "name": "menu-item",
+    "kind": "text",
+    "sample": "Play"
+   }
+  ],
+  "classes": [
+   "menu-item",
+   "focus"
+  ],
+  "tag": "div",
+  "rect": [
+   80,
+   220,
+   410,
+   72
+  ]
+ },
+ "option.row": {
+  "html": "<div class=\"row focus\"><span class=\"label\">Master volume</span><span><span class=\"val\">8</span><span class=\"meter\"><i style=\"width:80%\"></i></span></span></div>",
+  "size": 160,
+  "props": [
+   {
+    "name": "label",
+    "kind": "text",
+    "sample": "Master volume"
+   },
+   {
+    "name": "val",
+    "kind": "text",
+    "sample": "8"
+   }
+  ],
+  "classes": [
+   "row",
+   "focus"
+  ],
+  "tag": "div",
+  "rect": [
+   80,
+   220,
+   1760,
+   88
+  ]
+ },
+ "panel": {
+  "html": "<nav class=\"panel menu-panel\"><div class=\"menu-item focus\">Play</div><div class=\"menu-item\">Collection</div><div class=\"menu-item\">Settings</div><div class=\"menu-item\">Quit</div></nav>",
+  "size": 184,
+  "props": [
+   {
+    "name": "menu-item",
+    "kind": "text",
+    "sample": "Play"
+   },
+   {
+    "name": "menu-item_2",
+    "kind": "text",
+    "sample": "Collection"
+   },
+   {
+    "name": "menu-item_3",
+    "kind": "text",
+    "sample": "Settings"
+   },
+   {
+    "name": "menu-item_4",
+    "kind": "text",
+    "sample": "Quit"
+   }
+  ],
+  "classes": [
+   "panel",
+   "menu-panel"
+  ],
+  "tag": "nav",
+  "rect": [
+   80,
+   180,
+   410,
+   760
+  ]
+ },
+ "popup": {
+  "html": "<div class=\"popup\" role=\"dialog\"><h2 class=\"popup-title\">Quit the game?</h2><p class=\"popup-text\">Unsaved progress on this route is lost.</p><div class=\"popup-buttons\"><div class=\"yes\">Yes</div><div class=\"no focus\">No</div></div></div>",
+  "size": 236,
+  "props": [
+   {
+    "name": "popup-title",
+    "kind": "text",
+    "sample": "Quit the game?"
+   },
+   {
+    "name": "popup-text",
+    "kind": "text",
+    "sample": "Unsaved progress on this route is lost."
+   },
+   {
+    "name": "yes",
+    "kind": "text",
+    "sample": "Yes"
+   },
+   {
+    "name": "no",
+    "kind": "text",
+    "sample": "No"
+   }
+  ],
+  "classes": [
+   "popup"
+  ],
+  "tag": "div",
+  "rect": [
+   640,
+   340,
+   640,
+   400
+  ]
+ },
+ "tabs": {
+  "html": "<div class=\"tabs\"><div class=\"tab active\">Items</div><div class=\"tab\">Badges</div><div class=\"tab\">Records</div></div>",
+  "size": 118,
+  "props": [
+   {
+    "name": "tab",
+    "kind": "text",
+    "sample": "Items"
+   },
+   {
+    "name": "tab_2",
+    "kind": "text",
+    "sample": "Badges"
+   },
+   {
+    "name": "tab_3",
+    "kind": "text",
+    "sample": "Records"
+   }
+  ],
+  "classes": [
+   "tabs"
+  ],
+  "tag": "div",
+  "rect": [
+   80,
+   180,
+   1310,
+   66
+  ]
+ },
+ "tabs.item": {
+  "html": "<div class=\"tab active\">Items</div>",
+  "size": 35,
+  "props": [
+   {
+    "name": "tab",
+    "kind": "text",
+    "sample": "Items"
+   }
+  ],
+  "classes": [
+   "tab",
+   "active"
+  ],
+  "tag": "div",
+  "rect": [
+   120,
+   180,
+   118.77,
+   64
+  ]
+ },
+ "text": {
+  "html": "<p class=\"popup-text\">Unsaved progress on this route is lost.</p>",
+  "size": 65,
+  "props": [
+   {
+    "name": "popup-text",
+    "kind": "text",
+    "sample": "Unsaved progress on this route is lost."
+   }
+  ],
+  "classes": [
+   "popup-text"
+  ],
+  "tag": "p",
+  "rect": [
+   690,
+   467,
+   540,
+   135
+  ]
+ },
+ "tile": {
+  "html": "<div class=\"tile focus\"><img src=\"img/items/gem.svg\" alt=\"\"><span class=\"name\">Lantern Gem</span></div>",
+  "size": 103,
+  "props": [
+   {
+    "name": "img",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "name",
+    "kind": "text",
+    "sample": "Lantern Gem"
+   }
+  ],
+  "classes": [
+   "tile",
+   "focus"
+  ],
+  "tag": "div",
+  "rect": [
+   120,
+   325,
+   380,
+   240
+  ]
+ },
+ "tile.grid": {
+  "html": "<div class=\"grid\"><div class=\"tile focus\"><img src=\"img/items/gem.svg\" alt=\"\"><span class=\"name\">Lantern Gem</span></div><div class=\"tile\"><img src=\"img/items/shield.svg\" alt=\"\"><span class=\"name\">Road Shield</span></div><div class=\"tile\"><img src=\"img/items/bolt.svg\" alt=\"\"><span class=\"name\">Spark Bolt</span></div><div class=\"tile\"><img src=\"img/items/gem.svg\" alt=\"\"><span class=\"name\">Night Gem</span></div><div class=\"tile\"><img src=\"img/items/shield.svg\" alt=\"\"><span class=\"name\">Hill Shield</span></div><div class=\"tile\"><img src=\"img/items/bolt.svg\" alt=\"\"><span class=\"name\">Storm Bolt</span></div></div>",
+  "size": 616,
+  "props": [
+   {
+    "name": "img",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "name",
+    "kind": "text",
+    "sample": "Lantern Gem"
+   },
+   {
+    "name": "img_2",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "name_2",
+    "kind": "text",
+    "sample": "Road Shield"
+   },
+   {
+    "name": "img_3",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "name_3",
+    "kind": "text",
+    "sample": "Spark Bolt"
+   },
+   {
+    "name": "img_4",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "name_4",
+    "kind": "text",
+    "sample": "Night Gem"
+   },
+   {
+    "name": "img_5",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "name_5",
+    "kind": "text",
+    "sample": "Hill Shield"
+   },
+   {
+    "name": "img_6",
+    "kind": "image",
+    "sample": null
+   },
+   {
+    "name": "name_6",
+    "kind": "text",
+    "sample": "Storm Bolt"
+   }
+  ],
+  "classes": [
+   "grid"
+  ],
+  "tag": "div",
+  "rect": [
+   120,
+   325,
+   1230,
+   505
+  ]
+ },
+ "title": {
+  "html": "<h2 class=\"list-head\">Items: 6 owned</h2>",
+  "size": 41,
+  "props": [
+   {
+    "name": "list-head",
+    "kind": "text",
+    "sample": "Items: 6 owned"
+   }
+  ],
+  "classes": [
+   "list-head"
+  ],
+  "tag": "h2",
+  "rect": [
+   120,
+   270,
+   1230,
+   35
+  ]
+ }
+}

@@ -1,0 +1,136 @@
+[
+ {
+  "id": "popup",
+  "selectors": [
+   ".popup"
+  ],
+  "state": "quit.main"
+ },
+ {
+  "id": "title",
+  "selectors": [
+   ".popup-title",
+   ".game-name",
+   ".news-title",
+   ".list-head",
+   ".detail-name",
+   ".page-title"
+  ],
+  "state": "collection.items"
+ },
+ {
+  "id": "text",
+  "selectors": [
+   ".popup-text",
+   ".press",
+   ".news-text",
+   ".meta-build",
+   ".meta-region"
+  ],
+  "state": "quit.main"
+ },
+ {
+  "id": "button",
+  "selectors": [
+   ".popup .yes",
+   ".popup .no",
+   ".reset-button"
+  ],
+  "state": "reset.main"
+ },
+ {
+  "id": "image",
+  "selectors": [
+   ".logo"
+  ],
+  "state": "title.main"
+ },
+ {
+  "id": "panel",
+  "selectors": [
+   ".menu-panel",
+   ".news",
+   ".collection",
+   ".detail",
+   ".settings"
+  ],
+  "state": "menu.main"
+ },
+ {
+  "id": "menu.item",
+  "selectors": [
+   ".menu-item"
+  ],
+  "state": "menu.main"
+ },
+ {
+  "id": "card",
+  "selectors": [
+   ".news-card"
+  ],
+  "state": "menu.main"
+ },
+ {
+  "id": "tabs",
+  "selectors": [
+   ".tabs"
+  ],
+  "state": "collection.items"
+ },
+ {
+  "id": "tabs.item",
+  "selectors": [
+   ".tabs .tab"
+  ],
+  "state": "collection.items"
+ },
+ {
+  "id": "tile.grid",
+  "selectors": [
+   ".grid"
+  ],
+  "state": "collection.items"
+ },
+ {
+  "id": "tile",
+  "selectors": [
+   ".tile"
+  ],
+  "state": "collection.items"
+ },
+ {
+  "id": "option.row",
+  "selectors": [
+   ".row"
+  ],
+  "state": "settings.main"
+ },
+ {
+  "id": "header",
+  "selectors": [
+   ".head"
+  ],
+  "state": "menu.main"
+ },
+ {
+  "id": "breadcrumb",
+  "selectors": [
+   ".crumbs"
+  ],
+  "state": "menu.main"
+ },
+ {
+  "id": "action.bar",
+  "selectors": [
+   ".bar"
+  ],
+  "state": "title.main"
+ },
+ {
+  "id": "action.prompt",
+  "selectors": [
+   ".bar .prompt"
+  ],
+  "state": "collection.items"
+ }
+]

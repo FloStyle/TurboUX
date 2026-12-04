@@ -25,7 +25,11 @@ fn re(cell: &'static OnceLock<Option<Regex>>, pattern: &str) -> Option<&'static 
 /// `String(Number(x))` of JavaScript for a decimal text (`"1."`, `".5"`, `"12"`).
 pub(crate) fn js_number_string(text: &str) -> String {
     let t = text.trim();
-    let v = if t.is_empty() { Some(0.0) } else { t.parse::<f64>().ok() };
+    let v = if t.is_empty() {
+        Some(0.0)
+    } else {
+        t.parse::<f64>().ok()
+    };
     match v {
         Some(f) if f.is_finite() => turboux_core::json::js_number_text(f),
         Some(f) if f > 0.0 => "Infinity".to_owned(),
@@ -74,12 +78,19 @@ pub(crate) fn js_parse_float(s: &str) -> f64 {
             i = k;
         }
     }
-    s.get(..i).and_then(|p| p.parse::<f64>().ok()).unwrap_or(f64::NAN)
+    s.get(..i)
+        .and_then(|p| p.parse::<f64>().ok())
+        .unwrap_or(f64::NAN)
 }
 
 /// `normColor`: trimmed, lower case, no white space, `0.` -> `.` after `(`, `,` or `/`.
 pub fn norm_color(v: &str) -> String {
-    let s: String = v.trim().to_lowercase().chars().filter(|c| !c.is_whitespace()).collect();
+    let s: String = v
+        .trim()
+        .to_lowercase()
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
     let mut out = String::with_capacity(s.len());
     let mut prev: Option<char> = None;
     let chars: Vec<char> = s.chars().collect();
@@ -104,17 +115,29 @@ pub fn norm_color(v: &str) -> String {
 pub fn norm_radius(v: &str) -> Option<String> {
     static BAD: OnceLock<Option<Regex>> = OnceLock::new();
     static SHAPE: OnceLock<Option<Regex>> = OnceLock::new();
-    let s = v.trim().to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ");
+    let s = v
+        .trim()
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     if s.is_empty() || re(&BAD, r"var\(|calc\(|inherit|initial|unset|\$\{")?.is_match(&s) {
         return None;
     }
-    if !re(&SHAPE, r"^(?:-?[0-9.]+(?:px|%|em|rem)?)(?: -?[0-9.]+(?:px|%|em|rem)?){0,3}$")?.is_match(&s) {
+    if !re(
+        &SHAPE,
+        r"^(?:-?[0-9.]+(?:px|%|em|rem)?)(?: -?[0-9.]+(?:px|%|em|rem)?){0,3}$",
+    )?
+    .is_match(&s)
+    {
         return None;
     }
     let parts: Vec<String> = s
         .split(' ')
         .map(|p| {
-            let unit_start = p.find(|c: char| c.is_ascii_lowercase() || c == '%').unwrap_or(p.len());
+            let unit_start = p
+                .find(|c: char| c.is_ascii_lowercase() || c == '%')
+                .unwrap_or(p.len());
             let (num, unit) = p.split_at(unit_start);
             if num == "0" && matches!(unit, "" | "px" | "%" | "em" | "rem") {
                 "0".to_owned()
@@ -132,16 +155,23 @@ pub fn norm_radius(v: &str) -> Option<String> {
 pub fn norm_family(v: &str) -> Option<String> {
     let mut out: Vec<String> = Vec::new();
     for part in v.split(',') {
-        let p = part.trim().trim_matches(|c| c == '\'' || c == '"' || c == '`').trim();
+        let p = part
+            .trim()
+            .trim_matches(|c| c == '\'' || c == '"' || c == '`')
+            .trim();
         let mut cs = p.chars();
-        let ok = cs.next().is_some_and(|c| c.is_ascii_alphabetic()) && cs.all(|c| c.is_ascii_alphanumeric() || c == ' ' || c == '_' || c == '-');
+        let ok = cs.next().is_some_and(|c| c.is_ascii_alphabetic())
+            && cs.all(|c| c.is_ascii_alphanumeric() || c == ' ' || c == '_' || c == '-');
         if !ok {
             break;
         }
         out.push(p.to_owned());
     }
     let first = out.first()?;
-    if ["inherit", "initial", "unset", "var"].iter().any(|k| first.eq_ignore_ascii_case(k)) {
+    if ["inherit", "initial", "unset", "var"]
+        .iter()
+        .any(|k| first.eq_ignore_ascii_case(k))
+    {
         return None;
     }
     Some(out.join(", "))
@@ -154,11 +184,19 @@ pub fn parse_color(v: &str) -> Option<[f64; 4]> {
         if !h.bytes().all(|c| c.is_ascii_hexdigit()) || h.is_empty() {
             return None;
         }
-        let h: String = if h.len() == 3 || h.len() == 4 { h.chars().flat_map(|c| [c, c]).collect() } else { h.to_owned() };
+        let h: String = if h.len() == 3 || h.len() == 4 {
+            h.chars().flat_map(|c| [c, c]).collect()
+        } else {
+            h.to_owned()
+        };
         if h.len() != 6 && h.len() != 8 {
             return None;
         }
-        let byte = |i: usize| h.get(i..i + 2).and_then(|x| u8::from_str_radix(x, 16).ok()).map(f64::from);
+        let byte = |i: usize| {
+            h.get(i..i + 2)
+                .and_then(|x| u8::from_str_radix(x, 16).ok())
+                .map(f64::from)
+        };
         let a = if h.len() == 8 { byte(6)? / 255.0 } else { 1.0 };
         return Some([byte(0)?, byte(2)?, byte(4)?, a]);
     }
@@ -168,11 +206,17 @@ pub fn parse_color(v: &str) -> Option<[f64; 4]> {
         return None;
     }
     let inner = s.get(open + 1..s.len() - 1)?;
-    let nums: Vec<(f64, bool)> = inner.split([',', '/']).filter(|x| !x.is_empty()).map(|x| (js_parse_float(x), x.ends_with('%'))).collect();
+    let nums: Vec<(f64, bool)> = inner
+        .split([',', '/'])
+        .filter(|x| !x.is_empty())
+        .map(|x| (js_parse_float(x), x.ends_with('%')))
+        .collect();
     if nums.len() < 3 || nums.iter().any(|n| n.0.is_nan()) {
         return None;
     }
-    let a = nums.get(3).map_or(1.0, |&(v, pct)| if pct { v / 100.0 } else { v });
+    let a = nums
+        .get(3)
+        .map_or(1.0, |&(v, pct)| if pct { v / 100.0 } else { v });
     let n = |i: usize| nums.get(i).copied().unwrap_or((0.0, false));
     if name.starts_with("rgb") {
         let c = |i: usize| {
@@ -184,7 +228,11 @@ pub fn parse_color(v: &str) -> Option<[f64; 4]> {
     let h = ((n(0).0 % 360.0) + 360.0) % 360.0 / 360.0;
     let sl = n(1).0 / 100.0;
     let l = n(2).0 / 100.0;
-    let q = if l < 0.5 { l * (1.0 + sl) } else { l + sl - l * sl };
+    let q = if l < 0.5 {
+        l * (1.0 + sl)
+    } else {
+        l + sl - l * sl
+    };
     let p = 2.0 * l - q;
     let f = |t: f64| {
         let t = (t + 1.0) % 1.0;
@@ -240,7 +288,10 @@ fn hex_matches(text: &str) -> Vec<(usize, String)> {
     while i < b.len() {
         if b.get(i) == Some(&b'#') {
             let mut k = i + 1;
-            while b.get(k).is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'_' || *c == b'-') {
+            while b
+                .get(k)
+                .is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'_' || *c == b'-')
+            {
                 k += 1;
             }
             let run = text.get(i + 1..k).unwrap_or("");
@@ -265,21 +316,34 @@ pub fn scan_values(text: &str) -> Vec<Scanned> {
     let mut out = Vec::new();
     let mut push = |group: &'static str, value: Option<String>, at: usize| {
         if let Some(v) = value.filter(|v| !v.is_empty()) {
-            out.push(Scanned { group, value: v, def: in_token_definition(text, at) });
+            out.push(Scanned {
+                group,
+                value: v,
+                def: in_token_definition(text, at),
+            });
         }
     };
     for (at, m) in hex_matches(text) {
         push("color", Some(norm_color(&m)), at);
     }
-    if let Some(r) = re(&FUNC, r"(?i)(?-u:\b)(?:rgba?|hsla?)\(\s*-?[0-9.]+%?(?:\s*[,\s/]\s*-?[0-9.]+(?:%|deg)?){2,3}\s*\)") {
+    if let Some(r) = re(
+        &FUNC,
+        r"(?i)(?-u:\b)(?:rgba?|hsla?)\(\s*-?[0-9.]+%?(?:\s*[,\s/]\s*-?[0-9.]+(?:%|deg)?){2,3}\s*\)",
+    ) {
         for m in r.find_iter(text) {
             push("color", Some(norm_color(m.as_str())), m.start());
         }
     }
     let mut size_at = HashSet::new();
     let size_res = [
-        re(&FONT_SIZE, r#"(?:font-size\s*:\s*|fontSize\s*[:=]\s*['"`]?)([0-9]+(?:\.[0-9]+)?)(px|rem|em|pt|vw|vh)?"#),
-        re(&FONT_SHORT, r"(?-u:\b)font\s*:\s*(?:[a-z-]+\s+|[0-9]{3}\s+)*?([0-9]+(?:\.[0-9]+)?)px"),
+        re(
+            &FONT_SIZE,
+            r#"(?:font-size\s*:\s*|fontSize\s*[:=]\s*['"`]?)([0-9]+(?:\.[0-9]+)?)(px|rem|em|pt|vw|vh)?"#,
+        ),
+        re(
+            &FONT_SHORT,
+            r"(?-u:\b)font\s*:\s*(?:[a-z-]+\s+|[0-9]{3}\s+)*?([0-9]+(?:\.[0-9]+)?)px",
+        ),
     ];
     for r in size_res.into_iter().flatten() {
         for c in r.captures_iter(text) {
@@ -289,17 +353,27 @@ pub fn scan_values(text: &str) -> Vec<Scanned> {
             }
             let num = c.get(1).map_or("", |m| m.as_str());
             let unit = c.get(2).map_or("px", |m| m.as_str());
-            push("fontSize", Some(format!("{}{unit}", js_number_string(num))), m0.start());
+            push(
+                "fontSize",
+                Some(format!("{}{unit}", js_number_string(num))),
+                m0.start(),
+            );
         }
     }
-    if let Some(r) = re(&RADIUS, r#"(?:border-radius\s*:\s*|borderRadius\s*[:=]\s*['"`]?)([^;}\n'"`!]+)"#) {
+    if let Some(r) = re(
+        &RADIUS,
+        r#"(?:border-radius\s*:\s*|borderRadius\s*[:=]\s*['"`]?)([^;}\n'"`!]+)"#,
+    ) {
         for c in r.captures_iter(text) {
             if let (Some(m0), Some(v)) = (c.get(0), c.get(1)) {
                 push("radius", norm_radius(v.as_str()), m0.start());
             }
         }
     }
-    if let Some(r) = re(&FAMILY, r#"(?:font-family\s*:\s*|fontFamily\s*[:=]\s*['"`]?)([^;}\n]+)"#) {
+    if let Some(r) = re(
+        &FAMILY,
+        r#"(?:font-family\s*:\s*|fontFamily\s*[:=]\s*['"`]?)([^;}\n]+)"#,
+    ) {
         for c in r.captures_iter(text) {
             if let (Some(m0), Some(v)) = (c.get(0), c.get(1)) {
                 push("fontFamily", norm_family(v.as_str()), m0.start());
@@ -317,7 +391,12 @@ pub fn registry_values(reg: Option<&Value>) -> HashMap<&'static str, HashSet<Str
             .and_then(|r| r.get("groups"))
             .and_then(|gr| gr.get(g))
             .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(|t| t.get("value")).map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|t| t.get("value"))
+                    .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
+                    .collect()
+            })
             .unwrap_or_default();
         out.insert(g, set);
     }
@@ -335,23 +414,56 @@ mod tests {
         assert_eq!(norm_radius("0px 4"), Some("0 4px".to_owned()));
         assert_eq!(norm_radius("1.50em"), Some("1.5em".to_owned()));
         assert_eq!(norm_radius("var(--r)"), None);
-        assert_eq!(norm_family("'Noto Sans', sans-serif"), Some("Noto Sans, sans-serif".to_owned()));
+        assert_eq!(
+            norm_family("'Noto Sans', sans-serif"),
+            Some("Noto Sans, sans-serif".to_owned())
+        );
         assert_eq!(norm_family("inherit"), None);
-        assert_eq!(computed_color("#fff").as_deref(), Some("rgb(255, 255, 255)"));
-        assert_eq!(computed_color("#12345680").as_deref(), Some("rgba(18, 52, 86, 0.502)"));
-        assert_eq!(computed_color("hsl(0, 100%, 50%)").as_deref(), Some("rgb(255, 0, 0)"));
+        assert_eq!(
+            computed_color("#fff").as_deref(),
+            Some("rgb(255, 255, 255)")
+        );
+        assert_eq!(
+            computed_color("#12345680").as_deref(),
+            Some("rgba(18, 52, 86, 0.502)")
+        );
+        assert_eq!(
+            computed_color("hsl(0, 100%, 50%)").as_deref(),
+            Some("rgb(255, 0, 0)")
+        );
         assert_eq!(computed_color("nope"), None);
-        assert!(js_parse_float("12.5px") == 12.5 && js_parse_float("x").is_nan() && js_parse_float(".5") == 0.5);
+        assert!(
+            js_parse_float("12.5px") == 12.5
+                && js_parse_float("x").is_nan()
+                && js_parse_float(".5") == 0.5
+        );
     }
 
     #[test]
     fn scan_like_the_reference() {
         let html = "<style>.a{color:#fff;font-size:18px}.b{color:#ff0000;font-size:13px;border-radius:6px}:root{--c: #abc}</style><b style=\"color:#abcdeg\">";
         let v = scan_values(html);
-        let colors: Vec<(&str, bool)> = v.iter().filter(|x| x.group == "color").map(|x| (x.value.as_str(), x.def)).collect();
-        assert_eq!(colors, [("#fff", false), ("#ff0000", false), ("#abc", true)]);
-        let sizes: Vec<&str> = v.iter().filter(|x| x.group == "fontSize").map(|x| x.value.as_str()).collect();
+        let colors: Vec<(&str, bool)> = v
+            .iter()
+            .filter(|x| x.group == "color")
+            .map(|x| (x.value.as_str(), x.def))
+            .collect();
+        assert_eq!(
+            colors,
+            [("#fff", false), ("#ff0000", false), ("#abc", true)]
+        );
+        let sizes: Vec<&str> = v
+            .iter()
+            .filter(|x| x.group == "fontSize")
+            .map(|x| x.value.as_str())
+            .collect();
         assert_eq!(sizes, ["18px", "13px"]);
-        assert_eq!(scan_values("font: bold 14px Arial").iter().filter(|x| x.group == "fontSize").count(), 1);
+        assert_eq!(
+            scan_values("font: bold 14px Arial")
+                .iter()
+                .filter(|x| x.group == "fontSize")
+                .count(),
+            1
+        );
     }
 }

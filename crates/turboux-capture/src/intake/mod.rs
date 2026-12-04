@@ -83,26 +83,49 @@ pub fn prompt_axes_from_hints(hints: &[String], nav: Option<&Value>) -> Vec<Axis
     let has = |name: &str| {
         let up = name.to_uppercase();
         has_exact(&up)
-            || GLYPH_LABELS.iter().find(|(n, _)| *n == name).is_some_and(|(_, labels)| labels.iter().any(|l| has_exact(l)))
+            || GLYPH_LABELS
+                .iter()
+                .find(|(n, _)| *n == name)
+                .is_some_and(|(_, labels)| labels.iter().any(|l| has_exact(l)))
             || set.iter().any(|h| h.contains(&up))
     };
     let mut out = Vec::new();
-    for ax in nav.and_then(|n| n.get("axes")).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]) {
-        let glyphs: Vec<String> = ax.get("glyphs").and_then(Value::as_array).map(|a| a.iter().map(vstr).collect()).unwrap_or_default();
-        let by_glyph = glyphs.len() >= 2 && glyphs.iter().all(|g| has(g));
-        let by_pair = ax
-            .get("pairs")
+    for ax in nav
+        .and_then(|n| n.get("axes"))
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+    {
+        let glyphs: Vec<String> = ax
+            .get("glyphs")
             .and_then(Value::as_array)
-            .and_then(|ps| ps.iter().filter_map(Value::as_array).find(|p| p.iter().all(|k| has_exact(&vstr(k).to_uppercase()))));
+            .map(|a| a.iter().map(vstr).collect())
+            .unwrap_or_default();
+        let by_glyph = glyphs.len() >= 2 && glyphs.iter().all(|g| has(g));
+        let by_pair = ax.get("pairs").and_then(Value::as_array).and_then(|ps| {
+            ps.iter()
+                .filter_map(Value::as_array)
+                .find(|p| p.iter().all(|k| has_exact(&vstr(k).to_uppercase())))
+        });
         if by_glyph || by_pair.is_some() {
             let by = if by_glyph {
                 "glyph".to_owned()
             } else {
-                format!("keys {}", by_pair.map(|p| p.iter().map(vstr).collect::<Vec<_>>().join("/")).unwrap_or_default())
+                format!(
+                    "keys {}",
+                    by_pair
+                        .map(|p| p.iter().map(vstr).collect::<Vec<_>>().join("/"))
+                        .unwrap_or_default()
+                )
             };
             out.push(Axis {
                 axis: ax.get("id").map(vstr).unwrap_or_default(),
-                role: ax.get("role").and_then(Value::as_str).filter(|r| !r.is_empty()).unwrap_or("tabs").to_owned(),
+                role: ax
+                    .get("role")
+                    .and_then(Value::as_str)
+                    .filter(|r| !r.is_empty())
+                    .unwrap_or("tabs")
+                    .to_owned(),
                 by,
             });
         }
@@ -124,7 +147,9 @@ pub struct Grid {
 }
 
 fn nums(v: Option<&Value>) -> Vec<f64> {
-    v.and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default()
+    v.and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_f64).collect())
+        .unwrap_or_default()
 }
 
 fn sorted_unique(mut v: Vec<f64>) -> Vec<f64> {
@@ -139,12 +164,21 @@ pub fn normalize_grid(raw: Option<&Value>) -> Option<Grid> {
     let raw = raw.filter(|r| r.is_object())?;
     let (vertical, horizontal) = (raw.get("vertical"), raw.get("horizontal"));
     let (v, h) = if vertical.is_some() || horizontal.is_some() {
-        let w = raw.get("design").and_then(|d| d.get(0)).and_then(Value::as_f64).unwrap_or(1920.0);
+        let w = raw
+            .get("design")
+            .and_then(|d| d.get(0))
+            .and_then(Value::as_f64)
+            .unwrap_or(1920.0);
         let vert = vertical.cloned().unwrap_or(Value::Null);
         let mut v = vec![0.0, w];
         v.extend(nums(vert.get("extra")));
         let num = |k: &str| vert.get(k).and_then(Value::as_f64).unwrap_or(0.0);
-        let (margin, columns, cw, gutter) = (num("margin"), num("columns"), num("columnWidth"), num("gutter"));
+        let (margin, columns, cw, gutter) = (
+            num("margin"),
+            num("columns"),
+            num("columnWidth"),
+            num("gutter"),
+        );
         if columns != 0.0 {
             v.push(margin);
             v.push(w - margin);
@@ -155,18 +189,38 @@ pub fn normalize_grid(raw: Option<&Value>) -> Option<Grid> {
                 v.push(x + cw);
             }
         }
-        (sorted_unique(v), sorted_unique(nums(horizontal.and_then(|h| h.get("lines")))))
+        (
+            sorted_unique(v),
+            sorted_unique(nums(horizontal.and_then(|h| h.get("lines")))),
+        )
     } else {
         // The reference keeps the order and the duplicates of a plain list.
-        let keep = |k: &str| nums(raw.get(k)).into_iter().filter(|x| x.is_finite()).collect::<Vec<_>>();
+        let keep = |k: &str| {
+            nums(raw.get(k))
+                .into_iter()
+                .filter(|x| x.is_finite())
+                .collect::<Vec<_>>()
+        };
         (keep("v"), keep("h"))
     };
     if v.is_empty() && h.is_empty() {
         return None;
     }
-    let tolerance = raw.get("tolerance").and_then(Value::as_f64).filter(|x| x.is_finite()).unwrap_or(0.5);
-    let near_miss = raw.get("nearMiss").and_then(Value::as_f64).filter(|x| x.is_finite());
-    Some(Grid { v, h, tolerance, near_miss })
+    let tolerance = raw
+        .get("tolerance")
+        .and_then(Value::as_f64)
+        .filter(|x| x.is_finite())
+        .unwrap_or(0.5);
+    let near_miss = raw
+        .get("nearMiss")
+        .and_then(Value::as_f64)
+        .filter(|x| x.is_finite());
+    Some(Grid {
+        v,
+        h,
+        tolerance,
+        near_miss,
+    })
 }
 
 /// A boxed block of the page.
@@ -215,20 +269,47 @@ pub struct GridResult {
 
 /// Edges of each block against the grid lines (`gridCheck`).
 pub fn grid_check(blocks: &[Block], grid: Option<&Grid>, near_miss: f64) -> GridResult {
-    let mut res = GridResult { blocks: blocks.len(), edges: 0, on: 0, near: 0, off: 0, near_list: Vec::new(), configured: grid.is_some() };
+    let mut res = GridResult {
+        blocks: blocks.len(),
+        edges: 0,
+        on: 0,
+        near: 0,
+        off: 0,
+        near_list: Vec::new(),
+        configured: grid.is_some(),
+    };
     let Some(grid) = grid else { return res };
     for b in blocks {
         let [x, y, w, h] = b.rect;
-        for (edge, v, lines) in [("left", x, &grid.v), ("right", x + w, &grid.v), ("top", y, &grid.h), ("bottom", y + h, &grid.h)] {
-            let Some(&first) = lines.first() else { continue };
+        for (edge, v, lines) in [
+            ("left", x, &grid.v),
+            ("right", x + w, &grid.v),
+            ("top", y, &grid.h),
+            ("bottom", y + h, &grid.h),
+        ] {
+            let Some(&first) = lines.first() else {
+                continue;
+            };
             res.edges += 1;
-            let l = lines.iter().fold(first, |best, &l| if (v - l).abs() < (v - best).abs() { l } else { best });
+            let l = lines.iter().fold(first, |best, &l| {
+                if (v - l).abs() < (v - best).abs() {
+                    l
+                } else {
+                    best
+                }
+            });
             let d = js_round((v - l) * 100.0) / 100.0;
             if d.abs() <= grid.tolerance {
                 res.on += 1;
             } else if d.abs() <= near_miss {
                 res.near += 1;
-                res.near_list.push(NearMiss { block: b.label.clone(), edge: edge.to_owned(), value: v, line: l, delta: d });
+                res.near_list.push(NearMiss {
+                    block: b.label.clone(),
+                    edge: edge.to_owned(),
+                    value: v,
+                    line: l,
+                    delta: d,
+                });
             } else {
                 res.off += 1;
             }
@@ -281,7 +362,10 @@ struct Counter {
 
 impl Counter {
     fn new() -> Self {
-        Counter { order: Vec::new(), counts: HashMap::new() }
+        Counter {
+            order: Vec::new(),
+            counts: HashMap::new(),
+        }
     }
     fn add(&mut self, v: &str) {
         match self.counts.get_mut(v) {
@@ -294,7 +378,14 @@ impl Counter {
     }
     /// Sorted by count, high first; equal counts keep the first-seen order (stable sort).
     fn list(self) -> Vec<Counted> {
-        let mut out: Vec<Counted> = self.order.into_iter().map(|v| Counted { count: self.counts.get(&v).copied().unwrap_or(0), value: v }).collect();
+        let mut out: Vec<Counted> = self
+            .order
+            .into_iter()
+            .map(|v| Counted {
+                count: self.counts.get(&v).copied().unwrap_or(0),
+                value: v,
+            })
+            .collect();
         out.sort_by(|a, b| b.count.cmp(&a.count));
         out
     }
@@ -305,7 +396,10 @@ pub fn raw_values(html: &str, computed: &[Computed], registry: Option<&Value>) -
     let known = registry_values(registry);
     let empty = HashSet::new();
     let known_of = |g: &str| known.get(g).unwrap_or(&empty);
-    let known_color: HashSet<String> = known_of("color").iter().filter_map(|c| computed_color(c)).collect();
+    let known_color: HashSet<String> = known_of("color")
+        .iter()
+        .filter_map(|c| computed_color(c))
+        .collect();
     let mut source: HashMap<&str, Counter> = GROUPS.iter().map(|g| (*g, Counter::new())).collect();
     let mut comp: HashMap<&str, Counter> = GROUPS.iter().map(|g| (*g, Counter::new())).collect();
     for v in scan_values(html) {
@@ -316,8 +410,14 @@ pub fn raw_values(html: &str, computed: &[Computed], registry: Option<&Value>) -
         }
     }
     let mut add = |g: &str, v: Option<String>| {
-        let Some(v) = v.filter(|v| !v.is_empty()) else { return };
-        let known = if g == "color" { known_color.contains(&v) } else { known_of(g).contains(&v) };
+        let Some(v) = v.filter(|v| !v.is_empty()) else {
+            return;
+        };
+        let known = if g == "color" {
+            known_color.contains(&v)
+        } else {
+            known_of(g).contains(&v)
+        };
         if !known {
             if let Some(c) = comp.get_mut(g) {
                 c.add(&v);
@@ -341,10 +441,20 @@ pub fn raw_values(html: &str, computed: &[Computed], registry: Option<&Value>) -
             add("fontFamily", norm_family(f));
         }
     }
-    let mut out = RawValues { registry: registry.is_some(), source: OrderedMap::new(), computed: OrderedMap::new() };
+    let mut out = RawValues {
+        registry: registry.is_some(),
+        source: OrderedMap::new(),
+        computed: OrderedMap::new(),
+    };
     for g in GROUPS {
-        out.source.insert(g.to_owned(), source.remove(g).map(Counter::list).unwrap_or_default());
-        out.computed.insert(g.to_owned(), comp.remove(g).map(Counter::list).unwrap_or_default());
+        out.source.insert(
+            g.to_owned(),
+            source.remove(g).map(Counter::list).unwrap_or_default(),
+        );
+        out.computed.insert(
+            g.to_owned(),
+            comp.remove(g).map(Counter::list).unwrap_or_default(),
+        );
     }
     out
 }
@@ -378,8 +488,19 @@ pub struct FontReport {
 
 fn generic_family(f: &str) -> bool {
     let l = f.to_ascii_lowercase();
-    matches!(l.as_str(), "serif" | "sans-serif" | "monospace" | "cursive" | "fantasy" | "system-ui" | "-apple-system" | "inherit")
-        || l.strip_prefix("ui-").is_some_and(|r| !r.is_empty() && r.bytes().all(|c| c.is_ascii_lowercase() || c == b'-'))
+    matches!(
+        l.as_str(),
+        "serif"
+            | "sans-serif"
+            | "monospace"
+            | "cursive"
+            | "fantasy"
+            | "system-ui"
+            | "-apple-system"
+            | "inherit"
+    ) || l
+        .strip_prefix("ui-")
+        .is_some_and(|r| !r.is_empty() && r.bytes().all(|c| c.is_ascii_lowercase() || c == b'-'))
 }
 
 /// `fontReport`.
@@ -405,9 +526,21 @@ pub fn font_report(faces: &[Face], used: &[String], registry: Option<&Value>) ->
             first.push(p.to_owned());
         }
     }
-    let not_in = if registry.is_some() { first.iter().filter(|f| !generic_family(f) && !reg.contains(&f.to_lowercase())).cloned().collect() } else { Vec::new() };
+    let not_in = if registry.is_some() {
+        first
+            .iter()
+            .filter(|f| !generic_family(f) && !reg.contains(&f.to_lowercase()))
+            .cloned()
+            .collect()
+    } else {
+        Vec::new()
+    };
     FontReport {
-        failed: faces.iter().filter(|f| f.status == "error").map(|f| f.family.clone()).collect(),
+        failed: faces
+            .iter()
+            .filter(|f| f.status == "error")
+            .map(|f| f.family.clone())
+            .collect(),
         used: first,
         not_in_registry: not_in,
         faces: faces.to_vec(),
@@ -418,7 +551,10 @@ pub fn font_report(faces: &[Face], used: &[String], registry: Option<&Value>) ->
 /// namespace URLs.
 pub fn external_refs(html: &str) -> Vec<String> {
     static RE: std::sync::OnceLock<Option<regex::Regex>> = std::sync::OnceLock::new();
-    let Some(re) = RE.get_or_init(|| regex::Regex::new(r#"(?i)(?-u:\b)(?:https?|wss?)://[^\s"'<>)`]+"#).ok()).as_ref() else {
+    let Some(re) = RE
+        .get_or_init(|| regex::Regex::new(r#"(?i)(?-u:\b)(?:https?|wss?)://[^\s"'<>)`]+"#).ok())
+        .as_ref()
+    else {
         return Vec::new();
     };
     let mut out: Vec<String> = re
@@ -586,7 +722,10 @@ fn first<T: Clone>(v: &[T], n: usize) -> Vec<T> {
 
 fn unique(v: &[String]) -> Vec<String> {
     let mut seen = HashSet::new();
-    v.iter().filter(|x| seen.insert((*x).clone())).cloned().collect()
+    v.iter()
+        .filter(|x| seen.insert((*x).clone()))
+        .cloned()
+        .collect()
 }
 
 /// Input of [`build_report`].
@@ -615,19 +754,48 @@ pub struct ReportInput<'a> {
 
 /// The full report (`buildReport`).
 pub fn build_report(i: &ReportInput<'_>) -> IntakeReport {
-    let near = i.grid.and_then(|g| g.near_miss).filter(|n| *n != 0.0).unwrap_or(6.0);
+    let near = i
+        .grid
+        .and_then(|g| g.near_miss)
+        .filter(|n| *n != 0.0)
+        .unwrap_or(6.0);
     let g = grid_check(&i.measure.blocks, i.grid, near);
     let axes = prompt_axes_from_hints(&i.measure.hints, i.nav);
     let tab: Vec<&Axis> = axes.iter().filter(|a| a.role == "tabs").collect();
     let raw = raw_values(i.html, &i.measure.computed, i.registry);
     let fonts = font_report(&i.measure.faces, &i.measure.fonts_used, i.registry);
     let mut findings = Vec::new();
-    let mut add = |rule: &str, severity: &str, message: String| findings.push(Finding { rule: rule.to_owned(), severity: severity.to_owned(), message });
+    let mut add = |rule: &str, severity: &str, message: String| {
+        findings.push(Finding {
+            rule: rule.to_owned(),
+            severity: severity.to_owned(),
+            message,
+        })
+    };
     if tab.len() > 1 {
-        add("nav.single-tabs", "error", format!("{} tab-style axes on one page: {}", tab.len(), tab.iter().map(|a| format!("{} ({})", a.axis, a.by)).collect::<Vec<_>>().join(", ")));
+        add(
+            "nav.single-tabs",
+            "error",
+            format!(
+                "{} tab-style axes on one page: {}",
+                tab.len(),
+                tab.iter()
+                    .map(|a| format!("{} ({})", a.axis, a.by))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        );
     }
     if g.near > 0 {
-        add("grid.block-on-grid", "warning", format!("{} block edges are 0.5 to {} px from a grid line", g.near, js_number_text(near)));
+        add(
+            "grid.block-on-grid",
+            "warning",
+            format!(
+                "{} block edges are 0.5 to {} px from a grid line",
+                g.near,
+                js_number_text(near)
+            ),
+        );
     }
     let off_src: usize = raw.source.values().map(Vec::len).sum();
     let off_comp: usize = raw.computed.values().map(Vec::len).sum();
@@ -635,19 +803,51 @@ pub fn build_report(i: &ReportInput<'_>) -> IntakeReport {
         add("token.no-raw-value", "warning", format!("{off_src} distinct raw values in the page text and {off_comp} distinct computed values are not tokens"));
     }
     if !fonts.not_in_registry.is_empty() {
-        add("fonts", "warning", format!("fonts not in the token registry: {}", fonts.not_in_registry.join(", ")));
+        add(
+            "fonts",
+            "warning",
+            format!(
+                "fonts not in the token registry: {}",
+                fonts.not_in_registry.join(", ")
+            ),
+        );
     }
     if !fonts.failed.is_empty() {
-        add("fonts", "warning", format!("font faces that did not load: {}", unique(&fonts.failed).join(", ")));
+        add(
+            "fonts",
+            "warning",
+            format!(
+                "font faces that did not load: {}",
+                unique(&fonts.failed).join(", ")
+            ),
+        );
     }
     if !i.network.blocked.is_empty() {
-        add("offline", "warning", format!("{} network request(s) blocked: the page needs files or services outside of it", i.network.blocked.len()));
+        add(
+            "offline",
+            "warning",
+            format!(
+                "{} network request(s) blocked: the page needs files or services outside of it",
+                i.network.blocked.len()
+            ),
+        );
     }
     if let Some(m) = i.network.missing.first() {
-        add("offline", "warning", format!("{} file(s) that the page loads are not in it (404), for example {m}", i.network.missing.len()));
+        add(
+            "offline",
+            "warning",
+            format!(
+                "{} file(s) that the page loads are not in it (404), for example {m}",
+                i.network.missing.len()
+            ),
+        );
     }
     if !i.errors.is_empty() {
-        add("page-errors", "warning", format!("{} page error(s)", i.errors.len()));
+        add(
+            "page-errors",
+            "warning",
+            format!("{} page error(s)", i.errors.len()),
+        );
     }
     IntakeReport {
         format: "turboux-intake-report".to_owned(),
@@ -655,9 +855,17 @@ pub fn build_report(i: &ReportInput<'_>) -> IntakeReport {
         name: i.name.to_owned(),
         date: i.date.clone(),
         source: i.source.to_owned(),
-        page: PageFacts { title: i.measure.title.clone(), viewport: i.measure.viewport.clone(), elements: i.measure.elements, capture: "capture.png".to_owned() },
+        page: PageFacts {
+            title: i.measure.title.clone(),
+            viewport: i.measure.viewport.clone(),
+            elements: i.measure.elements,
+            capture: "capture.png".to_owned(),
+        },
         grid: g,
-        navigation: Navigation { tab_axes: tab.len(), axes },
+        navigation: Navigation {
+            tab_axes: tab.len(),
+            axes,
+        },
         tokens: raw,
         fonts,
         network: NetworkFacts {
@@ -717,17 +925,32 @@ pub fn report_markdown(r: &IntakeReport) -> String {
         l.push("No finding.".to_owned());
     }
     for f in &r.findings {
-        l.push(format!("- {} `{}`: {}", f.severity, f.rule, md_cell(&f.message)));
+        l.push(format!(
+            "- {} `{}`: {}",
+            f.severity,
+            f.rule,
+            md_cell(&f.message)
+        ));
     }
     l.extend(["".to_owned(), "## Grid".to_owned(), String::new()]);
     if r.grid.configured {
-        l.push(format!("{} blocks, {} edges: {} on a line, {} near miss, {} off the grid.", r.grid.blocks, r.grid.edges, r.grid.on, r.grid.near, r.grid.off));
+        l.push(format!(
+            "{} blocks, {} edges: {} on a line, {} near miss, {} off the grid.",
+            r.grid.blocks, r.grid.edges, r.grid.on, r.grid.near, r.grid.off
+        ));
         l.push(String::new());
         if !r.grid.near_list.is_empty() {
             l.push("| Block | Edge | Value | Line | Delta |".to_owned());
             l.push("|---|---|---|---|---|".to_owned());
             for x in r.grid.near_list.iter().take(40) {
-                l.push(format!("| `{}` | {} | {} | {} | {} |", md_cell(&x.block), x.edge, n(x.value), n(x.line), n(x.delta)));
+                l.push(format!(
+                    "| `{}` | {} | {} | {} | {} |",
+                    md_cell(&x.block),
+                    x.edge,
+                    n(x.value),
+                    n(x.line),
+                    n(x.delta)
+                ));
             }
         }
     } else {
@@ -737,15 +960,29 @@ pub fn report_markdown(r: &IntakeReport) -> String {
     if r.navigation.axes.is_empty() {
         l.push("- No tab axis prompt is seen.".to_owned());
     } else {
-        l.push(r.navigation.axes.iter().map(|a| format!("- Axis {} ({}), seen by {}.", a.axis, a.role, a.by)).collect::<Vec<_>>().join("\n"));
+        l.push(
+            r.navigation
+                .axes
+                .iter()
+                .map(|a| format!("- Axis {} ({}), seen by {}.", a.axis, a.role, a.by))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        );
     }
     if r.navigation.tab_axes > 1 {
         l.push(String::new());
         l.push("Rule conflict: more than one tab-style axis. A second level must use another pattern (rotating filter).".to_owned());
     }
-    l.extend(["".to_owned(), "## Raw values (not tokens)".to_owned(), String::new()]);
+    l.extend([
+        "".to_owned(),
+        "## Raw values (not tokens)".to_owned(),
+        String::new(),
+    ]);
     if r.tokens.registry {
-        l.push("| Group | Page text (distinct) | Computed (distinct) | Most used computed values |".to_owned());
+        l.push(
+            "| Group | Page text (distinct) | Computed (distinct) | Most used computed values |"
+                .to_owned(),
+        );
         l.push("|---|---|---|---|".to_owned());
         for (g, src) in r.tokens.source.iter() {
             let comp = r.tokens.computed.get(g).map(Vec::as_slice).unwrap_or(&[]);
@@ -753,18 +990,41 @@ pub fn report_markdown(r: &IntakeReport) -> String {
                 "| {g} | {} | {} | {} |",
                 src.len(),
                 comp.len(),
-                comp.iter().take(6).map(|v| format!("`{}` x{}", md_cell(&v.value), v.count)).collect::<Vec<_>>().join(", ")
+                comp.iter()
+                    .take(6)
+                    .map(|v| format!("`{}` x{}", md_cell(&v.value), v.count))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ));
         }
     } else {
         l.push("The project has no token registry (tokens/tokens.json).".to_owned());
     }
     l.extend(["".to_owned(), "## Fonts".to_owned(), String::new()]);
-    let or_dash = |v: Vec<String>| if v.is_empty() { "-".to_owned() } else { v.join(", ") };
-    l.push(format!("- Used: {}.", or_dash(r.fonts.used.iter().map(|x| md_cell(x)).collect())));
-    l.push(format!("- Not in the registry: {}.", or_dash(r.fonts.not_in_registry.iter().map(|x| md_cell(x)).collect())));
-    l.push(format!("- Faces that did not load: {}.", or_dash(unique(&r.fonts.failed).iter().map(|x| md_cell(x)).collect())));
-    l.extend(["".to_owned(), "## Network and errors".to_owned(), String::new()]);
+    let or_dash = |v: Vec<String>| {
+        if v.is_empty() {
+            "-".to_owned()
+        } else {
+            v.join(", ")
+        }
+    };
+    l.push(format!(
+        "- Used: {}.",
+        or_dash(r.fonts.used.iter().map(|x| md_cell(x)).collect())
+    ));
+    l.push(format!(
+        "- Not in the registry: {}.",
+        or_dash(r.fonts.not_in_registry.iter().map(|x| md_cell(x)).collect())
+    ));
+    l.push(format!(
+        "- Faces that did not load: {}.",
+        or_dash(unique(&r.fonts.failed).iter().map(|x| md_cell(x)).collect())
+    ));
+    l.extend([
+        "".to_owned(),
+        "## Network and errors".to_owned(),
+        String::new(),
+    ]);
     l.push(format!(
         "- Requests: {}. Blocked: {}. Missing files (404): {}. External references in the text: {}.",
         r.network.requests,
@@ -773,17 +1033,33 @@ pub fn report_markdown(r: &IntakeReport) -> String {
         r.network.external_refs.len()
     ));
     for u in r.network.external_refs.iter().take(10) {
-        l.push(format!("  - `{}`", md_cell(&u.chars().take(120).collect::<String>())));
+        l.push(format!(
+            "  - `{}`",
+            md_cell(&u.chars().take(120).collect::<String>())
+        ));
     }
     l.push(format!("- Page errors: {}.", r.errors.len()));
     for e in r.errors.iter().take(10) {
-        l.push(format!("  - {}", md_cell(&e.text.chars().take(200).collect::<String>())));
+        l.push(format!(
+            "  - {}",
+            md_cell(&e.text.chars().take(200).collect::<String>())
+        ));
     }
     l.join("\n") + "\n"
 }
 
 /// Sections of the `spec.md` skeleton.
-pub const SPEC_SECTIONS: [&str; 9] = ["Goal", "Place in the flow", "States", "Blocks", "Data", "Input", "New needs", "Rule conflicts", "Open questions"];
+pub const SPEC_SECTIONS: [&str; 9] = [
+    "Goal",
+    "Place in the flow",
+    "States",
+    "Blocks",
+    "Data",
+    "Input",
+    "New needs",
+    "Rule conflicts",
+    "Open questions",
+];
 
 /// `spec.md` skeleton (`specSkeleton`), ASCII only.
 pub fn spec_skeleton(r: &IntakeReport) -> String {
@@ -828,7 +1104,16 @@ pub fn spec_skeleton(r: &IntakeReport) -> String {
         l.push(fact(s));
         l.push(String::new());
     }
-    l.join("\n").chars().flat_map(|c| if c.is_ascii() { vec![c] } else { vec!['?'; c.len_utf16()] }).collect()
+    l.join("\n")
+        .chars()
+        .flat_map(|c| {
+            if c.is_ascii() {
+                vec![c]
+            } else {
+                vec!['?'; c.len_utf16()]
+            }
+        })
+        .collect()
 }
 
 /// Options of [`check`].
@@ -883,15 +1168,29 @@ fn latin1(bytes: &[u8]) -> String {
 /// (only when absent). Fails on a missing or too large page, a browser that cannot start, the
 /// hard time limit, or a page that returns more data than a limit allows.
 pub async fn check(opts: &CheckOptions, log: &mut dyn FnMut(&str)) -> CaptureResult<CheckResult> {
-    let len = std::fs::metadata(&opts.file).map_err(|e| CaptureError::io("read", &opts.file, e))?.len();
+    let len = std::fs::metadata(&opts.file)
+        .map_err(|e| CaptureError::io("read", &opts.file, e))?
+        .len();
     if len > MAX_PAGE_FILE {
-        return Err(CaptureError::Limit(format!("page larger than {} MB", MAX_PAGE_FILE >> 20)));
+        return Err(CaptureError::Limit(format!(
+            "page larger than {} MB",
+            MAX_PAGE_FILE >> 20
+        )));
     }
     let bytes = std::fs::read(&opts.file).map_err(|e| CaptureError::io("read", &opts.file, e))?;
     let html = latin1(&bytes);
     let mut pages = HashMap::new();
     pages.insert("/index.html".to_owned(), Arc::new(bytes));
-    let srv = server::serve(ServeConfig { root: None, pages, allow: None, block_external: true }, &opts.http_ports).await?;
+    let srv = server::serve(
+        ServeConfig {
+            root: None,
+            pages,
+            allow: None,
+            block_external: true,
+        },
+        &opts.http_ports,
+    )
+    .await?;
     let base = srv.url().to_owned();
     let own = base.trim_end_matches('/').to_owned();
     let [w, h] = opts.size;
@@ -911,7 +1210,11 @@ pub async fn check(opts: &CheckOptions, log: &mut dyn FnMut(&str)) -> CaptureRes
             return Err(e);
         }
     };
-    log(&format!("browser pid {}, page {base}index.html ({})", browser.pid(), opts.file.display()));
+    log(&format!(
+        "browser pid {}, page {base}index.html ({})",
+        browser.pid(),
+        opts.file.display()
+    ));
     let run = async {
         let mut page = browser.new_page(Some((w, h))).await?;
         // Request interception: only the page origin passes; anything else fails in the browser.
@@ -923,32 +1226,84 @@ pub async fn check(opts: &CheckOptions, log: &mut dyn FnMut(&str)) -> CaptureRes
                 if m != "Fetch.requestPaused" {
                     continue;
                 }
-                let Some(id) = p.get("requestId").and_then(Value::as_str).map(str::to_owned) else { continue };
-                let url = p.get("request").and_then(|r| r.get("url")).and_then(Value::as_str).unwrap_or("");
+                let Some(id) = p
+                    .get("requestId")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+                else {
+                    continue;
+                };
+                let url = p
+                    .get("request")
+                    .and_then(|r| r.get("url"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
                 let (method, params) = if url.starts_with(&prefix) {
                     ("Fetch.continueRequest", json!({ "requestId": id }))
                 } else {
-                    ("Fetch.failRequest", json!({ "requestId": id, "errorReason": "BlockedByClient" }))
+                    (
+                        "Fetch.failRequest",
+                        json!({ "requestId": id, "errorReason": "BlockedByClient" }),
+                    )
                 };
                 let _ = sender.send(method, params, Duration::from_secs(5)).await;
             }
         });
-        page.send("Fetch.enable", json!({ "patterns": [{ "urlPattern": "*" }] })).await?;
+        page.send(
+            "Fetch.enable",
+            json!({ "patterns": [{ "urlPattern": "*" }] }),
+        )
+        .await?;
         page.set_viewport(w, h).await?;
-        if let Err(e) = page.goto(&format!("{base}index.html"), Some("document.readyState === 'complete'"), Duration::from_secs(20)).await {
-            page.push_error(PageError { kind: "load".to_owned(), source: None, text: e.to_string(), url: None, line: None });
+        if let Err(e) = page
+            .goto(
+                &format!("{base}index.html"),
+                Some("document.readyState === 'complete'"),
+                Duration::from_secs(20),
+            )
+            .await
+        {
+            page.push_error(PageError {
+                kind: "load".to_owned(),
+                source: None,
+                text: e.to_string(),
+                url: None,
+                line: None,
+            });
             // A script that loops blocks the page: stop it, so the next calls can run.
-            let _ = page.send_with("Runtime.terminateExecution", json!({}), Duration::from_secs(2)).await;
+            let _ = page
+                .send_with(
+                    "Runtime.terminateExecution",
+                    json!({}),
+                    Duration::from_secs(2),
+                )
+                .await;
         }
-        page.wait_network_idle(Duration::from_millis(150), Duration::from_secs(8)).await;
+        page.wait_network_idle(Duration::from_millis(150), Duration::from_secs(8))
+            .await;
         tokio::time::sleep(Duration::from_millis(opts.settle_ms)).await;
-        let png = page.screenshot(Some(Clip { x: 0.0, y: 0.0, width: f64::from(w), height: f64::from(h), scale: 1.0 })).await?;
-        let mv = page.eval(&measure_expression(400), Duration::from_secs(60), true).await?;
+        let png = page
+            .screenshot(Some(Clip {
+                x: 0.0,
+                y: 0.0,
+                width: f64::from(w),
+                height: f64::from(h),
+                scale: 1.0,
+            }))
+            .await?;
+        let mv = page
+            .eval(&measure_expression(400), Duration::from_secs(60), true)
+            .await?;
         check_strings(&mv, MAX_PAGE_STRING, "page facts")?;
-        let measure: Measure = serde_json::from_value(mv).map_err(|e| CaptureError::Invalid(format!("page facts: {e}")))?;
+        let measure: Measure = serde_json::from_value(mv)
+            .map_err(|e| CaptureError::Invalid(format!("page facts: {e}")))?;
         let (count, urls) = page.requests();
-        if usize::try_from(count).unwrap_or(usize::MAX) > MAX_REQUEST_URLS || urls.len() < usize::try_from(count).unwrap_or(usize::MAX) {
-            return Err(CaptureError::Limit(format!("the page made more than {MAX_REQUEST_URLS} requests")));
+        if usize::try_from(count).unwrap_or(usize::MAX) > MAX_REQUEST_URLS
+            || urls.len() < usize::try_from(count).unwrap_or(usize::MAX)
+        {
+            return Err(CaptureError::Limit(format!(
+                "the page made more than {MAX_REQUEST_URLS} requests"
+            )));
         }
         let errors = page.errors();
         interceptor.abort();
@@ -956,11 +1311,21 @@ pub async fn check(opts: &CheckOptions, log: &mut dyn FnMut(&str)) -> CaptureRes
         CaptureResult::Ok((png, measure, urls, errors))
     };
     let res = tokio::time::timeout(opts.time_limit, run).await;
-    browser.close().await;
+    if matches!(res, Ok(Ok(_))) {
+        browser.close().await;
+    } else {
+        // A page that failed may not answer a polite close: stop the tree at once.
+        browser.kill().await;
+    }
     srv.close().await;
     let (png, measure, urls, all_errors) = match res {
         Ok(r) => r?,
-        Err(_) => return Err(CaptureError::Timeout(format!("intake check: time limit of {} s reached", opts.time_limit.as_secs()))),
+        Err(_) => {
+            return Err(CaptureError::Timeout(format!(
+                "intake check: time limit of {} s reached",
+                opts.time_limit.as_secs()
+            )))
+        }
     };
     let mut network = Network::default();
     for u in &urls {
@@ -980,11 +1345,26 @@ pub async fn check(opts: &CheckOptions, log: &mut dyn FnMut(&str)) -> CaptureRes
         .into_iter()
         .filter(|e| {
             let t = e.text.to_ascii_lowercase();
-            !t.contains("content security policy") && !e.text.contains("ERR_BLOCKED_BY_CLIENT") && !e.url.as_deref().unwrap_or("").ends_with("/favicon.ico")
+            !t.contains("content security policy")
+                && !e.text.contains("ERR_BLOCKED_BY_CLIENT")
+                && !e.url.as_deref().unwrap_or("").ends_with("/favicon.ico")
         })
         .collect();
-    let is_404 = |e: &PageError| e.source.as_deref() == Some("network") && e.text.contains("status of 404");
-    network.missing = rest.iter().filter(|e| is_404(e)).map(|e| e.url.as_deref().unwrap_or("").replacen(&own, "", 1).chars().take(200).collect()).collect();
+    let is_404 =
+        |e: &PageError| e.source.as_deref() == Some("network") && e.text.contains("status of 404");
+    network.missing = rest
+        .iter()
+        .filter(|e| is_404(e))
+        .map(|e| {
+            e.url
+                .as_deref()
+                .unwrap_or("")
+                .replacen(&own, "", 1)
+                .chars()
+                .take(200)
+                .collect()
+        })
+        .collect();
     let errors: Vec<PageError> = rest.into_iter().filter(|e| !is_404(e)).collect();
     let source = opts.file.display().to_string().replace('\\', "/");
     let report = build_report(&ReportInput {
@@ -1001,16 +1381,24 @@ pub async fn check(opts: &CheckOptions, log: &mut dyn FnMut(&str)) -> CaptureRes
     });
     let dir = &opts.out_dir;
     std::fs::create_dir_all(dir).map_err(|e| CaptureError::io("create folder", dir, e))?;
-    let write = |p: &Path, b: &[u8]| std::fs::write(p, b).map_err(|e| CaptureError::io("write", p, e));
+    let write =
+        |p: &Path, b: &[u8]| std::fs::write(p, b).map_err(|e| CaptureError::io("write", p, e));
     write(&dir.join("capture.png"), &png)?;
-    write(&dir.join("report.json"), to_text(&report, JsonStyle::CONTRACT)?.as_bytes())?;
+    write(
+        &dir.join("report.json"),
+        to_text(&report, JsonStyle::CONTRACT)?.as_bytes(),
+    )?;
     write(&dir.join("report.md"), report_markdown(&report).as_bytes())?;
     let spec = dir.join("spec.md");
     let wrote_spec = !spec.exists();
     if wrote_spec {
         write(&spec, spec_skeleton(&report).as_bytes())?;
     }
-    Ok(CheckResult { report, wrote_spec, block_count: measure.block_count })
+    Ok(CheckResult {
+        report,
+        wrote_spec,
+        block_count: measure.block_count,
+    })
 }
 
 #[cfg(test)]
@@ -1034,28 +1422,78 @@ mod tests {
 
     #[test]
     fn grid_check_on_near_off() {
-        let grid = Grid { v: vec![76.0, 164.0, 196.0], h: vec![52.0, 156.0], tolerance: 0.5, near_miss: None };
-        let r = grid_check(&[Block { label: "a".into(), rect: [76.0, 156.0, 88.0, 100.0] }, Block { label: "b".into(), rect: [79.0, 52.0, 200.0, 104.0] }], Some(&grid), 6.0);
+        let grid = Grid {
+            v: vec![76.0, 164.0, 196.0],
+            h: vec![52.0, 156.0],
+            tolerance: 0.5,
+            near_miss: None,
+        };
+        let r = grid_check(
+            &[
+                Block {
+                    label: "a".into(),
+                    rect: [76.0, 156.0, 88.0, 100.0],
+                },
+                Block {
+                    label: "b".into(),
+                    rect: [79.0, 52.0, 200.0, 104.0],
+                },
+            ],
+            Some(&grid),
+            6.0,
+        );
         assert_eq!((r.edges, r.on, r.near), (8, 5, 1));
-        assert_eq!(r.near_list[0], NearMiss { block: "b".into(), edge: "left".into(), value: 79.0, line: 76.0, delta: 3.0 });
+        assert_eq!(
+            r.near_list[0],
+            NearMiss {
+                block: "b".into(),
+                edge: "left".into(),
+                value: 79.0,
+                line: 76.0,
+                delta: 3.0
+            }
+        );
         assert!(!grid_check(&[], None, 6.0).configured);
     }
 
     #[test]
     fn prompt_axes() {
         let n = nav();
-        assert_eq!(prompt_axes_from_hints(&s(&["LB", "Tabs", "RB"]), Some(&n)).iter().map(|a| a.axis.as_str()).collect::<Vec<_>>(), ["LB/RB"]);
+        assert_eq!(
+            prompt_axes_from_hints(&s(&["LB", "Tabs", "RB"]), Some(&n))
+                .iter()
+                .map(|a| a.axis.as_str())
+                .collect::<Vec<_>>(),
+            ["LB/RB"]
+        );
         assert!(prompt_axes_from_hints(&s(&["LB"]), Some(&n)).is_empty());
         let two = prompt_axes_from_hints(&s(&["L1", "R1", "PageUp", "PageDown"]), Some(&n));
-        assert_eq!(two.iter().map(|a| a.axis.as_str()).collect::<Vec<_>>(), ["LB/RB", "LT/RT"]);
+        assert_eq!(
+            two.iter().map(|a| a.axis.as_str()).collect::<Vec<_>>(),
+            ["LB/RB", "LT/RT"]
+        );
         assert_eq!(two[1].by, "keys PageUp/PageDown");
-        assert_eq!(prompt_axes_from_hints(&s(&["img/glyphs/Gamepad_LeftTriggerAxis.png", "Gamepad_RightTriggerAxis"]), Some(&n))[0].axis, "LT/RT");
+        assert_eq!(
+            prompt_axes_from_hints(
+                &s(&[
+                    "img/glyphs/Gamepad_LeftTriggerAxis.png",
+                    "Gamepad_RightTriggerAxis"
+                ]),
+                Some(&n)
+            )[0]
+            .axis,
+            "LT/RT"
+        );
     }
 
     #[test]
     fn raw_values_fonts_report_markdown_spec() {
         let html = "<style>.a{color:#fff;font-size:18px}.b{color:#ff0000;font-size:13px;border-radius:6px}</style><link href=\"https://fonts.example/x.css\">";
-        let c = |color: Option<&str>, fs: Option<&str>, family: Option<&str>, bg: Option<&str>, radius: Option<&str>| Computed {
+        let c = |color: Option<&str>,
+                 fs: Option<&str>,
+                 family: Option<&str>,
+                 bg: Option<&str>,
+                 radius: Option<&str>| Computed {
             color: color.map(str::to_owned),
             font_size: fs.map(str::to_owned),
             family: family.map(str::to_owned),
@@ -1063,40 +1501,99 @@ mod tests {
             radius: radius.map(str::to_owned),
         };
         let computed = vec![
-            c(Some("rgb(255, 255, 255)"), Some("18px"), Some("Demo, sans-serif"), None, None),
-            c(Some("rgb(255, 0, 0)"), Some("13px"), Some("Other"), None, None),
+            c(
+                Some("rgb(255, 255, 255)"),
+                Some("18px"),
+                Some("Demo, sans-serif"),
+                None,
+                None,
+            ),
+            c(
+                Some("rgb(255, 0, 0)"),
+                Some("13px"),
+                Some("Other"),
+                None,
+                None,
+            ),
             c(None, None, None, Some("rgb(1, 2, 3)"), Some("6px")),
         ];
         let reg = registry();
         let raw = raw_values(html, &computed, Some(&reg));
-        let vals = |m: &OrderedMap<String, Vec<Counted>>, g: &str| m.get(g).unwrap().iter().map(|v| v.value.clone()).collect::<Vec<_>>();
+        let vals = |m: &OrderedMap<String, Vec<Counted>>, g: &str| {
+            m.get(g)
+                .unwrap()
+                .iter()
+                .map(|v| v.value.clone())
+                .collect::<Vec<_>>()
+        };
         assert_eq!(vals(&raw.source, "color"), ["#ff0000"]);
         assert_eq!(vals(&raw.source, "fontSize"), ["13px"]);
         let mut cc = vals(&raw.computed, "color");
         cc.sort();
         assert_eq!(cc, ["rgb(1, 2, 3)", "rgb(255, 0, 0)"]);
         assert!(raw.computed.get("radius").unwrap().is_empty());
-        let fonts = font_report(&[Face { family: "Other".into(), weight: "400".into(), style: "normal".into(), status: "error".into() }], &s(&["Demo, sans-serif", "\"Other\", serif"]), Some(&reg));
+        let fonts = font_report(
+            &[Face {
+                family: "Other".into(),
+                weight: "400".into(),
+                style: "normal".into(),
+                status: "error".into(),
+            }],
+            &s(&["Demo, sans-serif", "\"Other\", serif"]),
+            Some(&reg),
+        );
         assert_eq!(fonts.not_in_registry, ["Other"]);
         assert_eq!(fonts.failed, ["Other"]);
-        assert_eq!(external_refs(&format!("{html}<svg xmlns=\"http://www.w3.org/2000/svg\">")), ["https://fonts.example/x.css"]);
+        assert_eq!(
+            external_refs(&format!("{html}<svg xmlns=\"http://www.w3.org/2000/svg\">")),
+            ["https://fonts.example/x.css"]
+        );
         let measure = Measure {
             title: "T".into(),
             viewport: vec![1920.0, 1080.0],
             elements: 10,
-            blocks: vec![Block { label: "div.p".into(), rect: [79.0, 156.0, 100.0, 100.0] }],
+            blocks: vec![Block {
+                label: "div.p".into(),
+                rect: [79.0, 156.0, 100.0, 100.0],
+            }],
             hints: s(&["LB", "RB", "LT", "RT"]),
             computed,
             fonts_used: s(&["Demo", "Other"]),
             ..Measure::default()
         };
-        let network = Network { requests: 2, blocked: s(&["https://fonts.example/x.css"]), missing: s(&["/a.png"]) };
-        let grid = Grid { v: vec![76.0], h: vec![156.0], tolerance: 0.5, near_miss: Some(6.0) };
+        let network = Network {
+            requests: 2,
+            blocked: s(&["https://fonts.example/x.css"]),
+            missing: s(&["/a.png"]),
+        };
+        let grid = Grid {
+            v: vec![76.0],
+            h: vec![156.0],
+            tolerance: 0.5,
+            near_miss: Some(6.0),
+        };
         let n = nav();
-        let r = build_report(&ReportInput { name: "n", source: "page.html", html, measure: &measure, network: &network, errors: &[], grid: Some(&grid), nav: Some(&n), registry: Some(&reg), date: "2026-12-04T00:00:00Z".into() });
+        let r = build_report(&ReportInput {
+            name: "n",
+            source: "page.html",
+            html,
+            measure: &measure,
+            network: &network,
+            errors: &[],
+            grid: Some(&grid),
+            nav: Some(&n),
+            registry: Some(&reg),
+            date: "2026-12-04T00:00:00Z".into(),
+        });
         assert_eq!(r.navigation.tab_axes, 2);
         let rules: Vec<&str> = r.findings.iter().map(|f| f.rule.as_str()).collect();
-        for k in ["nav.single-tabs", "grid.block-on-grid", "token.no-raw-value", "fonts", "offline"] {
+        for k in [
+            "nav.single-tabs",
+            "grid.block-on-grid",
+            "token.no-raw-value",
+            "fonts",
+            "offline",
+        ] {
             assert!(rules.contains(&k), "{k}");
         }
         let md = report_markdown(&r);
@@ -1105,6 +1602,8 @@ mod tests {
         for s in SPEC_SECTIONS {
             assert!(spec.lines().any(|l| l == format!("## {s}")));
         }
-        assert!((spec + &md).bytes().all(|b| b == b'\n' || b == b'\t' || (32..127).contains(&b)));
+        assert!((spec + &md)
+            .bytes()
+            .all(|b| b == b'\n' || b == b'\t' || (32..127).contains(&b)));
     }
 }
