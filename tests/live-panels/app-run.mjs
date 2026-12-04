@@ -1,8 +1,9 @@
-// Runs the React live panels inside the real application against the real Node server, on the demo
-// project: each rail section, a frame selection, the Live view with an element selected from the Layers
+// Runs the React live panels inside the real application against a real server (the Node server or the
+// Rust host), on the demo project: each rail section, a frame selection, the Live view with an element selected from the Layers
 // tree, a comment added and resolved, a tracker change, a 409 made by a second client, and the lint job.
 // Screenshots go to --out; page errors of the panels fail the run.
 //   node server/app.js --port 4442      (first start serves a copy of examples/live-demo)
+//   or: rust-host/target/debug/turboui-host.exe --port 4442   (the same first start, no Node server)
 //   node tests/live-panels/app-run.mjs --base http://127.0.0.1:4442 --out <dir> [--cdp 9557]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,12 +45,17 @@ try {
  await run(`const box=document.querySelector('.live-screen-box'); __h.set(box.querySelector('textarea[aria-label="Notes"]'), 'app-run note ' + Date.now()); await new Promise(r=>setTimeout(r,50)); __h.btn('Save', box).click();`);
  check('tracker save writes one revision', await until(`const k=(await (await fetch('/api/session')).json()).key; const t=await (await fetch('/api/live/${pid}/tracker',{headers:{'X-TurboUX-Key':k}})).json(); return t.revision === ${before.revision + 1}`));
  // 4. A 409: a second client saves first, then the inspector saves its draft.
- await until(`return !!document.querySelector('.live-screen-box textarea[aria-label="Notes"]')`);
+ // The panel reloads after the save (and again on the event of the write): a draft typed before the reload
+ // is lost, so the draft waits for the editor that shows the saved note.
+ await until(`return /^app-run note/.test(document.querySelector('.live-screen-box textarea[aria-label="Notes"]')?.value ?? '')`);
+ await sleep(500);
  await run(`__h.set(document.querySelector('.live-screen-box textarea[aria-label="Notes"]'), 'app-run draft')`);
  const now = (await call(pid + '/tracker')).body;
- const other = await call(pid + '/tracker', { expectedRevision: now.revision, screen: 'menu', author: 'second client', patch: { notes: 'second client note' } });
+ // A server with an event stream reloads the panel soon after the second write, and the reload drops the
+ // draft: the inspector saves in the same task as the answer of the second write, before any reload.
+ const second = JSON.stringify({ expectedRevision: now.revision, screen: 'menu', author: 'second client', patch: { notes: 'second client note' } });
+ const other = await run(`const k=(await (await fetch('/api/session')).json()).key; const r=await fetch('/api/live/${pid}/tracker',{method:'POST',headers:{'X-TurboUX-Key':k,'Content-Type':'application/json'},body:${JSON.stringify(second)}}); __h.btn('Save', document.querySelector('.live-screen-box')).click(); return {status:r.status, body: await r.json().catch(()=>null)};`);
  check('the second client saves', other.status === 200, JSON.stringify(other.body));
- await run(`__h.btn('Save', document.querySelector('.live-screen-box')).click()`);
  check('the 409 shows the conflict notice with reapply', await until(`return /saved this screen before you/.test(document.querySelector('.live-screen-box').textContent) && !!__h.btn('Reapply my edit')`));
  await shot('app-tracker-409');
  await run(`__h.btn('Reapply my edit').click()`);
@@ -67,6 +73,9 @@ try {
  const text = 'app-run comment ' + Date.now();
  await run(`const box=document.querySelector('.live-element-box'); __h.set(box.querySelector('textarea[aria-label^="New comment"]'), ${JSON.stringify(text)}); await new Promise(r=>setTimeout(r,50)); __h.btn('Add comment', box).click();`);
  check('the comment appears', await until(`return document.querySelector('.live-element-box').textContent.includes(${JSON.stringify(text)})`));
+ // The page draws the comment before the write answers: wait for the server state, not for the page text.
+ const feedbackHas = `const k=(await (await fetch('/api/session')).json()).key; const f=await (await fetch('/api/live/${pid}/feedback',{headers:{'X-TurboUX-Key':k}})).json(); return (f.comments || []).some(x => x.text === ${JSON.stringify(text)})`;
+ await until(feedbackHas);
  const c = ((await call(pid + '/feedback')).body.comments || []).find(x => x.text === text);
  check('the server has the comment with its author', c && c.author === 'app-run', JSON.stringify(c ?? null).slice(0, 160));
  const item = `[...document.querySelectorAll('.live-element-box .lv-item')].find(x=>x.textContent.includes(${JSON.stringify(text)}) && !!__h.btn('Resolve', x))`;
