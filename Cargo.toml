@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/turboux-core"]
+members = ["crates/*"]
 # rust-host and desktop-host keep their own lock files and target folders: the packager
 # (tools/package-rust.py) and the README build them by manifest path.
 exclude = ["rust-host", "desktop-host"]
