@@ -173,9 +173,9 @@ pub fn is_iso_date(s: &str) -> bool {
             .is_some_and(|d| d.iter().all(u8::is_ascii_digit))
     };
     let num = |from: usize, n: usize| -> u32 {
-        b.get(from..from + n)
-            .map(|d| d.iter().fold(0u32, |a, c| a * 10 + u32::from(c - b'0')))
-            .unwrap_or(0)
+        b.get(from..from + n).map_or(0, |d| {
+            d.iter().fold(0u32, |a, c| a * 10 + u32::from(c - b'0'))
+        })
     };
     if !digits(0, 4) {
         return false;
@@ -242,6 +242,8 @@ pub fn now_iso() -> String {
 }
 
 /// Formats milliseconds since 1970 as `toISOString()` does (years 0 to 9999).
+// The names follow the published civil-from-days algorithm.
+#[allow(clippy::many_single_char_names)]
 pub fn iso_from_millis(ms: u64) -> String {
     let secs = ms / 1000;
     let milli = ms % 1000;

@@ -227,6 +227,7 @@ pub(crate) fn write_atomic_with(
     result
 }
 
+#[allow(clippy::unnecessary_wraps)] // The hook type of write_atomic_with returns a result.
 fn no_hook(_: &Path) -> std::io::Result<()> {
     Ok(())
 }
@@ -267,7 +268,7 @@ impl ProjectStore for FolderStore {
                 continue;
             };
             let len = if kind == EntryKind::File {
-                entry.metadata().map(|m| m.len()).unwrap_or(0)
+                entry.metadata().map_or(0, |m| m.len())
             } else {
                 0
             };

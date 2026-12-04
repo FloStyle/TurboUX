@@ -2,6 +2,14 @@
 //! its folder. The project stays outside the repository: with no variable the test passes and
 //! says that it did not run. Run with `--nocapture` to see the report.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::pedantic
+)]
+
 mod common;
 
 #[test]

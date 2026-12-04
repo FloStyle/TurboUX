@@ -114,7 +114,7 @@ pub struct ProvenanceRecord {
 // overrides.json
 
 text_enum! {
-    /// Status of an override record (SPEC_TURBOUX2 9.3). Only `pending` and `requested` change
+    /// Status of an override record (`SPEC_TURBOUX2` 9.3). Only `pending` and `requested` change
     /// the page.
     RecordStatus {
         /// Made in Edit mode, waits for a source change.
@@ -221,7 +221,7 @@ impl crate::json::MapKey for CssProperty {
 }
 
 text_enum! {
-    /// Groups of the token registry (SPEC_TURBOUX2 9.1).
+    /// Groups of the token registry (`SPEC_TURBOUX2` 9.1).
     TokenGroupName {
         /// Colors.
         Color => "color",
@@ -285,7 +285,7 @@ pub enum OverrideText {
     Props(OrderedMap<String, String>),
 }
 
-/// One override record: a design change request made in Edit mode (SPEC_TURBOUX2 6.3, 9.2).
+/// One override record: a design change request made in Edit mode (`SPEC_TURBOUX2` 6.3, 9.2).
 ///
 /// The field order is the order of `validateRecord`, so a written record has the bytes of the
 /// reference. Build one from client input with [`crate::validate::overrides::normalize_record`].

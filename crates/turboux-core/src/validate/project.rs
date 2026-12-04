@@ -24,12 +24,11 @@ pub fn manifest(m: &ProjectManifest) -> CoreResult<()> {
         errs.push("source.file must be a non-empty string".to_owned());
     }
     if let Some(sha) = &m.source.sha256 {
-        if !sha.is_empty()
-            && !(sha.len() == 64
-                && sha
-                    .bytes()
-                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)))
-        {
+        let hex = sha.len() == 64
+            && sha
+                .bytes()
+                .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c));
+        if !sha.is_empty() && !hex {
             errs.push("source.sha256 must be 64 hex characters".to_owned());
         }
     }
@@ -90,6 +89,8 @@ pub struct FlowCheck {
 /// Checks the flow against the states (`checkFlow` of `tux/lib/flow-data.mjs`), with the same
 /// messages. A state belongs to a screen by its own `screen` field or by the `states` list of
 /// the screen.
+// One function, in the order of `checkFlow`, so a review can compare it line by line.
+#[allow(clippy::too_many_lines)]
 pub fn check_flow(flow: &Flow, states: &StatesFile) -> FlowCheck {
     let mut c = FlowCheck::default();
     if flow.version != Some(1) {
@@ -300,7 +301,7 @@ impl MapEntry<'_> {
 /// With `flow.screenOrder`: the screens of `screenOrder`, then the other flow screens in flow
 /// order, then maps of unknown screens, then the shared maps; ties by file name, then input
 /// order. Without it: screen maps by file name, shared maps last. The port uses the flow order
-/// from the start (defect 2 of SPEC_TURBOUX3 section 7).
+/// from the start (defect 2 of `SPEC_TURBOUX3` section 7).
 pub fn order_id_maps<'a>(maps: Vec<MapEntry<'a>>, flow: Option<&Flow>) -> Vec<MapEntry<'a>> {
     let order = flow
         .and_then(|f| f.screen_order.as_ref())

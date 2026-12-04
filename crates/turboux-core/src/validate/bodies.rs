@@ -361,6 +361,7 @@ pub fn token_rename(body: &TokenRenameBody) -> CoreResult<(String, String)> {
 // ---------------------------------------------------------------------------------------------
 // bindings
 
+#[allow(clippy::option_option)] // The value of a nullable field: absent, null or a text.
 fn entry_text(
     v: Option<&Option<String>>,
     name: &str,
@@ -383,8 +384,11 @@ pub struct BindingsPatch {
     pub assets: OrderedMap<String, Option<AssetBinding>>,
 }
 
-/// Checks a bindings body. `flow_screens` holds the screen IDs of `flow.json`.
-pub fn bindings(body: &BindingsBody, flow_screens: &HashSet<String>) -> CoreResult<BindingsPatch> {
+/// Checks a bindings body. `is_flow_screen(id)` is true for a screen of `flow.json`.
+pub fn bindings(
+    body: &BindingsBody,
+    is_flow_screen: &dyn Fn(&str) -> bool,
+) -> CoreResult<BindingsPatch> {
     let mut out = BindingsPatch::default();
     let mut n = 0usize;
     if let Some(screens) = &body.screens {
@@ -394,7 +398,7 @@ pub fn bindings(body: &BindingsBody, flow_screens: &HashSet<String>) -> CoreResu
             MAX_BINDINGS_PER_PART,
         )?;
         for (k, e) in screens.iter() {
-            if !flow_screens.contains(k.as_str()) {
+            if !is_flow_screen(k.as_str()) {
                 return Err(CoreError::invalid(
                     format!("screens.{k}"),
                     "is not a screen of flow.json",
@@ -536,6 +540,7 @@ pub struct CheckedSpec {
     pub reviewer: Option<String>,
 }
 
+#[allow(clippy::option_option)] // The value of a nullable field: absent, null or a text.
 fn opt_text(
     v: Option<&Option<String>>,
     name: &str,
@@ -661,14 +666,14 @@ pub fn layers(doc: &SceneLayers) -> CoreResult<()> {
     walk(&doc.nodes, 0, &mut count)
 }
 
-/// Checks a concept body. `flow_screens`: screen IDs of the flow; `screen_states(screen)`: the
+/// Checks a concept body. `is_flow_screen(id)`: a screen of the flow; `screen_states(screen)`: the
 /// states of a screen. Returns the title to set (required for a new concept).
 pub fn concept(
     body: &ConceptBody,
-    flow_screens: &HashSet<String>,
+    is_flow_screen: &dyn Fn(&str) -> bool,
     screen_states: &dyn Fn(&str) -> Vec<String>,
 ) -> CoreResult<Option<String>> {
-    if !flow_screens.contains(body.screen.as_str()) {
+    if !is_flow_screen(body.screen.as_str()) {
         return Err(CoreError::invalid("screen", "is not in flow.json"));
     }
     if let Some(Some(state)) = &body.state {
@@ -796,9 +801,12 @@ mod tests {
 
     #[test]
     fn rounding_is_javascript() {
-        assert_eq!(js_round(-1.5), -1.0);
-        assert_eq!(js_round(2.5), 3.0);
-        assert_eq!(js_round(1.004 * 100.0) / 100.0, 1.0);
+        assert_eq!(js_round(-1.5).to_bits(), (-1.0f64).to_bits());
+        assert_eq!(js_round(2.5).to_bits(), 3.0f64.to_bits());
+        assert_eq!(
+            (js_round(1.004 * 100.0) / 100.0).to_bits(),
+            1.0f64.to_bits()
+        );
     }
 
     #[test]

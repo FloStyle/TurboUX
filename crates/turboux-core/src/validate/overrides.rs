@@ -114,7 +114,7 @@ fn is_prop_name(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(&c))
 }
 
-fn str_max<'a>(v: &'a Json, max: usize) -> Option<&'a str> {
+fn str_max(v: &Json, max: usize) -> Option<&str> {
     v.as_str().filter(|s| js_len(s) <= max)
 }
 
@@ -143,6 +143,8 @@ fn short(s: &str, n: usize) -> String {
 /// Returns the record with kebab-case CSS names, no unknown field, a date and an ID; or the
 /// list of every error found (the messages of the reference). A record with an error is never
 /// written.
+// One function, in the order of `validateRecord`, so a review can compare it line by line.
+#[allow(clippy::too_many_lines, clippy::single_match_else)]
 pub fn normalize_record(
     input: &Json,
     ctx: &RecordContext<'_>,
@@ -223,7 +225,7 @@ pub fn normalize_record(
             if let Some(v) = t.get("path") {
                 match str_max(v, limits::PATH) {
                     Some(p) if !js_trim(p).is_empty() && !forbidden_selector(p) => {
-                        out.path = Some(p.to_owned())
+                        out.path = Some(p.to_owned());
                     }
                     _ => errors.push("target.path is not a safe CSS path".to_owned()),
                 }
@@ -299,13 +301,13 @@ pub fn normalize_record(
                         css.insert(prop, s.to_owned());
                     }
                     Err(CssValueError::EmptyOrTooLong) => {
-                        errors.push(format!("css.{k0} is empty or too long"))
+                        errors.push(format!("css.{k0} is empty or too long"));
                     }
                     Err(CssValueError::Forbidden) => {
-                        errors.push(format!("css.{k0} has a forbidden text"))
+                        errors.push(format!("css.{k0} has a forbidden text"));
                     }
                     Err(CssValueError::WrongForm) => {
-                        errors.push(format!("css.{k0} value \"{s}\" has a wrong form"))
+                        errors.push(format!("css.{k0} value \"{s}\" has a wrong form"));
                     }
                 }
             }
@@ -359,7 +361,8 @@ pub fn normalize_record(
                     let prop = CssProperty::from_name(k0).filter(|p| p.token_group().is_some());
                     match prop {
                         None => {
-                            errors.push(format!("tokens.{} is not a token property", short(k0, 40)))
+                            errors
+                                .push(format!("tokens.{} is not a token property", short(k0, 40)));
                         }
                         Some(p) => match str_max(tv, limits::TOKEN) {
                             Some(name)
@@ -392,14 +395,14 @@ pub fn normalize_record(
     let mut note = String::new();
     if let Some(v) = obj.get("note").filter(|v| !v.is_null()) {
         match str_max(v, limits::NOTE) {
-            Some(s) => note = s.to_owned(),
+            Some(s) => s.clone_into(&mut note),
             None => errors.push("note is too long".to_owned()),
         }
     }
     let mut author = String::new();
     if let Some(v) = obj.get("author").filter(|v| !v.is_null()) {
         match str_max(v, limits::AUTHOR) {
-            Some(s) => author = s.to_owned(),
+            Some(s) => s.clone_into(&mut author),
             None => errors.push("author is too long".to_owned()),
         }
     }
@@ -798,7 +801,10 @@ mod tests {
         let e = norm(r#"{"target":{"id":"a"},"css":{"fontSize":24}}"#).unwrap_err();
         assert_eq!(
             e,
-            vec!["css.fontSize value \"24\" has a wrong form".to_owned()]
+            vec![
+                "css.fontSize value \"24\" has a wrong form".to_owned(),
+                "a record needs css or text".to_owned()
+            ]
         );
         assert_eq!(r.id, record_id(&r.target, None));
         assert_eq!(r.status, RecordStatus::Pending);

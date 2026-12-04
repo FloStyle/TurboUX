@@ -4,6 +4,9 @@
 //! writes it; the test `generated_types_are_current` fails when the file on disk differs, so a
 //! shape change breaks the build until the file is generated again.
 
+// The list of exported types names every model type: the glob imports keep it readable.
+#![allow(clippy::wildcard_imports)]
+
 use ts_rs::{Config, TS};
 
 use crate::ids::{
@@ -55,6 +58,8 @@ macro_rules! declare {
     };
 }
 
+// One line per exported type: the list is long by nature.
+#[allow(clippy::too_many_lines)]
 /// The text of the generated TypeScript file. Deterministic: the same types give the same bytes.
 pub fn typescript() -> String {
     let cfg = Config::new().with_large_int("number");

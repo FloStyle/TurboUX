@@ -95,9 +95,8 @@ fn is_size(b: &[u8]) -> bool {
 
 /// `^NUM(px|%)( NUM(px|%)){0,3}$`.
 fn is_radius(b: &[u8]) -> bool {
-    let mut end = match num_unit(b, 0, &[b"px", b"%"]) {
-        Some(e) => e,
-        None => return false,
+    let Some(mut end) = num_unit(b, 0, &[b"px", b"%"]) else {
+        return false;
     };
     for _ in 0..3 {
         if end == b.len() {
@@ -174,14 +173,15 @@ pub fn value_form_ok(prop: CssProperty, s: &str) -> bool {
         CssProperty::Translate => is_translate(b),
         CssProperty::Width | CssProperty::Height => is_size(b),
         CssProperty::Color | CssProperty::BackgroundColor => is_color(s),
-        CssProperty::FontSize => whole(b, num_unit(b, 0, &[b"px"])),
+        CssProperty::FontSize | CssProperty::Left | CssProperty::Top => {
+            whole(b, num_unit(b, 0, &[b"px"]))
+        }
         CssProperty::FontWeight => is_font_weight(s),
         CssProperty::Opacity => is_opacity(s),
         CssProperty::BorderRadius => is_radius(b),
         CssProperty::Visibility => s == "hidden" || s == "visible",
         CssProperty::Display => s == "none" || s == "inline-block",
         CssProperty::Position => s == "relative",
-        CssProperty::Left | CssProperty::Top => whole(b, num_unit(b, 0, &[b"px"])),
     }
 }
 

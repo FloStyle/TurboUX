@@ -2,7 +2,7 @@
 //!
 //! Unknown keys: kept (`extra`). The owner writes these files by hand. Unknown patterns and edge
 //! kinds are kept too ([`Pattern::Other`], [`EdgeKind::Other`]): the reference only warns about
-//! them ([`crate::validate::flow::check_flow`]).
+//! them ([`crate::validate::project::check_flow`]).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

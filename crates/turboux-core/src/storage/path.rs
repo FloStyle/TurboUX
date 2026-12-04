@@ -176,9 +176,9 @@ pub fn resolve_under(root: &Path, rel: &ProjectPath) -> CoreResult<PathBuf> {
         match std::fs::symlink_metadata(&path) {
             Ok(meta) => {
                 if meta.file_type().is_symlink() {
-                    let real = std::fs::canonicalize(&path)
+                    let target = std::fs::canonicalize(&path)
                         .map_err(|e| CoreError::io("resolve", &path, e))?;
-                    if !real.starts_with(root) {
+                    if !target.starts_with(root) {
                         return Err(CoreError::PathRefused(format!(
                             "a link in {rel} leaves the project folder"
                         )));
@@ -190,9 +190,9 @@ pub fn resolve_under(root: &Path, rel: &ProjectPath) -> CoreResult<PathBuf> {
             Err(e) => return Err(CoreError::io("inspect", &path, e)),
         }
     }
-    let real =
+    let canonical =
         std::fs::canonicalize(&deepest).map_err(|e| CoreError::io("resolve", &deepest, e))?;
-    if !real.starts_with(root) {
+    if !canonical.starts_with(root) {
         return Err(CoreError::PathRefused(format!(
             "{rel} resolves outside the project folder"
         )));

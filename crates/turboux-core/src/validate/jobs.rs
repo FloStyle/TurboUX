@@ -78,6 +78,8 @@ fn is_state_filter(s: &str) -> bool {
 }
 
 /// Checks the arguments of a job type.
+// One arm per job type, in the order of the reference: splitting it would hide the table.
+#[allow(clippy::too_many_lines)]
 pub fn job_args(kind: JobType, args: &ObjectMap, ctx: &JobContext<'_>) -> CoreResult<JobArgs> {
     let screen_arg = |args: &ObjectMap| -> CoreResult<ScreenId> {
         let s = args.get("screen").and_then(Json::as_str).unwrap_or("");

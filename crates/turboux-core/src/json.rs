@@ -108,7 +108,7 @@ pub fn write_js_number(value: f64, out: &mut String) {
             out.push_str(&rest);
         }
         out.push('e');
-        out.push(if n - 1 >= 0 { '+' } else { '-' });
+        out.push(if n >= 1 { '+' } else { '-' });
         let _ = write!(out, "{}", (n - 1).abs());
     }
 }

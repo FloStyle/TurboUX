@@ -2,6 +2,14 @@
 //! fixture was written by the writers of the reference implementation (`formatJson`,
 //! `asciiJson`, `JSON.stringify`), so the byte checks compare two independent writers.
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::pedantic
+)]
+
 mod common;
 
 use std::path::PathBuf;

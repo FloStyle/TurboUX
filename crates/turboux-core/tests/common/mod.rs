@@ -1,7 +1,13 @@
 //! Shared round-trip harness: classify each file of a project folder, load it into its type,
 //! write it back and compare.
 
-#![allow(dead_code)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::pedantic
+)]
 
 use std::path::{Path, PathBuf};
 
