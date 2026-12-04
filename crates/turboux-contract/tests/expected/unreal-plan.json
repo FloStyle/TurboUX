@@ -1,0 +1,77 @@
+{
+ "format": "turboux-unreal-provenance-plan",
+ "version": 1,
+ "date": "2026-01-02T03:04:05.678Z",
+ "project": "live-demo",
+ "note": "Plan for an integration agent. Set each tag as asset metadata in the game editor. TurboUX sets nothing in the game.",
+ "items": [
+  {
+   "key": "img/logo.svg",
+   "asset": "T_Logo",
+   "provenance": "ai-placeholder",
+   "standsFor": null,
+   "resolved": {
+    "status": "found",
+    "path": "Content/UI/T_Logo.uasset"
+   },
+   "tags": {
+    "TurboUX.Provenance": "ai-placeholder",
+    "TurboUX.Id": "live-demo:img/logo.svg"
+   },
+   "note": "logo"
+  },
+  {
+   "key": "img/items/*.svg",
+   "asset": "T_Missing",
+   "provenance": "ai-placeholder",
+   "standsFor": "item icons",
+   "resolved": {
+    "status": "missing",
+    "path": null
+   },
+   "tags": {
+    "TurboUX.Provenance": "ai-placeholder",
+    "TurboUX.Id": "live-demo:img/items/*.svg"
+   },
+   "note": ""
+  },
+  {
+   "key": "menu.news",
+   "asset": "WBP_MainMenu",
+   "provenance": null,
+   "standsFor": null,
+   "resolved": {
+    "status": "ambiguous",
+    "path": null
+   },
+   "tags": {
+    "TurboUX.Id": "live-demo:menu.news"
+   },
+   "note": ""
+  },
+  {
+   "key": "title.logo",
+   "asset": "T_Logo",
+   "provenance": null,
+   "standsFor": null,
+   "resolved": {
+    "status": "found",
+    "path": "Content/UI/T_Logo.uasset"
+   },
+   "tags": {
+    "TurboUX.Id": "live-demo:title.logo"
+   },
+   "note": ""
+  }
+ ],
+ "skipped": [
+  {
+   "key": "none",
+   "reason": "no asset name"
+  }
+ ],
+ "summary": {
+  "items": 4,
+  "found": 2
+ }
+}

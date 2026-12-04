@@ -1,0 +1,36 @@
+{
+  "format": "turboux-bindings",
+  "version": 1,
+  "revision": 1,
+  "screens": {
+    "title": "WBP_TitleScreen",
+    "menu": {
+      "widget": "/Game/UI/WBP_MainMenu.WBP_MainMenu",
+      "class": "MenuWidget",
+      "note": "main"
+    },
+    "settings": "WBP_Settings"
+  },
+  "elements": {
+    "menu.panel": {
+      "widget": "Panel",
+      "class": "UMenuWidget",
+      "verdict": "REUSE",
+      "note": "keep"
+    },
+    "menu.news": {
+      "asset": "WBP_MainMenu"
+    },
+    "title.logo": {
+      "asset": "T_Logo"
+    }
+  },
+  "assets": {
+    "img/logo.svg": {
+      "asset": "T_Logo",
+      "note": "logo"
+    },
+    "img/items/*.svg": "T_Missing",
+    "none": {}
+  }
+}

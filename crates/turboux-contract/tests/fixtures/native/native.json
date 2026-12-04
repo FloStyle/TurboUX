@@ -1,0 +1,23 @@
+{
+ "widgets": [
+  {
+   "name": "Panel",
+   "rect": [
+    80.5,
+    180,
+    410,
+    null
+   ],
+   "pngCheck": "ok | fine"
+  },
+  {
+   "name": "Far",
+   "rect": [
+    0,
+    0,
+    1,
+    1
+   ]
+  }
+ ]
+}

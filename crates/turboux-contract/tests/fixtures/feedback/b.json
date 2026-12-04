@@ -1,0 +1,28 @@
+{
+  "format": "turboux-feedback",
+  "version": 1,
+  "project": "live-demo",
+  "author": "Bob",
+  "exportedAt": "2026-11-06T10:00:00.000Z",
+  "comments": [
+    {
+      "n": 1,
+      "elementId": "menu.panel",
+      "idSource": "map",
+      "stateKey": "menu",
+      "text": "Move it | left [x](http://e) <b>",
+      "status": "done",
+      "createdAt": "2026-11-01T10:00:00.000Z",
+      "author": "Ann"
+    },
+    {
+      "n": 4,
+      "elementId": "shop.x",
+      "idSource": "auto",
+      "stateKey": "nowhere",
+      "text": "auto id",
+      "status": "open",
+      "createdAt": "2026-11-04T10:00:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+  found     screen title: widget=WBP_TitleScreen (found Content/UI/WBP_TitleScreen.uasset)
+  found     screen menu: widget=/Game/UI/WBP_MainMenu.WBP_MainMenu (found Content/UI/WBP_MainMenu.uasset), class=MenuWidget (found Source/Game/UI/MenuWidget.h:2)
+  missing   screen settings: widget=WBP_Settings (missing)
+  found     element menu.panel: class=UMenuWidget (found Source/Game/UI/MenuWidget.h:2), widget=Panel (inner)
+  ambiguous element menu.news: asset=WBP_MainMenu (ambiguous, 2 candidates)
+  found     element title.logo: asset=T_Logo (found Content/UI/T_Logo.uasset)
+  found     asset img/logo.svg: asset=T_Logo (found Content/UI/T_Logo.uasset)
+  missing   asset img/items/*.svg: widget=T_Missing (missing)
+  empty     asset none: 
+  found     native title: WBP_TitleScreen -> Content/UI/WBP_TitleScreen.uasset
+  ambiguous native menu: WBP_MainMenu (2: Content/UI/Old/WBP_MainMenu.uasset, Content/UI/WBP_MainMenu.uasset)
+  missing   native collection: WBP_Collection
+  missing   native quit: WBP_ConfirmPopup
+bindings: {"found":6,"missing":2,"ambiguous":1,"inner":1}; tracker native: {"found":1,"missing":2,"ambiguous":1}

@@ -1,0 +1,42 @@
+{
+ "nodes": {
+  "menu": {
+   "x": 24,
+   "y": 97,
+   "col": 0,
+   "lane": "main",
+   "row": 0,
+   "w": 160,
+   "h": 122
+  },
+  "collection": {
+   "x": 230,
+   "y": 28,
+   "col": 1,
+   "lane": "main",
+   "row": 0,
+   "w": 160,
+   "h": 122
+  },
+  "settings": {
+   "x": 230,
+   "y": 166,
+   "col": 1,
+   "lane": "main",
+   "row": 1,
+   "w": 160,
+   "h": 122
+  }
+ },
+ "lanes": [
+  {
+   "id": "main",
+   "title": "Main menus",
+   "y": 0,
+   "h": 304
+  }
+ ],
+ "cols": 2,
+ "width": 414,
+ "height": 304
+}

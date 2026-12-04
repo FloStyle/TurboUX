@@ -1,0 +1,2 @@
+  screen.json: revision 1, 1 intent(s) (1 measured)
+frozen title rev-1: 1 states, 5 element IDs, 1 assets, 1 intents, no bindings, tokens -, lint {} -> PROJ\screens\title\rev-1

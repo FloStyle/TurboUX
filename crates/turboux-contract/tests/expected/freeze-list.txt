@@ -1,0 +1,7 @@
+collection           rev 2 (1,2)  2026-01-02T03:04:05.678Z  5 states, 13 IDs, 4 assets
+menu                 rev 2 (1,2)  2026-01-02T03:04:05.678Z  5 states, 13 IDs, 0 assets
+quit                 rev 1 (1)  2026-01-02T03:04:05.678Z  2 states, 10 IDs, 0 assets
+reset                rev 1 (1)  2026-01-02T03:04:05.678Z  1 states, 10 IDs, 0 assets
+settings             rev 1 (1)  2026-01-02T03:04:05.678Z  5 states, 8 IDs, 0 assets
+title                rev 1 (1)  2026-01-02T03:04:05.678Z  1 states, 5 IDs, 1 assets
+6 frozen screen(s)

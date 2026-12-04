@@ -1,0 +1,2 @@
+  screen.json: revision 1, 3 intent(s) (3 measured)
+frozen settings rev-1: 5 states, 8 element IDs, 0 assets, 3 intents, no bindings, tokens -, lint {} -> PROJ\screens\settings\rev-1

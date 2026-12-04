@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!--
+RULES FOR THE MODEL
+
+This file is a kit for one screen of "Live demo". Build the screen inside <section id="kit-screen">.
+1. Do not invent a game name, a hero name, an item name or a currency name. Use the names that you are given, or write "TBD".
+2. The stage is 1920 x 1080 design pixels. Position in design pixels. Do not change the fit code or the stage size.
+3. Use only the CSS variables of the token list for colors, font sizes, radii and font families. A value that is not a token is a request to the UI owner: write it in a comment "NEW TOKEN".
+4. Use the component templates (<template id="tpl-...">) for each block that they cover. A new component is a request: write it in a comment "NEW COMPONENT".
+5. The page must work offline: no external font, script, picture or URL.
+6. Put each block edge on a grid line (key G shows the grid).
+
+GRID
+- Vertical lines (x): 0, 80, 190, 230, 340, 380, 490, 530, 640, 680, 790, 830, 940, 980, 1090, 1130, 1240, 1280, 1390, 1430, 1540, 1580, 1690, 1730, 1840, 1920.
+- Horizontal lines (y): 60, 140, 180, 940, 980, 1020.
+- Tolerance 0.5 px.
+- Columns: 12 of 110 px, gutter 40 px, side margin 80 px.
+- Note: Rule grid.block-on-grid. 1920 x 1080, side margins 80, 12 columns of 110 with gutters of 40 (pitch 150). Horizontal lines: header 60..140, content 180..940, action bar 980..1020.
+
+NAVIGATION
+- A page has at most ONE tab-style navigation axis. A second level uses another pattern (rotating filter, scrollable tiles, ribbon).
+- Axis Q/E (tabs): gamepad ; keyboard Key_Q / Key_E.
+- Axis Left/Right (value): gamepad ; keyboard Key_Left / Key_Right.
+- Note: Rule nav.single-tabs. A page has at most one tab-style navigation. The axes are read from the action bar prompts (keycap glyph names of modules/01_data.js).
+
+TOKENS (CSS variable = value)
+- No token registry (tokens/tokens.json).
+
+COMPONENTS (template id, size in design pixels, props)
+- No component template (components/components.json).
+-->
+<title>Live demo: one-shot kit</title>
+<meta name="generator" content="tux kit">
+<meta name="kit-date" content="2026-01-02T03:04:05.678Z">
+<style id="kit-fonts">
+
+</style>
+<style id="kit-tokens">
+
+</style>
+<style id="kit-components">
+:root {
+  --bg: #14171c; --panel: #1f242c; --panel-2: #2a313b; --line: #3a4350;
+  --ink: #f2f4f7; --ink-2: #a9b1bc; --accent: #3fa7d6; --accent-ink: #0b1117; --danger: #d65a4a;
+  --radius: 6px; --font: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --size-title: 64px; --size-head: 40px; --size-body: 26px; --size-small: 20px;
+}
+
+</style>
+<style id="kit-chrome">
+html,body{margin:0;height:100%;background:#0b0b0b;overflow:hidden}
+.kit-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#kit-stage{position:relative;width:1920px;height:1080px;flex:none;overflow:hidden;transform-origin:center center;background:#151515}
+#kit-screen{position:absolute;inset:0}
+#kit-grid{position:absolute;inset:0;pointer-events:none;z-index:2147483000}
+#kit-grid[hidden]{display:none}
+#kit-grid .kit-gv{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,200,255,.35)}
+#kit-grid .kit-gh{position:absolute;left:0;right:0;height:1px;background:rgba(255,80,200,.35)}
+#kit-bar{position:fixed;left:8px;bottom:8px;z-index:2147483001;font:12px/1.4 system-ui,sans-serif;color:#ccc;background:rgba(0,0,0,.7);padding:4px 8px;border-radius:4px}
+#kit-bar select,#kit-bar button{font:inherit}
+</style>
+</head>
+<body>
+<div class="kit-wrap"><div id="kit-stage" data-design="1920x1080">
+<section id="kit-screen" data-screen="example">
+<!-- Example screen: empty on purpose. Build the screen here, in design pixels. The first grid cell starts at (80, 60). -->
+</section>
+<div id="kit-grid"><i class="kit-gv" style="left:0px"></i><i class="kit-gv" style="left:80px"></i><i class="kit-gv" style="left:190px"></i><i class="kit-gv" style="left:230px"></i><i class="kit-gv" style="left:340px"></i><i class="kit-gv" style="left:380px"></i><i class="kit-gv" style="left:490px"></i><i class="kit-gv" style="left:530px"></i><i class="kit-gv" style="left:640px"></i><i class="kit-gv" style="left:680px"></i><i class="kit-gv" style="left:790px"></i><i class="kit-gv" style="left:830px"></i><i class="kit-gv" style="left:940px"></i><i class="kit-gv" style="left:980px"></i><i class="kit-gv" style="left:1090px"></i><i class="kit-gv" style="left:1130px"></i><i class="kit-gv" style="left:1240px"></i><i class="kit-gv" style="left:1280px"></i><i class="kit-gv" style="left:1390px"></i><i class="kit-gv" style="left:1430px"></i><i class="kit-gv" style="left:1540px"></i><i class="kit-gv" style="left:1580px"></i><i class="kit-gv" style="left:1690px"></i><i class="kit-gv" style="left:1730px"></i><i class="kit-gv" style="left:1840px"></i><i class="kit-gv" style="left:1920px"></i><i class="kit-gh" style="top:60px"></i><i class="kit-gh" style="top:140px"></i><i class="kit-gh" style="top:180px"></i><i class="kit-gh" style="top:940px"></i><i class="kit-gh" style="top:980px"></i><i class="kit-gh" style="top:1020px"></i></div>
+</div></div>
+<div id="kit-bar">G: grid on/off. <select id="kit-tpl"></select> <button id="kit-insert" type="button">Insert component</button></div>
+
+<script id="kit-fit">
+(function(){
+  var S = document.getElementById('kit-stage'), W = 1920, H = 1080;
+  function fit(){ var k = Math.min(window.innerWidth / W, window.innerHeight / H); S.style.transform = 'scale(' + k + ')'; document.documentElement.style.setProperty('--kit-k', k); }
+  window.addEventListener('resize', fit); fit();
+  var G = document.getElementById('kit-grid');
+  window.addEventListener('keydown', function(e){ if ((e.key === 'g' || e.key === 'G') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) G.hidden = !G.hidden; });
+  document.getElementById('kit-insert').addEventListener('click', function(){
+    var t = document.getElementById('tpl-' + document.getElementById('kit-tpl').value); if (!t) return;
+    var n = t.content.firstElementChild.cloneNode(true);
+    var box = document.createElement('div'); box.style.cssText = 'position:absolute;left:80px;top:60px';
+    box.appendChild(n); document.getElementById('kit-screen').appendChild(box);
+  });
+})();
+</script>
+</body></html>

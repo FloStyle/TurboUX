@@ -1,0 +1,1705 @@
+{
+ "format": "turboux-contract",
+ "version": 2,
+ "screen": "settings",
+ "revision": 1,
+ "date": "2026-01-02T03:04:05.678Z",
+ "source": {
+  "sha256": "41afa36656a50ddb0ca99f4f5708ed5a3201dd8b4ef18703d5d630ec3d98751f",
+  "golden": "2026-12-04T01:52:44.529Z"
+ },
+ "tool": "tux 0.1.0",
+ "states": [
+  {
+   "id": "settings.main",
+   "title": "Settings",
+   "stateKey": "settings"
+  },
+  {
+   "id": "settings.music.changed",
+   "title": "Settings, music volume raised",
+   "stateKey": "settings"
+  },
+  {
+   "id": "settings.reset.focus",
+   "title": "Settings, focus on Reset",
+   "stateKey": "settings"
+  },
+  {
+   "id": "fr.settings.main",
+   "title": "FR: Settings",
+   "stateKey": "settings"
+  },
+  {
+   "id": "reset.main",
+   "title": "Reset confirm",
+   "stateKey": "settings/reset"
+  }
+ ],
+ "elements": [
+  {
+   "id": "settings.panel",
+   "component": "panel",
+   "selector": ".settings",
+   "map": "settings",
+   "repeat": 1,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       80,
+       180,
+       1760,
+       760
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(31, 36, 44)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "6px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       80,
+       180,
+       1760,
+       760
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(31, 36, 44)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "6px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       80,
+       180,
+       1760,
+       760
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(31, 36, 44)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "6px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       80,
+       180,
+       1760,
+       760
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(31, 36, 44)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "6px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       80,
+       180,
+       1760,
+       760
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(31, 36, 44)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "6px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "settings.row[*]",
+   "component": "option.row",
+   "selector": ".row",
+   "map": "settings",
+   "repeat": 5,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       80,
+       220,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(42, 49, 59)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       308,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       396,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       484,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       572,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       80,
+       220,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       308,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(42, 49, 59)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       396,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       484,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       572,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       80,
+       220,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       308,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       396,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       484,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       572,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(42, 49, 59)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       80,
+       220,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(42, 49, 59)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       308,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       396,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       484,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       572,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       80,
+       220,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       308,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       396,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       484,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       80,
+       572,
+       1760,
+       88
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgb(42, 49, 59)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "settings.reset",
+   "component": "button",
+   "selector": ".reset-button",
+   "map": "settings",
+   "repeat": 1,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       120,
+       598.5,
+       163.53,
+       35
+      ],
+      "text": "Reset settings",
+      "style": {
+       "color": "rgb(214, 90, 74)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "600",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       120,
+       598.5,
+       163.53,
+       35
+      ],
+      "text": "Reset settings",
+      "style": {
+       "color": "rgb(214, 90, 74)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "600",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       120,
+       598.5,
+       163.53,
+       35
+      ],
+      "text": "Reset settings",
+      "style": {
+       "color": "rgb(214, 90, 74)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "600",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       120,
+       598.5,
+       136,
+       35
+      ],
+      "text": "R\u00e9initialiser",
+      "style": {
+       "color": "rgb(214, 90, 74)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "600",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       120,
+       598.5,
+       163.53,
+       35
+      ],
+      "text": "Reset settings",
+      "style": {
+       "color": "rgb(214, 90, 74)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "26px",
+       "fontWeight": "600",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared.header",
+   "component": "header",
+   "selector": ".head",
+   "map": "_shared",
+   "repeat": 1,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       80,
+       60,
+       1760,
+       80
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       80,
+       60,
+       1760,
+       80
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       80,
+       60,
+       1760,
+       80
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       80,
+       60,
+       1760,
+       80
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       80,
+       60,
+       1760,
+       80
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared.title",
+   "component": "title",
+   "selector": ".page-title",
+   "map": "_shared",
+   "repeat": 1,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       80,
+       73.5,
+       159.53,
+       53
+      ],
+      "text": "Settings",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "40px",
+       "fontWeight": "700",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       80,
+       73.5,
+       159.53,
+       53
+      ],
+      "text": "Settings",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "40px",
+       "fontWeight": "700",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       80,
+       73.5,
+       159.53,
+       53
+      ],
+      "text": "Settings",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "40px",
+       "fontWeight": "700",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       80,
+       73.5,
+       219.39,
+       53
+      ],
+      "text": "Param\u00e8tres",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "40px",
+       "fontWeight": "700",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       80,
+       73.5,
+       159.53,
+       53
+      ],
+      "text": "Settings",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "40px",
+       "fontWeight": "700",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared.crumbs",
+   "component": "breadcrumb",
+   "selector": ".crumbs",
+   "map": "_shared",
+   "repeat": 1,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       263.53,
+       86.5,
+       143.42,
+       27
+      ],
+      "text": "Home / Settings",
+      "style": {
+       "color": "rgb(169, 177, 188)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       263.53,
+       86.5,
+       143.42,
+       27
+      ],
+      "text": "Home / Settings",
+      "style": {
+       "color": "rgb(169, 177, 188)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       263.53,
+       86.5,
+       143.42,
+       27
+      ],
+      "text": "Home / Settings",
+      "style": {
+       "color": "rgb(169, 177, 188)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       323.39,
+       86.5,
+       179.78,
+       27
+      ],
+      "text": "Accueil / Param\u00e8tres",
+      "style": {
+       "color": "rgb(169, 177, 188)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       263.53,
+       86.5,
+       143.42,
+       27
+      ],
+      "text": "Home / Settings",
+      "style": {
+       "color": "rgb(169, 177, 188)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared.bar",
+   "component": "action.bar",
+   "selector": ".bar",
+   "map": "_shared",
+   "repeat": 1,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       80,
+       980,
+       1760,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       80,
+       980,
+       1760,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       80,
+       980,
+       1760,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       80,
+       980,
+       1760,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       80,
+       980,
+       1760,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "16px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "shared.bar.prompt[*]",
+   "component": "action.prompt",
+   "selector": ".bar .prompt",
+   "map": "_shared",
+   "repeat": 3,
+   "states": {
+    "settings.main": [
+     {
+      "rect": [
+       1351.33,
+       980,
+       167.44,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1558.77,
+       980,
+       134.41,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1733.17,
+       980,
+       106.83,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.music.changed": [
+     {
+      "rect": [
+       1351.33,
+       980,
+       167.44,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1558.77,
+       980,
+       134.41,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1733.17,
+       980,
+       106.83,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "settings.reset.focus": [
+     {
+      "rect": [
+       1351.33,
+       980,
+       167.44,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1558.77,
+       980,
+       134.41,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1733.17,
+       980,
+       106.83,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "fr.settings.main": [
+     {
+      "rect": [
+       1318.02,
+       980,
+       174.83,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1532.84,
+       980,
+       142.55,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1715.39,
+       980,
+       124.61,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ],
+    "reset.main": [
+     {
+      "rect": [
+       1522.88,
+       980,
+       152.7,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     },
+     {
+      "rect": [
+       1715.58,
+       980,
+       124.42,
+       40
+      ],
+      "text": "",
+      "style": {
+       "color": "rgb(242, 244, 247)",
+       "backgroundColor": "rgba(0, 0, 0, 0)",
+       "backgroundImage": "none",
+       "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+       "fontSize": "20px",
+       "fontWeight": "400",
+       "opacity": "1",
+       "borderRadius": "0px",
+       "visibility": "visible"
+      },
+      "visible": true
+     }
+    ]
+   }
+  }
+ ],
+ "absent": [],
+ "assets": [],
+ "unmapped": {
+  "settings.main": 1,
+  "settings.music.changed": 1,
+  "settings.reset.focus": 1,
+  "fr.settings.main": 1,
+  "reset.main": 2
+ },
+ "lint": {},
+ "spec": {
+  "revision": 1,
+  "data": [],
+  "intents": [
+   {
+    "id": "key-left-key-right",
+    "label": "",
+    "pad": null,
+    "key": "Key_Left+Key_Right",
+    "states": [
+     "settings.main",
+     "settings.music.changed",
+     "settings.reset.focus"
+    ],
+    "source": "measured"
+   },
+   {
+    "id": "key-enter",
+    "label": "",
+    "pad": null,
+    "key": "Key_Enter",
+    "states": [
+     "settings.main",
+     "settings.music.changed",
+     "settings.reset.focus",
+     "reset.main"
+    ],
+    "source": "measured"
+   },
+   {
+    "id": "key-esc",
+    "label": "",
+    "pad": null,
+    "key": "Key_Esc",
+    "states": [
+     "settings.main",
+     "settings.music.changed",
+     "settings.reset.focus",
+     "reset.main"
+    ],
+    "source": "measured"
+   }
+  ],
+  "focus": {
+   "onOpen": null,
+   "afterBack": null,
+   "note": ""
+  },
+  "dependencies": [],
+  "reviewer": null
+ },
+ "bindings": null,
+ "tokens": null
+}

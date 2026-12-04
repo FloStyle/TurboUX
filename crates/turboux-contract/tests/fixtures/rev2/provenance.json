@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "values": [
+    "game",
+    "authored",
+    "ai-placeholder",
+    "ai-accepted",
+    "unknown"
+  ],
+  "assets": [
+    {
+      "match": "img/logo.svg",
+      "provenance": "ai-placeholder",
+      "hint": "Drawn for the demo project."
+    },
+    {
+      "match": "img/items/*.svg",
+      "provenance": "ai-placeholder",
+      "standsFor": "item icons",
+      "hint": "Flat placeholder shapes."
+    },
+    {
+      "match": "img/badges/*.svg",
+      "provenance": "ai-placeholder",
+      "hint": "Placeholder shape, origin not recorded."
+    }
+  ],
+  "elements": [
+    {
+      "selector": ".news-card",
+      "provenance": "ai-placeholder",
+      "standsFor": "key art of the featured event",
+      "hint": "Empty card: the art is not made yet."
+    },
+    {
+      "selector": ".prompt img",
+      "provenance": "authored",
+      "hint": "Keycap glyphs drawn in the page."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+ "nodes": {
+  "title": {
+   "x": 24,
+   "y": 28,
+   "col": 0,
+   "lane": "start",
+   "row": 0,
+   "w": 160,
+   "h": 122
+  },
+  "menu": {
+   "x": 230,
+   "y": 293,
+   "col": 1,
+   "lane": "main",
+   "row": 0,
+   "w": 160,
+   "h": 122
+  },
+  "collection": {
+   "x": 436,
+   "y": 224,
+   "col": 2,
+   "lane": "main",
+   "row": 0,
+   "w": 160,
+   "h": 122
+  },
+  "settings": {
+   "x": 436,
+   "y": 362,
+   "col": 2,
+   "lane": "main",
+   "row": 1,
+   "w": 160,
+   "h": 122
+  },
+  "quit": {
+   "x": 436,
+   "y": 558,
+   "col": 2,
+   "lane": "popups",
+   "row": 0,
+   "w": 160,
+   "h": 122
+  },
+  "reset": {
+   "x": 642,
+   "y": 558,
+   "col": 3,
+   "lane": "popups",
+   "row": 0,
+   "w": 160,
+   "h": 122
+  }
+ },
+ "lanes": [
+  {
+   "id": "start",
+   "title": "Start",
+   "y": 0,
+   "h": 166
+  },
+  {
+   "id": "main",
+   "title": "Main menus",
+   "y": 196,
+   "h": 304
+  },
+  {
+   "id": "popups",
+   "title": "Popups",
+   "y": 530,
+   "h": 166
+  }
+ ],
+ "cols": 4,
+ "width": 826,
+ "height": 696
+}

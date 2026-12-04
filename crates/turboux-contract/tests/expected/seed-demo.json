@@ -1,0 +1,53 @@
+{
+ "positions": {
+  "title": {
+   "x": 16,
+   "y": 40
+  },
+  "menu": {
+   "x": 600,
+   "y": 40
+  },
+  "collection": {
+   "x": 600,
+   "y": 390
+  },
+  "settings": {
+   "x": 600,
+   "y": 740
+  },
+  "quit": {
+   "x": 1184,
+   "y": 40
+  },
+  "reset": {
+   "x": 1184,
+   "y": 390
+  }
+ },
+ "lanes": [
+  {
+   "group": "start",
+   "x": 0,
+   "y": 0,
+   "width": 512,
+   "height": 366
+  },
+  {
+   "group": "main",
+   "x": 584,
+   "y": 0,
+   "width": 512,
+   "height": 1066
+  },
+  {
+   "group": "popups",
+   "x": 1168,
+   "y": 0,
+   "width": 512,
+   "height": 716
+  }
+ ],
+ "width": 1680,
+ "height": 1066
+}

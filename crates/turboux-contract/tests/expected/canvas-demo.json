@@ -1,0 +1,539 @@
+{
+ "doc": {
+  "version": 1,
+  "id": "live-demo",
+  "title": "Live demo",
+  "start": "title",
+  "viewport": {
+   "width": 1920,
+   "height": 1080,
+   "safeArea": 0.06
+  },
+  "settings": [],
+  "actions": [
+   {
+    "id": "route.1",
+    "label": "Any key",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "menu"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.2",
+    "label": "Play or Collection",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "collection"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.3",
+    "label": "Settings",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "settings"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.4",
+    "label": "Quit",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "quit"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.5",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "menu"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.6",
+    "label": "Back",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "menu"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.7",
+    "label": "Reset settings",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "reset"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.8",
+    "label": "No",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "menu"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.9",
+    "label": "Yes",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "title"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "route.10",
+    "label": "Yes or No",
+    "rules": [
+     {
+      "effects": [
+       {
+        "type": "visit",
+        "screen": "settings"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "screens": [
+   {
+    "id": "title",
+    "kind": "screen",
+    "title": "Title screen",
+    "description": "Any key opens the main menu.",
+    "lane": "Start",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "title.route-1",
+      "type": "button",
+      "label": "Any key",
+      "action": "route.1",
+      "detail": "Input: Any key"
+     }
+    ],
+    "live": {
+     "project": "live-demo",
+     "screen": "title",
+     "defaultState": "title.main",
+     "states": [
+      {
+       "id": "title.main",
+       "title": "Title screen"
+      }
+     ],
+     "pattern": [
+      "unknown"
+     ]
+    },
+    "reference": {
+     "image": "/live/live-demo/thumb/title.main.png",
+     "alt": "Title screen, state Title screen",
+     "width": 1920,
+     "height": 1080,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state title.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "title.route-1"
+   },
+   {
+    "id": "menu",
+    "kind": "menu",
+    "title": "Main menu",
+    "description": "Live screen. 3 state(s). Pattern list.",
+    "lane": "Main menus",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "menu.route-1",
+      "type": "button",
+      "label": "Play or Collection",
+      "action": "route.2",
+      "detail": "Input: Enter"
+     },
+     {
+      "id": "menu.route-2",
+      "type": "button",
+      "label": "Settings",
+      "action": "route.3",
+      "detail": "Input: Enter"
+     },
+     {
+      "id": "menu.route-3",
+      "type": "button",
+      "label": "Quit",
+      "action": "route.4",
+      "detail": "Input: Enter / Esc"
+     }
+    ],
+    "live": {
+     "project": "live-demo",
+     "screen": "menu",
+     "defaultState": "menu.main",
+     "states": [
+      {
+       "id": "menu.main",
+       "title": "Main menu, first item"
+      },
+      {
+       "id": "menu.focus.settings",
+       "title": "Main menu, focus on Settings"
+      },
+      {
+       "id": "fr.menu.main",
+       "title": "FR: Main menu"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/live-demo/thumb/menu.main.png",
+     "alt": "Main menu, state Main menu, first item",
+     "width": 1920,
+     "height": 1080,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state menu.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "initialFocus": "menu.route-1"
+   },
+   {
+    "id": "collection",
+    "kind": "menu",
+    "title": "Collection",
+    "description": "Live screen. 5 state(s). Pattern tabs, tile.grid.",
+    "lane": "Main menus",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "live-demo",
+     "screen": "collection",
+     "defaultState": "collection.items",
+     "states": [
+      {
+       "id": "collection.items",
+       "title": "Collection, Items tab"
+      },
+      {
+       "id": "collection.items.focus",
+       "title": "Collection, Items tab, focus moved"
+      },
+      {
+       "id": "collection.badges",
+       "title": "Collection, Badges tab"
+      },
+      {
+       "id": "collection.records",
+       "title": "Collection, Records tab"
+      },
+      {
+       "id": "fr.collection.items",
+       "title": "FR: Collection, Items tab"
+      }
+     ],
+     "pattern": [
+      "tabs",
+      "tile.grid"
+     ]
+    },
+    "reference": {
+     "image": "/live/live-demo/thumb/collection.items.png",
+     "alt": "Collection, state Collection, Items tab",
+     "width": 1920,
+     "height": 1080,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state collection.items, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.5"
+   },
+   {
+    "id": "settings",
+    "kind": "menu",
+    "title": "Settings",
+    "description": "Live screen. 4 state(s). Pattern list.",
+    "lane": "Main menus",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "settings.route-1",
+      "type": "button",
+      "label": "Reset settings",
+      "action": "route.7",
+      "detail": "Input: Enter"
+     }
+    ],
+    "live": {
+     "project": "live-demo",
+     "screen": "settings",
+     "defaultState": "settings.main",
+     "states": [
+      {
+       "id": "settings.main",
+       "title": "Settings"
+      },
+      {
+       "id": "settings.music.changed",
+       "title": "Settings, music volume raised"
+      },
+      {
+       "id": "settings.reset.focus",
+       "title": "Settings, focus on Reset"
+      },
+      {
+       "id": "fr.settings.main",
+       "title": "FR: Settings"
+      }
+     ],
+     "pattern": [
+      "list"
+     ]
+    },
+    "reference": {
+     "image": "/live/live-demo/thumb/settings.main.png",
+     "alt": "Settings, state Settings",
+     "width": 1920,
+     "height": 1080,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state settings.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.6",
+    "initialFocus": "settings.route-1"
+   },
+   {
+    "id": "quit",
+    "kind": "menu",
+    "title": "Quit confirm",
+    "description": "Live screen. 2 state(s). Pattern popup.",
+    "lane": "Popups",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [
+     {
+      "id": "quit.route-1",
+      "type": "button",
+      "label": "Yes",
+      "action": "route.9",
+      "detail": "Input: Enter"
+     }
+    ],
+    "live": {
+     "project": "live-demo",
+     "screen": "quit",
+     "defaultState": "quit.main",
+     "states": [
+      {
+       "id": "quit.main",
+       "title": "Quit confirm, focus on No"
+      },
+      {
+       "id": "quit.focus.yes",
+       "title": "Quit confirm, focus on Yes"
+      }
+     ],
+     "pattern": [
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/live-demo/thumb/quit.main.png",
+     "alt": "Quit confirm, state Quit confirm, focus on No",
+     "width": 1920,
+     "height": 1080,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state quit.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.8",
+    "initialFocus": "quit.route-1"
+   },
+   {
+    "id": "reset",
+    "kind": "menu",
+    "title": "Reset confirm",
+    "description": "Live screen. 1 state(s). Pattern popup.",
+    "lane": "Popups",
+    "evidence": {
+     "status": "proposed",
+     "method": "source-review",
+     "note": "Routes from flow.json (derived from the mockup sources)."
+    },
+    "controls": [],
+    "live": {
+     "project": "live-demo",
+     "screen": "reset",
+     "defaultState": "reset.main",
+     "states": [
+      {
+       "id": "reset.main",
+       "title": "Reset confirm"
+      }
+     ],
+     "pattern": [
+      "popup"
+     ]
+    },
+    "reference": {
+     "image": "/live/live-demo/thumb/reset.main.png",
+     "alt": "Reset confirm, state Reset confirm",
+     "width": 1920,
+     "height": 1080,
+     "evidence": {
+      "status": "observed",
+      "method": "browser-replay",
+      "note": "Golden picture of state reset.main, captured from the live mockup."
+     },
+     "hotspots": []
+    },
+    "back": "route.10"
+   }
+  ]
+ },
+ "warnings": [],
+ "bytes": 6775,
+ "positions": {
+  "title": {
+   "x": 16,
+   "y": 40
+  },
+  "menu": {
+   "x": 600,
+   "y": 40
+  },
+  "collection": {
+   "x": 600,
+   "y": 390
+  },
+  "settings": {
+   "x": 600,
+   "y": 740
+  },
+  "quit": {
+   "x": 1184,
+   "y": 40
+  },
+  "reset": {
+   "x": 1184,
+   "y": 390
+  }
+ },
+ "lanes": [
+  {
+   "group": "start",
+   "x": 0,
+   "y": 0,
+   "width": 512,
+   "height": 366
+  },
+  {
+   "group": "main",
+   "x": 584,
+   "y": 0,
+   "width": 512,
+   "height": 1066
+  },
+  {
+   "group": "popups",
+   "x": 1168,
+   "y": 0,
+   "width": 512,
+   "height": 716
+  }
+ ],
+ "schemaOk": true
+}
