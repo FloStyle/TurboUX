@@ -137,7 +137,8 @@ impl FolderStore {
     /// Renames a file that the caller staged inside the project folder onto a checked name.
     fn move_staged(&self, staged: &Path, target: &ProjectPath) -> CoreResult<()> {
         let source = fs::canonicalize(staged).map_err(|e| CoreError::io("resolve", staged, e))?;
-        let meta = fs::symlink_metadata(&source).map_err(|e| CoreError::io("inspect", &source, e))?;
+        let meta =
+            fs::symlink_metadata(&source).map_err(|e| CoreError::io("inspect", &source, e))?;
         if !source.starts_with(&self.root) || !meta.is_file() {
             return Err(CoreError::PathRefused(
                 "a staged file must be a file inside the project folder".to_owned(),

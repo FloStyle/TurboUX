@@ -115,6 +115,7 @@ pub fn router(state: LiveState) -> Router {
         .route("/api/live", any(api_not_found))
         .route("/live/{id}", any(static_route))
         .route("/live/{id}/{*rest}", any(static_route))
+        .layer(axum::middleware::from_fn(crate::security::drain_unread))
         .layer(axum::middleware::from_fn(crate::security::response_headers))
         .layer(tower_http::catch_panic::CatchPanicLayer::custom(
             crate::security::panic_response,
@@ -406,42 +407,52 @@ async fn write_kind(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    reply(
-        async {
-            let role = match kind.as_str() {
-                "feedback" | "presence" => Role::Commenter,
-                "provenance" | "tracker" | "overrides" | "jobs" | "tokens" | "bindings"
-                | "decisions" | "concepts" => Role::Editor,
-                _ => return Err(ApiError::NotFound),
-            };
-            user.require(role)?;
-            let p = st.project(&id)?;
-            let limit = if kind == "concepts" {
-                MAX_CONCEPT_BODY
-            } else {
-                MAX_BODY
-            };
-            let bytes = read_body(body, declared_len(&headers), limit).await?;
-            let body = parse_object(&bytes, limit)?;
-            let actor = body_actor(&st, &user, &body)?;
-            let s2 = st.clone();
-            blocking(move || match kind.as_str() {
-                "feedback" => writes::feedback(&s2, &p, &user, &body),
-                "provenance" => writes::provenance(&s2, &p, &user, &body),
-                "tracker" => writes::tracker(&s2, &p, &user, &body, &actor),
-                "overrides" => writes::overrides(&s2, &p, &user, &body, &actor),
-                "jobs" => writes::start_job(&s2, p.clone(), &user, &body, &actor),
-                "tokens" => writes::tokens(&s2, &p, &user, &body, &actor),
-                "bindings" => writes::bindings(&s2, &p, &user, &body, &actor),
-                "decisions" => writes::decisions(&s2, &p, &user, &body, &actor),
-                "concepts" => writes::concepts(&s2, &p, &user, &body, &actor),
-                "presence" => writes::presence(&s2, &p, &body),
-                _ => Err(ApiError::NotFound),
-            })
-            .await
-        }
-        .await,
-    )
+    let mut body = Some(body);
+    let r = async {
+        let role = match kind.as_str() {
+            "feedback" | "presence" => Role::Commenter,
+            "provenance" | "tracker" | "overrides" | "jobs" | "tokens" | "bindings"
+            | "decisions" | "concepts" => Role::Editor,
+            _ => return Err(ApiError::NotFound),
+        };
+        user.require(role)?;
+        let p = st.project(&id)?;
+        let limit = if kind == "concepts" {
+            MAX_CONCEPT_BODY
+        } else {
+            MAX_BODY
+        };
+        let bytes = read_body(
+            body.take().ok_or(ApiError::NotFound)?,
+            declared_len(&headers),
+            limit,
+        )
+        .await?;
+        let body = parse_object(&bytes, limit)?;
+        let actor = body_actor(&st, &user, &body)?;
+        let s2 = st.clone();
+        blocking(move || match kind.as_str() {
+            "feedback" => writes::feedback(&s2, &p, &user, &body),
+            "provenance" => writes::provenance(&s2, &p, &user, &body),
+            "tracker" => writes::tracker(&s2, &p, &user, &body, &actor),
+            "overrides" => writes::overrides(&s2, &p, &user, &body, &actor),
+            "jobs" => writes::start_job(&s2, p.clone(), &user, &body, &actor),
+            "tokens" => writes::tokens(&s2, &p, &user, &body, &actor),
+            "bindings" => writes::bindings(&s2, &p, &user, &body, &actor),
+            "decisions" => writes::decisions(&s2, &p, &user, &body, &actor),
+            "concepts" => writes::concepts(&s2, &p, &user, &body, &actor),
+            "presence" => writes::presence(&s2, &p, &body),
+            _ => Err(ApiError::NotFound),
+        })
+        .await
+    }
+    .await;
+    // A refusal before the body is read: read and drop it, so the client gets the answer
+    // instead of a reset connection.
+    if let Some(b) = body.take() {
+        drain(&mut b.into_data_stream(), 0).await;
+    }
+    reply(r)
 }
 
 async fn spec_write(
@@ -451,19 +462,29 @@ async fn spec_write(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    reply(
-        async {
-            user.require(Role::Editor)?;
-            let p = st.project(&id)?;
-            let bytes = read_body(body, declared_len(&headers), MAX_BODY).await?;
-            let mut body = parse_object(&bytes, MAX_BODY)?;
-            crate::tree::set(&mut body, "screen", screen.as_str());
-            let actor = body_actor(&st, &user, &body)?;
-            let s2 = st.clone();
-            blocking(move || writes::spec(&s2, &p, &user, &screen, &body, &actor)).await
-        }
-        .await,
-    )
+    let mut body = Some(body);
+    let r = async {
+        user.require(Role::Editor)?;
+        let p = st.project(&id)?;
+        let bytes = read_body(
+            body.take().ok_or(ApiError::NotFound)?,
+            declared_len(&headers),
+            MAX_BODY,
+        )
+        .await?;
+        let mut body = parse_object(&bytes, MAX_BODY)?;
+        crate::tree::set(&mut body, "screen", screen.as_str());
+        let actor = body_actor(&st, &user, &body)?;
+        let s2 = st.clone();
+        blocking(move || writes::spec(&s2, &p, &user, &screen, &body, &actor)).await
+    }
+    .await;
+    // A refusal before the body is read: read and drop it, so the client gets the answer
+    // instead of a reset connection.
+    if let Some(b) = body.take() {
+        drain(&mut b.into_data_stream(), 0).await;
+    }
+    reply(r)
 }
 
 fn expected_from(q: &HashMap<String, String>) -> ApiResult<Option<u64>> {
@@ -552,36 +573,47 @@ async fn concept_image(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    reply(
-        async {
-            user.require(Role::Editor)?;
-            let p = st.project(&id)?;
-            let actor = upload_actor(&st, &user, &q)?;
-            let expected = expected_from(&q)?;
-            let _permit = st.permit(&st.inner().uploads, "uploads").await?;
-            let staged = stage(&p, body, declared_len(&headers), MAX_IMAGE).await?;
-            let ct = headers
-                .get(header::CONTENT_TYPE)
-                .and_then(|v| v.to_str().ok())
-                .map(str::to_owned);
-            let s2 = st.clone();
-            blocking(move || {
-                writes::concept_image(
-                    &s2,
-                    &p,
-                    &user,
-                    &screen,
-                    &cid,
-                    &staged,
-                    ct.as_deref(),
-                    expected,
-                    &actor,
-                )
-            })
-            .await
-        }
-        .await,
-    )
+    let mut body = Some(body);
+    let r = async {
+        user.require(Role::Editor)?;
+        let p = st.project(&id)?;
+        let actor = upload_actor(&st, &user, &q)?;
+        let expected = expected_from(&q)?;
+        let _permit = st.permit(&st.inner().uploads, "uploads").await?;
+        let staged = stage(
+            &p,
+            body.take().ok_or(ApiError::NotFound)?,
+            declared_len(&headers),
+            MAX_IMAGE,
+        )
+        .await?;
+        let ct = headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        let s2 = st.clone();
+        blocking(move || {
+            writes::concept_image(
+                &s2,
+                &p,
+                &user,
+                &screen,
+                &cid,
+                &staged,
+                ct.as_deref(),
+                expected,
+                &actor,
+            )
+        })
+        .await
+    }
+    .await;
+    // A refusal before the body is read: read and drop it, so the client gets the answer
+    // instead of a reset connection.
+    if let Some(b) = body.take() {
+        drain(&mut b.into_data_stream(), 0).await;
+    }
+    reply(r)
 }
 
 async fn intake_page(
@@ -592,24 +624,35 @@ async fn intake_page(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    reply(
-        async {
-            user.require(Role::Editor)?;
-            let p = st.project(&id)?;
-            let actor = upload_actor(&st, &user, &q)?;
-            let expected = expected_from(&q)?;
-            let ct = headers
-                .get(header::CONTENT_TYPE)
-                .and_then(|v| v.to_str().ok());
-            turboux_core::validate::bodies::html_upload(ct, b"x")?;
-            let _permit = st.permit(&st.inner().uploads, "uploads").await?;
-            let staged = stage(&p, body, declared_len(&headers), MAX_PAGE).await?;
-            let s2 = st.clone();
-            blocking(move || writes::intake_page(&s2, &p, &user, &name, &staged, expected, &actor))
-                .await
-        }
-        .await,
-    )
+    let mut body = Some(body);
+    let r = async {
+        user.require(Role::Editor)?;
+        let p = st.project(&id)?;
+        let actor = upload_actor(&st, &user, &q)?;
+        let expected = expected_from(&q)?;
+        let ct = headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok());
+        turboux_core::validate::bodies::html_upload(ct, b"x")?;
+        let _permit = st.permit(&st.inner().uploads, "uploads").await?;
+        let staged = stage(
+            &p,
+            body.take().ok_or(ApiError::NotFound)?,
+            declared_len(&headers),
+            MAX_PAGE,
+        )
+        .await?;
+        let s2 = st.clone();
+        blocking(move || writes::intake_page(&s2, &p, &user, &name, &staged, expected, &actor))
+            .await
+    }
+    .await;
+    // A refusal before the body is read: read and drop it, so the client gets the answer
+    // instead of a reset connection.
+    if let Some(b) = body.take() {
+        drain(&mut b.into_data_stream(), 0).await;
+    }
+    reply(r)
 }
 
 async fn events_ticket(

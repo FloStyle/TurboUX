@@ -98,6 +98,31 @@ pub async fn response_headers(request: Request, next: Next) -> Response {
     res
 }
 
+/// Middleware: after the answer, reads and drops what the handler left of the request
+/// body (up to [`DRAIN_MAX`] bytes in all). A refusal before the body is read (a missing key,
+/// a role, a bad query) then reaches the client instead of a reset connection.
+pub async fn drain_unread(request: Request, next: Next) -> Response {
+    if request.method() == axum::http::Method::GET || request.method() == axum::http::Method::HEAD {
+        return next.run(request).await;
+    }
+    let (parts, body) = request.into_parts();
+    let shared = Arc::new(tokio::sync::Mutex::new(body.into_data_stream()));
+    let lent = shared.clone();
+    let stream = futures_util::stream::unfold(lent, |s| async move {
+        let next = s.lock().await.next().await;
+        next.map(|chunk| (chunk, s))
+    });
+    let res = next
+        .run(Request::from_parts(parts, Body::from_stream(stream)))
+        .await;
+    // A handler that answers without reading its body (a refusal, or a route that takes none)
+    // leaves bytes unread: they are read here, bounded.
+    let mut rest = shared.lock().await;
+    drain(&mut rest, 0).await;
+    drop(rest);
+    res
+}
+
 /// A body above this size is not read to its end: the connection is closed after the 413.
 pub const DRAIN_MAX: u64 = 64 * 1024 * 1024;
 
