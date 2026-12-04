@@ -24,7 +24,7 @@ pub const CALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// Most page errors kept per page between two resets.
 pub const MAX_PAGE_ERRORS: usize = 1000;
 /// Most request URLs kept per page (the count goes on).
-pub const MAX_REQUEST_URLS: usize = 10_000;
+pub const MAX_REQUEST_URLS: usize = 100_000;
 /// Largest decoded screenshot accepted, in bytes.
 pub const MAX_SCREENSHOT: usize = 48 << 20;
 
@@ -384,6 +384,20 @@ pub struct Clip {
     pub scale: f64,
 }
 
+/// Sends CDP calls in the session of one page. See [`Page::sender`].
+#[derive(Clone)]
+pub struct PageSender {
+    conn: Arc<Connection>,
+    session: String,
+}
+
+impl PageSender {
+    /// Sends one call with a time limit.
+    pub async fn send(&self, method: &str, params: Value, timeout: Duration) -> CaptureResult<Value> {
+        self.conn.send(method, params, Some(&self.session), timeout).await
+    }
+}
+
 /// One page (tab) of the browser.
 pub struct Page {
     conn: Arc<Connection>,
@@ -460,6 +474,15 @@ impl Page {
         self.conn
             .send(method, params, Some(&self.session), timeout)
             .await
+    }
+
+    /// A cloneable handle that sends calls in the session of this page (for a task that
+    /// answers events, such as request interception).
+    pub fn sender(&self) -> PageSender {
+        PageSender {
+            conn: Arc::clone(&self.conn),
+            session: self.session.clone(),
+        }
     }
 
     /// The current viewport size.
