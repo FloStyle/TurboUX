@@ -258,7 +258,7 @@ pub fn build_index(cfg: &GameConfig, cwd: &Path, date: &str) -> Result<Json> {
                     .modified()
                     .ok()
                     .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                    .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0));
+                    .map_or(0, mtime_ms);
                 let path = rel_slash(&root, &abs);
                 assets.push((
                     path.clone(),
@@ -1071,8 +1071,31 @@ fn or_empty(v: Option<&Json>) -> Json {
     }
 }
 
+/// The milliseconds of a file time as Node gives `stats.mtime`: `Math.round` of
+/// `sec * 1000 + nsec / 1e6`. A file system with sub-millisecond times (NTFS: 100 ns) has
+/// times that round up; truncation gave 1 ms less for them.
+fn mtime_ms(d: std::time::Duration) -> u64 {
+    let ms = d.as_secs() as f64 * 1000.0 + f64::from(d.subsec_nanos()) / 1e6;
+    crate::js::js_round(ms) as u64
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn file_times_round_as_node_does() {
+        use std::time::Duration;
+        assert_eq!(
+            mtime_ms(Duration::new(1_752_135_566, 768_900_000)),
+            1_752_135_566_769
+        );
+        assert_eq!(
+            mtime_ms(Duration::new(1_752_135_566, 768_400_000)),
+            1_752_135_566_768
+        );
+        assert_eq!(mtime_ms(Duration::new(1, 500_000)), 1_001);
+        assert_eq!(mtime_ms(Duration::ZERO), 0);
+    }
     use super::*;
 
     #[test]
