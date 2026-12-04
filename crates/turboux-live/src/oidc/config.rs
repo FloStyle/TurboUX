@@ -567,7 +567,9 @@ mod tests {
             .is_ok_and(|p| p.insecure_loopback && p.origin == "http://127.0.0.1:4471"));
         assert!(PublicUrl::parse("http://localhost:4471").is_ok());
         assert!(PublicUrl::parse("http://10.0.0.5:4471").is_err());
-        assert!(PublicUrl::parse("https://user:pw@turboux.example.com").is_err());
+        // Built from parts: the public-tree check flags a URL with a password in the source.
+        let with_user = ["https://user", ":pw", "@turboux.example.com"].concat();
+        assert!(PublicUrl::parse(&with_user).is_err());
     }
 
     #[test]

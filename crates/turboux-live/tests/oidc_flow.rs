@@ -745,8 +745,7 @@ async fn the_refresh_token_keeps_the_session_and_updates_the_roles() {
     let end = h
         .audit()
         .into_iter()
-        .filter(|l| l["event"] == "session_end")
-        .last()
+        .rfind(|l| l["event"] == "session_end")
         .unwrap();
     assert_eq!(end["reason"], "token_exchange");
     h.stop().await;
@@ -761,8 +760,7 @@ async fn the_refresh_token_keeps_the_session_and_updates_the_roles() {
     let end = h
         .audit()
         .into_iter()
-        .filter(|l| l["event"] == "session_end")
-        .last()
+        .rfind(|l| l["event"] == "session_end")
         .unwrap();
     assert_eq!(end["reason"], "reauthentication");
     h.stop().await;
