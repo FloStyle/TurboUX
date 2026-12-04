@@ -1,5 +1,6 @@
 // The live updates of one open project: the pulse (every 3 s), or the events stream when the
-// server lists the capability `events`, with the pulse as the fallback; the presence of this user;
+// server lists the capability `events` (each stream event makes the host read the pulse once), with
+// the pulse as the fallback; the presence of this user;
 // the server-down back-off and its recovery (a 401 reads the session key again).
 // Also the user name store and the canvas document of a project.
 import type { LiveClient } from '../api.ts';
@@ -81,15 +82,32 @@ export function startFeed(o: FeedOptions): Feed {
     return false;
   }
 
-  function startStream(): void {
+  // A stream event says only that something changed: the host reads the pulse once for a burst of events.
+  let pullTimer: ReturnType<typeof setTimeout> | null = null, pulling = false, pullAgain = false;
+  function schedulePull(): void {
+    if (stopped || pullTimer !== null) return;
+    pullTimer = o.scope.timeout(() => { pullTimer = null; void pull(); }, LIVE_TIMING.debounce);
+  }
+  async function pull(): Promise<void> {
+    if (stopped || mode !== 'events') return;
+    if (pulling) { pullAgain = true; return; }
+    pulling = true;
+    try {
+      const r = await o.client.pulse(o.project);
+      if (!stopped && mode === 'events' && r.ok) o.onPulse(r.value, true);
+    } finally { pulling = false; }
+    if (pullAgain) { pullAgain = false; schedulePull(); }
+  }
+  function startStream(open: (url: string) => EventSourceLike): void {
     events = startEvents({
       ticket: () => o.client.eventsTicket(o.project),
       url: ticket => eventsUrl(o.place, o.project, ticket),
-      open: o.openStream ?? (url => new EventSource(url)),
-      onPulse: value => { const p = G.pulse(value); if (p) o.onPulse(p, true); },
+      open,
+      onHello: p => o.onPulse(p, true),
+      onChange: () => schedulePull(),
       onState: (ok, retry) => { failures = ok ? 0 : failures + 1; o.onServer(ok, retry); },
-      // No events route after all: poll the pulse.
-      onUnavailable: () => { events = null; if (!stopped) { mode = 'pulse'; void tick(); } },
+      // No events route, or the stream never opens: poll the pulse.
+      onUnavailable: () => { events = null; if (!stopped) { mode = 'pulse'; o.scope.clear(pullTimer); pullTimer = null; void tick(); } },
       refreshKey: o.refreshKey,
       timers: { set: (fn, ms) => o.scope.timeout(fn, ms), clear: h => o.scope.clear(h) },
     });
@@ -108,7 +126,8 @@ export function startFeed(o: FeedOptions): Feed {
   }
   o.scope.interval(() => { if (!failures) void sendPresence(true); }, LIVE_TIMING.presence);
 
-  if (caps.has('events') && typeof EventSource !== 'undefined') { mode = 'events'; startStream(); } else void tick();
+  const open = o.openStream ?? (typeof EventSource === 'undefined' ? null : (url: string) => new EventSource(url));
+  if (caps.has('events') && open) { mode = 'events'; startStream(open); } else void tick();
 
   return {
     mode: () => mode,
@@ -119,7 +138,7 @@ export function startFeed(o: FeedOptions): Feed {
     },
     sendPresence: force => void sendPresence(force),
     failures: () => failures,
-    stop(): void { stopped = true; events?.stop(); events = null; o.scope.clear(timer); timer = null; },
+    stop(): void { stopped = true; events?.stop(); events = null; o.scope.clear(timer); timer = null; o.scope.clear(pullTimer); pullTimer = null; },
   };
 }
 

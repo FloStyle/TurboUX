@@ -25,12 +25,10 @@ export interface JobsView { running: RunningJob | null; last: Partial<Record<C.J
 export type JobStatusView = Pick<C.JobView, 'status' | 'log'> & { result: JobResultView | null; error: string | null };
 
 /**
- * A capability of the project list. `events` is not in the generated contract yet.
- * SERVER AGENT: add `events` to `Capability` in turboux-core when the server serves
- * `POST /api/live/<id>/events` (ticket) and `GET /api/live/<id>/events?ticket=` (stream); see
- * typed/live/host/events.ts for the contract that the client expects.
+ * A capability of the project list. Only the Rust service gives `events` (the stream of
+ * typed/live/host/events.ts) and `exports`.
  */
-export type LiveCapability = C.Capability | 'events';
+export type LiveCapability = C.Capability;
 
 /** One entry of `GET /projects`, the fields that the host and the panels read. */
 export type ProjectEntryView = Pick<C.ProjectListEntry, 'id' | 'title' | 'revision' | 'screens'> & { capabilities: LiveCapability[] };
@@ -49,8 +47,8 @@ export interface CanvasDocumentView {
 }
 
 /**
- * `POST /events`: a ticket for one events stream. Not in the generated contract yet.
- * SERVER AGENT: the ticket is single use, valid at most 60 s, bound to the session of the POST.
+ * `POST /events/ticket`: a ticket for one events stream. The ticket is single use, valid for
+ * `expiresIn` ms (60 s on the Rust service), and bound to the user of the POST.
  */
 export interface EventsTicketView { ticket: string }
 

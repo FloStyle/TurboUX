@@ -10,8 +10,11 @@ type PulseView = G.PulseView;
 export const LIVE_USER_KEY = 'turboux.user';
 export const LIVE_USER_KEY_OLD = 'turboui.user';
 export const USER_MAX = 60;
-/** Milliseconds. pulse: the pulse route; fallback: the project list when the server has no pulse route. */
-export const LIVE_TIMING = { pulse: 3000, presence: 10000, fallback: 5000, backoffMax: 30000 } as const;
+/**
+ * Milliseconds. pulse: the pulse route; fallback: the project list when the server has no pulse
+ * route; debounce: the wait after a stream event before the host reads the pulse.
+ */
+export const LIVE_TIMING = { pulse: 3000, presence: 10000, fallback: 5000, backoffMax: 30000, debounce: 150 } as const;
 export const DESIGN = { width: 1920, height: 1080 } as const;
 
 export function liveInitials(name: string | null | undefined): string {

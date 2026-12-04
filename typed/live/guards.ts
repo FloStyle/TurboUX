@@ -49,7 +49,7 @@ const RECORD_STATUS: readonly C.RecordStatus[] = ['pending', 'requested', 'rejec
 const ISSUE_STATE: readonly C.IssueState[] = ['reported', 'open', 'fixed', 'closed'];
 const JOB_TYPES: readonly C.JobType[] = ['lint', 'golden', 'freeze', 'export', 'flow', 'tracker', 'tokens', 'components', 'unreal-index', 'sync', 'publish-page', 'kit', 'intake-check', 'concept-diff', 'overrides-verify', 'provenance-fill'];
 export const jobType = (v: unknown): C.JobType | null => (JOB_TYPES.find(e => e === v) ?? null);
-const CAPABILITIES: readonly V.LiveCapability[] = ['pulse', 'presence', 'spec', 'components', 'concepts', 'scene', 'bindings', 'tokens', 'decisions', 'intake', 'unreal-index', 'sync-conflicts', 'source', 'events'];
+const CAPABILITIES: readonly V.LiveCapability[] = ['pulse', 'presence', 'spec', 'components', 'concepts', 'scene', 'bindings', 'tokens', 'decisions', 'intake', 'unreal-index', 'sync-conflicts', 'source', 'events', 'exports'];
 const VERDICT: readonly C.Verdict[] = ['REUSE', 'EXTEND', 'NEW'];
 export const verdict = (v: unknown): C.Verdict | null => (VERDICT.find(e => e === v) ?? null);
 
@@ -130,6 +130,36 @@ export function canvasDocument(v: unknown): V.CanvasDocumentView | null {
 /** A ticket of the events stream: printable, at most 200 characters. */
 export function eventsTicket(v: unknown): V.EventsTicketView | null {
   return isObj(v) && typeof v['ticket'] === 'string' && /^[A-Za-z0-9._~-]{8,200}$/.test(v['ticket']) ? { ticket: v['ticket'] } : null;
+}
+// ---------- events stream (typed/live/host/events.ts) ----------
+// One guard per event of `GET /events`. The data of each event is one JSON object; a guard refuses
+// a payload without the fields that the host reads, and the client then ignores the event.
+/** `hello`: the first event of a stream, the pulse of the project when the stream opens. */
+export function helloEvent(v: unknown): PulseView | null {
+  return isObj(v) && isObj(v['revisions']) ? pulse(v) : null;
+}
+/** `revision`: a project file changed (`kind` names the file kind, `disk` for a change by another program). */
+export interface RevisionEventView { kind: string; revision: number | null; revisions: Record<string, number> | null }
+export function revisionEvent(v: unknown): RevisionEventView | null {
+  if (!isObj(v) || typeof v['kind'] !== 'string' || !v['kind']) return null;
+  return { kind: v['kind'], revision: intOrNull(v['revision']), revisions: isObj(v['revisions']) ? record(v['revisions'], x => (typeof x === 'number' ? x : null)) : null };
+}
+/** `presence`: the users of the project now. */
+export interface PresenceEventView { presence: C.Presence[] }
+export function presenceEvent(v: unknown): PresenceEventView | null {
+  return isObj(v) && Array.isArray(v['presence']) ? { presence: mapList(v['presence'], presence) } : null;
+}
+/** `job`: a job of the project started or ended. */
+export interface JobEventView { jobId: C.JobId; type: C.JobType | null; status: C.JobStatus; started: string; finished: string | null }
+export function jobEvent(v: unknown): JobEventView | null {
+  if (!isObj(v) || typeof v['jobId'] !== 'string' || !v['jobId']) return null;
+  const status = jobStatus(v['status']);
+  return status ? { jobId: id<C.JobId>(v['jobId']), type: jobType(v['type']), status, started: str(v['started']), finished: strOrNull(v['finished']) } : null;
+}
+/** `drop`: the server ends the stream of a client that fell behind. */
+export interface DropEventView { reason: string; missed: number }
+export function dropEvent(v: unknown): DropEventView | null {
+  return isObj(v) && typeof v['reason'] === 'string' ? { reason: v['reason'], missed: int(v['missed']) } : null;
 }
 /** A scene document: kept as JSON for the download. */
 export function sceneDocument(v: unknown): Obj | null { return isObj(v) ? v : null; }
