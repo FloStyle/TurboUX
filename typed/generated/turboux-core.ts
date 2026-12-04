@@ -2861,9 +2861,9 @@ summary: string, };
 
 /**
  * Optional routes of a server (`CAPABILITIES` of the reference). A client reads the list
- * instead of guessing from a 404.
+ * instead of guessing from a 404. Only the Rust service gives `events` and `exports`.
  */
-export type Capability = "pulse" | "presence" | "spec" | "components" | "concepts" | "scene" | "bindings" | "tokens" | "decisions" | "intake" | "unreal-index" | "sync-conflicts" | "source";
+export type Capability = "pulse" | "presence" | "spec" | "components" | "concepts" | "scene" | "bindings" | "tokens" | "decisions" | "intake" | "unreal-index" | "sync-conflicts" | "source" | "events" | "exports";
 
 /**
  * One entry of `GET /api/live/projects`.
