@@ -3,82 +3,20 @@
 //! The reference tools are JavaScript. Their outputs depend on details of the language: string
 //! order by UTF-16 code units, `Number()` and `parseFloat()` of a text, `Math.round`,
 //! `toFixed(0)`, the key order of a plain object (integer keys first), `String(value)`, and
-//! the whitespace class `\s`. This module gives each one as a small function, so that the rest
-//! of the crate states the behavior once.
+//! the whitespace class `\s`. The rules that other crates share live in `turboux-text` and are
+//! re-exported here under the names this crate uses; this module adds the JSON tree helpers of
+//! the lint tools.
 
-use std::cmp::Ordering;
 use std::collections::HashMap;
 
-use turboux_core::json::{self, Json, ObjectMap};
+use turboux_core::json::{Json, ObjectMap};
 
-/// The characters of `\s` in a JavaScript regular expression, as the body of a character class
-/// of the `regex` crate (Unicode mode). It differs from the `\s` of `regex`: U+0085 is out,
-/// U+FEFF is in.
-pub const JS_SPACE_CLASS: &str = r"\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}";
-
-/// The characters of `\s` for a text read as latin1 (one character per byte), as the body of a
-/// character class of a `regex::bytes` pattern with Unicode off.
-pub const LATIN1_SPACE_CLASS: &str = r"\t\n\x0B\x0C\r \xA0";
-
-/// True for a character of `\s` in JavaScript.
-pub fn is_space(c: char) -> bool {
-    json::is_js_space(c)
-}
-
-/// True for a byte of `\s` in a latin1 text.
-pub fn is_latin1_space(b: u8) -> bool {
-    matches!(b, b'\t' | b'\n' | 0x0B | 0x0C | b'\r' | b' ' | 0xA0)
-}
-
-/// `String.prototype.trim`.
-pub fn trim(s: &str) -> &str {
-    json::js_trim(s)
-}
-
-/// A latin1 text: each byte becomes the character of the same code (`readFileSync(f, 'latin1')`).
-pub fn latin1(bytes: &[u8]) -> String {
-    bytes.iter().map(|&b| char::from(b)).collect()
-}
-
-/// Order of two strings as JavaScript compares them: by UTF-16 code units.
-pub fn cmp(a: &str, b: &str) -> Ordering {
-    if a.is_ascii() && b.is_ascii() {
-        return a.cmp(b);
-    }
-    a.encode_utf16().cmp(b.encode_utf16())
-}
-
-/// Sorts strings as `Array.prototype.sort()` with no comparator does (UTF-16 order, stable).
-pub fn sort_strings<S: AsRef<str>>(list: &mut [S]) {
-    list.sort_by(|a, b| cmp(a.as_ref(), b.as_ref()));
-}
-
-/// Length of a string in UTF-16 code units (`s.length`).
-pub fn len(s: &str) -> usize {
-    json::js_len(s)
-}
-
-/// `s.padEnd(n)`.
-pub fn pad_end(s: &str, n: usize) -> String {
-    let l = len(s);
-    let mut out = String::with_capacity(s.len() + n.saturating_sub(l));
-    out.push_str(s);
-    for _ in l..n {
-        out.push(' ');
-    }
-    out
-}
-
-/// `s.padStart(n)`.
-pub fn pad_start(s: &str, n: usize) -> String {
-    let l = len(s);
-    let mut out = String::with_capacity(s.len() + n.saturating_sub(l));
-    for _ in l..n {
-        out.push(' ');
-    }
-    out.push_str(s);
-    out
-}
+pub use turboux_text::js::{
+    cmp, esc_html, is_latin1_space, is_space, latin1, len, pad_end, pad_start, parse_float, round,
+    round2, sort_strings, to_fixed0, trim, JS_SPACE_CLASS, LATIN1_SPACE_CLASS,
+};
+pub use turboux_text::js::{number_text as num_text, to_number as number};
+pub use turboux_text::value::{compact, string_of, truthy};
 
 /// `s.slice(0, n)` by UTF-16 units. A cut inside a surrogate pair keeps the whole character.
 pub fn prefix(s: &str, n: usize) -> &str {
@@ -90,11 +28,6 @@ pub fn prefix(s: &str, n: usize) -> &str {
         units += c.len_utf16();
     }
     s
-}
-
-/// The text of a number as `String(n)` gives it.
-pub fn num_text(n: f64) -> String {
-    json::js_number_text(n)
 }
 
 /// A JSON number with the JavaScript text of `n`; `NaN` and infinities give `null`, as
@@ -123,176 +56,6 @@ pub fn count(n: usize) -> Json {
 #[allow(clippy::cast_precision_loss)] // Counts of elements and files stay far below 2^52.
 pub fn countf(n: usize) -> f64 {
     n as f64
-}
-
-/// `Math.round`: halves go up (toward positive infinity).
-pub fn round(x: f64) -> f64 {
-    if !x.is_finite() {
-        return x;
-    }
-    let f = x.floor();
-    if x - f >= 0.5 {
-        f + 1.0
-    } else {
-        f
-    }
-}
-
-/// `Math.round(x * 100) / 100`.
-pub fn round2(x: f64) -> f64 {
-    round(x * 100.0) / 100.0
-}
-
-/// `x.toFixed(0)`: the nearest integer of the exact value, ties up, `-` kept for a negative
-/// value that rounds to zero.
-pub fn to_fixed0(x: f64) -> String {
-    if x.is_nan() {
-        return "NaN".to_owned();
-    }
-    if x.abs() >= 1e21 {
-        return num_text(x);
-    }
-    let neg = x < 0.0;
-    let a = x.abs();
-    let f = a.floor();
-    let n = if a - f >= 0.5 { f + 1.0 } else { f };
-    let digits = format!("{n:.0}");
-    if neg {
-        format!("-{digits}")
-    } else {
-        digits
-    }
-}
-
-fn decimal_prefix(s: &str) -> usize {
-    let b = s.as_bytes();
-    let mut i = 0;
-    if matches!(b.first(), Some(b'+' | b'-')) {
-        i = 1;
-    }
-    if s.get(i..).is_some_and(|r| r.starts_with("Infinity")) {
-        return i + 8;
-    }
-    let digits = |from: usize| {
-        let mut j = from;
-        while b.get(j).is_some_and(u8::is_ascii_digit) {
-            j += 1;
-        }
-        j
-    };
-    let int_end = digits(i);
-    let mut end = int_end;
-    let mut any = int_end > i;
-    if b.get(end) == Some(&b'.') {
-        let frac_end = digits(end + 1);
-        if frac_end > end + 1 || any {
-            any = any || frac_end > end + 1;
-            end = frac_end;
-        }
-    }
-    if !any {
-        return 0;
-    }
-    if matches!(b.get(end), Some(b'e' | b'E')) {
-        let mut k = end + 1;
-        if matches!(b.get(k), Some(b'+' | b'-')) {
-            k += 1;
-        }
-        let exp_end = digits(k);
-        if exp_end > k {
-            end = exp_end;
-        }
-    }
-    end
-}
-
-fn parse_decimal(t: &str) -> f64 {
-    let body = t.trim_start_matches(['+', '-']);
-    let neg = t.starts_with('-');
-    let v = if body == "Infinity" {
-        f64::INFINITY
-    } else {
-        body.parse::<f64>().unwrap_or(f64::NAN)
-    };
-    if neg {
-        -v
-    } else {
-        v
-    }
-}
-
-/// `Number(text)`: white space trimmed, empty is 0, decimal or `0x`/`0o`/`0b` integer, else `NaN`.
-pub fn number(text: &str) -> f64 {
-    let t = trim(text);
-    if t.is_empty() {
-        return 0.0;
-    }
-    let lower = t.get(..2).map(str::to_ascii_lowercase);
-    let radix = match lower.as_deref() {
-        Some("0x") => Some(16),
-        Some("0o") => Some(8),
-        Some("0b") => Some(2),
-        _ => None,
-    };
-    if let Some(radix) = radix {
-        let digits = t.get(2..).unwrap_or("");
-        if digits.is_empty() {
-            return f64::NAN;
-        }
-        let mut v = 0.0_f64;
-        for c in digits.chars() {
-            match c.to_digit(radix) {
-                Some(d) => v = v * f64::from(radix) + f64::from(d),
-                None => return f64::NAN,
-            }
-        }
-        return v;
-    }
-    if decimal_prefix(t) == t.len() {
-        parse_decimal(t)
-    } else {
-        f64::NAN
-    }
-}
-
-/// `parseFloat(text)`: the longest decimal prefix after leading white space, else `NaN`.
-pub fn parse_float(text: &str) -> f64 {
-    let t = text.trim_start_matches(is_space);
-    let end = decimal_prefix(t);
-    if end == 0 {
-        return f64::NAN;
-    }
-    t.get(..end).map_or(f64::NAN, parse_decimal)
-}
-
-/// `String(value)` of a JSON value.
-pub fn string_of(v: &Json) -> String {
-    match v {
-        Json::Null => "null".to_owned(),
-        Json::Bool(b) => b.to_string(),
-        Json::Number(n) => n.as_f64().map_or_else(|| n.to_string(), num_text),
-        Json::String(s) => s.to_string(),
-        Json::Array(items) => items
-            .iter()
-            .map(|x| match x {
-                Json::Null => String::new(),
-                other => string_of(other),
-            })
-            .collect::<Vec<_>>()
-            .join(","),
-        Json::Object(_) => "[object Object]".to_owned(),
-    }
-}
-
-/// Truthiness of a JSON value in JavaScript.
-pub fn truthy(v: &Json) -> bool {
-    match v {
-        Json::Null => false,
-        Json::Bool(b) => *b,
-        Json::Number(n) => n.as_f64().is_some_and(|f| f != 0.0 && !f.is_nan()),
-        Json::String(s) => !s.is_empty(),
-        Json::Array(_) | Json::Object(_) => true,
-    }
 }
 
 /// A truthy member of an object (`o.k` used as a condition), or `None`.
@@ -464,30 +227,6 @@ pub fn str_list<S: AsRef<str>>(items: &[S]) -> Json {
     Json::Array(items.iter().map(|x| Json::from(x.as_ref())).collect())
 }
 
-/// Text for HTML: escapes `& < > "` and writes every UTF-16 unit from U+007F up as a numeric
-/// entity (`escHtml` of the reference).
-pub fn esc_html(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 16);
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            c if u32::from(c) < 0x7f => out.push(c),
-            c => {
-                let mut units = [0u16; 2];
-                for u in c.encode_utf16(&mut units) {
-                    out.push_str("&#");
-                    out.push_str(&u.to_string());
-                    out.push(';');
-                }
-            }
-        }
-    }
-    out
-}
-
 /// Every UTF-16 unit from U+0080 up as a numeric entity (component templates).
 pub fn entities_from_0x80(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -506,14 +245,10 @@ pub fn entities_from_0x80(text: &str) -> String {
     out
 }
 
-/// `JSON.stringify(value)` of a tree.
-pub fn compact(v: &Json) -> String {
-    json::to_string(v, json::JsonStyle::COMPACT)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cmp::Ordering;
 
     #[test]
     fn numbers_read_as_javascript_does() {

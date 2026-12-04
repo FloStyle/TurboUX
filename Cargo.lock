@@ -294,6 +294,7 @@ dependencies = [
  "sha2",
  "thiserror",
  "turboux-core",
+ "turboux-text",
 ]
 
 [[package]]
@@ -317,6 +318,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "turboux-core",
+ "turboux-text",
 ]
 
 [[package]]
@@ -337,6 +339,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "turboux-core",
+ "turboux-text",
 ]
 
 [[package]]
