@@ -420,7 +420,7 @@ impl Golden {
 // ---------------------------------------------------------------------------------------------
 // Geometry facts
 
-/// The parent path of an element path (`a>b>c` -> `a>b`, `a` -> ``).
+/// The parent path of an element path (`a>b>c` -> `a>b`, `a` -> empty).
 pub fn parent_path(p: &str) -> &str {
     p.rfind('>').map_or("", |i| p.get(..i).unwrap_or(""))
 }

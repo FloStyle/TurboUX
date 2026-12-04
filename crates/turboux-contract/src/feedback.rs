@@ -141,20 +141,19 @@ pub fn merge_feedback(files: &[FeedbackFile]) -> Vec<Json> {
                 .or_else(|| doc.get("author").filter(|v| truthy(Some(v))))
                 .cloned()
                 .unwrap_or_else(|| jsonv::s("anonymous"));
-            let key = match c.get("uid").filter(|v| truthy(Some(v))) {
-                Some(u) => format!("uid:{}", jsonv::js_string(Some(u))),
-                None => {
-                    let part = |v: Option<&Json>| match v {
-                        None | Some(Json::Null) => String::new(),
-                        other => jsonv::js_string(other),
-                    };
-                    format!(
-                        "key:{}|{}|{}",
-                        part(Some(&author)),
-                        part(c.get("createdAt")),
-                        part(c.get("text"))
-                    )
-                }
+            let key = if let Some(u) = c.get("uid").filter(|v| truthy(Some(v))) {
+                format!("uid:{}", jsonv::js_string(Some(u)))
+            } else {
+                let part = |v: Option<&Json>| match v {
+                    None | Some(Json::Null) => String::new(),
+                    other => jsonv::js_string(other),
+                };
+                format!(
+                    "key:{}|{}|{}",
+                    part(Some(&author)),
+                    part(c.get("createdAt")),
+                    part(c.get("text"))
+                )
             };
             let newer = by_key.get(&key).is_none_or(|(_, w)| when >= *w);
             if newer {

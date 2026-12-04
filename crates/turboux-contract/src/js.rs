@@ -204,7 +204,7 @@ fn collation_key(c: char) -> (u32, u32) {
     (2, c as u32)
 }
 
-/// `a.localeCompare(b)` for identifiers and dates: primary order of [`collation_key`], then
+/// `a.localeCompare(b)` for identifiers and dates: primary order of the root collation (white space, punctuation, symbols, digits, letters), then
 /// lower case before upper case, then code point order.
 pub fn locale_compare(a: &str, b: &str) -> Ordering {
     let primary = a

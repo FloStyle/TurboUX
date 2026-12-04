@@ -443,17 +443,14 @@ fn strip_blocks(html: &str) -> String {
         let tag = tag.as_str().to_ascii_lowercase();
         // The first `</tag\s*>` after the open tag (lazy body).
         let close = find_close(html, after, &tag);
-        match close {
-            Some(end) => {
-                out.push_str(html.get(copied..start).unwrap_or(""));
-                copied = end;
-                pos = end;
-            }
-            None => {
-                pos = start + 1;
-                while !html.is_char_boundary(pos) {
-                    pos += 1;
-                }
+        if let Some(end) = close {
+            out.push_str(html.get(copied..start).unwrap_or(""));
+            copied = end;
+            pos = end;
+        } else {
+            pos = start + 1;
+            while !html.is_char_boundary(pos) {
+                pos += 1;
             }
         }
     }

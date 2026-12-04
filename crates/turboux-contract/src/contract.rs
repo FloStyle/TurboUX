@@ -309,7 +309,7 @@ impl Change {
         self.n = Some(n);
         self
     }
-    fn from_to(mut self, from: Option<Json>, to: Option<Json>) -> Self {
+    fn with_values(mut self, from: Option<Json>, to: Option<Json>) -> Self {
         self.from = from;
         self.to = to;
         self
@@ -439,7 +439,7 @@ pub fn diff_contracts(a: &Json, b: &Json) -> Vec<Change> {
                     Change::new("count")
                         .id(id)
                         .state(st)
-                        .from_to(Some(int(la.len())), Some(int(lb.len()))),
+                        .with_values(Some(int(la.len())), Some(int(lb.len()))),
                 );
             }
             for (n, (p, q)) in la.iter().zip(lb.iter()).enumerate() {
@@ -457,7 +457,7 @@ pub fn diff_contracts(a: &Json, b: &Json) -> Vec<Change> {
                             .id(id)
                             .state(st)
                             .n(n)
-                            .from_to(p.get("rect").cloned(), q.get("rect").cloned()),
+                            .with_values(p.get("rect").cloned(), q.get("rect").cloned()),
                     );
                 }
                 if !strict_eq(p.get("text"), q.get("text")) {
@@ -466,7 +466,7 @@ pub fn diff_contracts(a: &Json, b: &Json) -> Vec<Change> {
                             .id(id)
                             .state(st)
                             .n(n)
-                            .from_to(p.get("text").cloned(), q.get("text").cloned()),
+                            .with_values(p.get("text").cloned(), q.get("text").cloned()),
                     );
                 }
                 let ps = p.get("style").and_then(Json::as_object);
@@ -475,8 +475,11 @@ pub fn diff_contracts(a: &Json, b: &Json) -> Vec<Change> {
                 let mut seen = HashSet::new();
                 for k in ps
                     .into_iter()
-                    .flat_map(|m| m.keys())
-                    .chain(qs.into_iter().flat_map(|m| m.keys()))
+                    .flat_map(turboux_core::json::OrderedMap::keys)
+                    .chain(
+                        qs.into_iter()
+                            .flat_map(turboux_core::json::OrderedMap::keys),
+                    )
                 {
                     if seen.insert(k.as_ref()) {
                         keys.push(k);
@@ -492,7 +495,7 @@ pub fn diff_contracts(a: &Json, b: &Json) -> Vec<Change> {
                                 .state(st)
                                 .n(n)
                                 .prop(k)
-                                .from_to(pv.cloned(), qv.cloned()),
+                                .with_values(pv.cloned(), qv.cloned()),
                         );
                     }
                 }
@@ -512,14 +515,15 @@ pub fn diff_contracts(a: &Json, b: &Json) -> Vec<Change> {
             None => out.push(
                 Change::new("asset-added")
                     .id(p)
-                    .from_to(None, x.get("provenance").cloned()),
+                    .with_values(None, x.get("provenance").cloned()),
             ),
             Some(old) => {
                 if !strict_eq(old.get("provenance"), x.get("provenance")) {
                     out.push(
-                        Change::new("provenance")
-                            .id(p)
-                            .from_to(old.get("provenance").cloned(), x.get("provenance").cloned()),
+                        Change::new("provenance").id(p).with_values(
+                            old.get("provenance").cloned(),
+                            x.get("provenance").cloned(),
+                        ),
                     );
                 }
             }
@@ -542,7 +546,7 @@ fn diff_sections(a: &Json, b: &Json) -> Vec<Change> {
     let mut out = Vec::new();
     let (va, vb) = (version_of(a), version_of(b));
     if !strict_eq(Some(&va), Some(&vb)) {
-        out.push(Change::new("format").from_to(Some(va), Some(vb)));
+        out.push(Change::new("format").with_values(Some(va), Some(vb)));
     }
     let spec_a = a.get("spec").filter(|v| truthy(Some(v)));
     let spec_b = b.get("spec").filter(|v| truthy(Some(v)));
@@ -579,7 +583,7 @@ fn diff_sections(a: &Json, b: &Json) -> Vec<Change> {
             out.push(
                 Change::new("intent-added")
                     .id(id)
-                    .from_to(None, Some(s(&to))),
+                    .with_values(None, Some(s(&to))),
             );
             continue;
         };
@@ -590,7 +594,7 @@ fn diff_sections(a: &Json, b: &Json) -> Vec<Change> {
                     Change::new("intent-changed")
                         .id(id)
                         .prop(k)
-                        .from_to(Some(x), Some(y)),
+                        .with_values(Some(x), Some(y)),
                 );
             }
         }
@@ -634,7 +638,7 @@ fn diff_sections(a: &Json, b: &Json) -> Vec<Change> {
                                 s(&format!("raw {}", jsonv::js_string(val)))
                             }
                         };
-                        out.push(Change::new("token").id(id).prop(prop).from_to(
+                        out.push(Change::new("token").id(id).prop(prop).with_values(
                             Some(name(&x, o.get("value"))),
                             Some(name(&y, v.get("value"))),
                         ));
@@ -1437,8 +1441,7 @@ pub fn compare_native(
         || {
             get_list(contract, "states")
                 .first()
-                .map(|x| jsonv::js_string(x.get("id")))
-                .unwrap_or_else(|| "undefined".to_owned())
+                .map_or_else(|| "undefined".to_owned(), |x| jsonv::js_string(x.get("id")))
         },
         str::to_owned,
     );
@@ -2241,16 +2244,13 @@ pub fn lint_counts(findings: &[Json]) -> Vec<(String, u64)> {
     let mut at: HashMap<String, usize> = HashMap::new();
     for f in findings {
         let rule = jsonv::js_string(f.get("rule"));
-        match at.get(&rule) {
-            Some(&i) => {
-                if let Some(x) = out.get_mut(i) {
-                    x.1 += 1;
-                }
+        if let Some(&i) = at.get(&rule) {
+            if let Some(x) = out.get_mut(i) {
+                x.1 += 1;
             }
-            None => {
-                at.insert(rule.clone(), out.len());
-                out.push((rule, 1));
-            }
+        } else {
+            at.insert(rule.clone(), out.len());
+            out.push((rule, 1));
         }
     }
     out

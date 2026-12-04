@@ -71,7 +71,7 @@ pub fn run_in(ctx: &Context<'_>, args: &[String], out: &mut dyn Write) -> CliRes
     let tokens_n = scene
         .get("tokens")
         .and_then(Json::as_object)
-        .map_or(0, |m| m.len());
+        .map_or(0, turboux_core::json::OrderedMap::len);
     log(
         out,
         &format!(

@@ -417,7 +417,7 @@ pub fn state_titles(project: &Project) -> HashMap<String, String> {
 }
 
 /// Measured intents of the action bar merged with `screen.json`. The file is written (revision
-/// + 1, journal line) only when its measured intents changed, so the authored fields are never
+/// plus 1, journal line) only when its measured intents changed, so the authored fields are never
 /// touched.
 fn spec_for(
     project: &Project,
@@ -547,8 +547,7 @@ pub fn diff_revisions(
     let from = from.or_else(|| {
         revs.iter()
             .copied()
-            .filter(|&n| (n as f64) < to)
-            .next_back()
+            .rfind(|&n| (n as f64) < to)
             .map(|n| n as f64)
     });
     let has = |v: f64| {
@@ -623,18 +622,17 @@ pub fn tool_name() -> String {
 /// `contract.json` of the latest revision of a screen, or of revision `rev` (`loadContract` of
 /// `commands/scene.mjs`).
 pub fn load_contract(project: &Project, screen: &str, rev: Option<f64>) -> Result<Json> {
-    let n = match rev {
-        Some(n) => crate::js::num(n),
-        None => {
-            let latest = project
-                .read_json(&format!("screens/{screen}/latest.json"), MAX_AUTHORED_FILE)?
-                .ok_or_else(|| {
-                    Error::fail(format!(
-                        "no frozen contract for screen \"{screen}\" (run tux freeze)"
-                    ))
-                })?;
-            jsonv::js_string(latest.get("revision"))
-        }
+    let n = if let Some(n) = rev {
+        crate::js::num(n)
+    } else {
+        let latest = project
+            .read_json(&format!("screens/{screen}/latest.json"), MAX_AUTHORED_FILE)?
+            .ok_or_else(|| {
+                Error::fail(format!(
+                    "no frozen contract for screen \"{screen}\" (run tux freeze)"
+                ))
+            })?;
+        jsonv::js_string(latest.get("revision"))
     };
     let rel = format!("screens/{screen}/rev-{n}/contract.json");
     let missing = || {

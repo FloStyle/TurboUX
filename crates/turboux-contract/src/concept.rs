@@ -176,7 +176,7 @@ pub struct ConceptDiff {
 }
 
 /// Maps layers to elements (`diffConcept`): by node ID first, then greedily by overlap
-/// (IoU at least `min_iou`). A pair is changed when a delta is above 0.5 px.
+/// (`IoU` at least `min_iou`). A pair is changed when a delta is above 0.5 px.
 pub fn diff_concept(layers: &[Json], elements: &[ScreenElement], min_iou: f64) -> ConceptDiff {
     const TOLERANCE: f64 = 0.5;
     let mut matched = Vec::new();

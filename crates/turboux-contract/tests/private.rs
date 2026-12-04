@@ -4,6 +4,18 @@
 //! reference and one for the port, with the frozen revisions removed so that every screen is
 //! frozen again by both.
 
+// Test helpers fail loudly on a broken fixture; style lints of a long scenario do not apply.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::too_many_lines,
+    clippy::many_single_char_names,
+    clippy::similar_names,
+    clippy::default_trait_access,
+    clippy::case_sensitive_file_extension_comparisons
+)]
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

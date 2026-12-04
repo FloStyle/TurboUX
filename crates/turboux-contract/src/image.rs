@@ -141,7 +141,7 @@ pub fn decode_png(buf: &[u8]) -> Result<Rgba> {
     }
     let mut out = vec![0u8; width * height * 4];
     let g = |i: usize| px.get(i).copied().unwrap_or(0);
-    for (i, o) in out.chunks_exact_mut(4).enumerate() {
+    for (i, o) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let (r, gg, b, a) = match ctype {
             2 => (g(i * 3), g(i * 3 + 1), g(i * 3 + 2), 255),
             0 => (g(i), g(i), g(i), 255),
@@ -153,7 +153,7 @@ pub fn decode_png(buf: &[u8]) -> Result<Rgba> {
                 (c(0), c(1), c(2), a)
             }
         };
-        o.copy_from_slice(&[r, gg, b, a]);
+        *o = [r, gg, b, a];
     }
     Ok(Rgba {
         width,
@@ -561,7 +561,7 @@ impl Sha1 {
         self.buf.extend_from_slice(data);
         let full = self.buf.len() / 64 * 64;
         let blocks: Vec<u8> = self.buf.drain(..full).collect();
-        for b in blocks.chunks_exact(64) {
+        for b in blocks.as_chunks::<64>().0 {
             self.block(b);
         }
     }
@@ -575,7 +575,7 @@ impl Sha1 {
             tail.push(0);
         }
         tail.extend_from_slice(&bits.to_be_bytes());
-        for b in tail.chunks_exact(64) {
+        for b in tail.as_chunks::<64>().0 {
             self.block(b);
         }
         self.h.iter().map(|v| format!("{v:08x}")).collect()
@@ -583,7 +583,7 @@ impl Sha1 {
 
     fn block(&mut self, b: &[u8]) {
         let mut w = [0u32; 80];
-        for (i, c) in b.chunks_exact(4).take(16).enumerate() {
+        for (i, c) in b.as_chunks::<4>().0.iter().take(16).enumerate() {
             if let (Some(slot), [a, bb, cc, d]) = (w.get_mut(i), c) {
                 *slot = u32::from_be_bytes([*a, *bb, *cc, *d]);
             }

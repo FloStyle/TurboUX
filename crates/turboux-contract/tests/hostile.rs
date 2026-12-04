@@ -1,6 +1,18 @@
 //! Hostile inputs: malformed, huge, deeply nested, wrong encoding, path tricks. Every case
 //! gives an error or a safe output, never a panic.
 
+// Test helpers fail loudly on a broken fixture; style lints of a long scenario do not apply.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::too_many_lines,
+    clippy::many_single_char_names,
+    clippy::similar_names,
+    clippy::default_trait_access,
+    clippy::case_sensitive_file_extension_comparisons
+)]
+
 use turboux_contract::contract::{diff_contracts, diff_markdown, pack_markdown, PackInput};
 use turboux_contract::jsonv::{parse, s, Obj};
 use turboux_core::json::Json;
@@ -144,7 +156,14 @@ fn hostile_names_cannot_break_the_markdown() {
         for full in [&pack, &diff] {
             // A link inside a code span is text: check what is outside the code spans.
             let text = &full.split('`').step_by(2).collect::<Vec<_>>().join(" ");
-            assert!(!text.contains("](http"), "a link for {n:?}: {}", full.lines().filter(|l| l.contains("](http")).collect::<Vec<_>>().join(" // "));
+            assert!(
+                !text.contains("](http"),
+                "a link for {n:?}: {}",
+                full.lines()
+                    .filter(|l| l.contains("](http"))
+                    .collect::<Vec<_>>()
+                    .join(" // ")
+            );
             assert!(!text.contains("<script"), "markup for {n:?}");
             assert!(text.is_ascii(), "non-ASCII for {n:?}");
             for line in text.lines().filter(|l| l.starts_with('|')) {

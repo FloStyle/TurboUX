@@ -193,19 +193,18 @@ fn match_at(parts: &[Part], k: usize, path: &str, by_path: &HashMap<&str, &GeomE
     if path.is_empty() || k < 2 {
         return false;
     }
-    match parts.get(k - 1) {
-        Some(Part::Comb(true)) => match_at(parts, k - 2, parent_path(path), by_path),
-        _ => {
-            let mut p = parent_path(path);
-            loop {
-                if match_at(parts, k - 2, p, by_path) {
-                    return true;
-                }
-                if p.is_empty() {
-                    return false;
-                }
-                p = parent_path(p);
+    if let Some(Part::Comb(true)) = parts.get(k - 1) {
+        match_at(parts, k - 2, parent_path(path), by_path)
+    } else {
+        let mut p = parent_path(path);
+        loop {
+            if match_at(parts, k - 2, p, by_path) {
+                return true;
             }
+            if p.is_empty() {
+                return false;
+            }
+            p = parent_path(p);
         }
     }
 }
@@ -347,13 +346,12 @@ pub struct Measures {
 
 impl Measures {
     fn prov_mut(&mut self, key: &str) -> &mut ProvUse {
-        let at = match self.prov.iter().position(|x| x.0 == key) {
-            Some(i) => i,
-            None => {
-                self.prov.push((key.to_owned(), ProvUse::default()));
-                self.prov.len() - 1
-            }
-        };
+        if !self.prov.iter().any(|x| x.0 == key) {
+            self.prov.push((key.to_owned(), ProvUse::default()));
+        }
+        let at = self.prov.iter().position(|x| x.0 == key).unwrap_or(0);
+        // The entry exists: it was found or pushed above.
+        #[allow(clippy::indexing_slicing)]
         &mut self.prov[at].1
     }
 }
@@ -669,10 +667,7 @@ pub fn build_tracker(i: &TrackerInput<'_>) -> Json {
         let sev = if status == Some("exception") {
             "info"
         } else {
-            match jsonv::get_str(f, "severity") {
-                Some(x @ ("error" | "warning" | "info")) => x,
-                _ => "info",
-            }
+            jsonv::get_str(f, "severity").unwrap_or("info")
         };
         let fresh = status != Some("accepted") && status != Some("exception");
         let rule = jsonv::js_string(f.get("rule"));
@@ -828,7 +823,7 @@ pub fn build_tracker(i: &TrackerInput<'_>) -> Json {
         let default_state = sc
             .default
             .as_ref()
-            .map(|d| d.to_string())
+            .map(std::string::ToString::to_string)
             .filter(|d| list.contains(d))
             .or_else(|| list.first().cloned());
         let evidence = jsonv::get_str(st, "evidence").filter(|e| EVIDENCE.contains(e));
@@ -1390,7 +1385,7 @@ fn stats(tr: &Json) -> String {
             format!(
                 "<div title=\"{} screen(s) at {e}\"><i class=\"{}\" style=\"height:{}px\"></i>{e}<br>{}</div>",
                 js::num(*c),
-                if *c != 0.0 { "hi" } else { "" },
+                if *c == 0.0 { "" } else { "hi" },
                 js::num(js::js_round(26.0 * c / max) + 1.0),
                 js::num(*c)
             )
@@ -1423,7 +1418,7 @@ fn stats(tr: &Json) -> String {
             &format!(
                 "states ({} in golden{})",
                 t(g("goldenStates")),
-                if gf != 0.0 { format!(", {} failed", js::num(gf)) } else { String::new() }
+                if gf == 0.0 { String::new() } else { format!(", {} failed", js::num(gf)) }
             )
         ),
         st(&t(g("ids")), &format!("element IDs in {} maps", t(g("idMaps")))),

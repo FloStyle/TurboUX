@@ -87,7 +87,7 @@ pub fn default_state<'a>(f: &Flow, c: &'a FlowCheck, screen: &str) -> Option<&'a
         .iter()
         .find(|s| s.id.as_str() == screen)
         .and_then(|s| s.default.as_ref())
-        .map(|d| d.as_str());
+        .map(turboux_core::ids::StateId::as_str);
     turboux_core::validate::project::default_state(def, screen_states(c, screen))
 }
 
@@ -236,7 +236,7 @@ pub fn layout_flow(flow: &Flow, only: Option<&[String]>) -> Layout {
     if let Some(start) = flow
         .start
         .as_ref()
-        .map(|x| x.as_str())
+        .map(turboux_core::ids::ScreenId::as_str)
         .filter(|x| ids.contains(x))
     {
         col.insert(start, 0);

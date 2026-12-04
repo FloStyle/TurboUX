@@ -563,17 +563,16 @@ pub fn build_canvas_doc(
     let stage = project.get("stage");
     let dim = |k: &str, vk: &str| -> f64 {
         let d = stage.and_then(|st| st.get(k));
-        match jsonv::integer(d) {
-            Some(v) => v,
-            None => {
-                let v = vw.and_then(|x| x.get(vk));
-                if truthy(v) {
-                    v.and_then(Json::as_f64).unwrap_or(f64::NAN)
-                } else if vk == "width" {
-                    1920.0
-                } else {
-                    1080.0
-                }
+        if let Some(v) = jsonv::integer(d) {
+            v
+        } else {
+            let v = vw.and_then(|x| x.get(vk));
+            if truthy(v) {
+                v.and_then(Json::as_f64).unwrap_or(f64::NAN)
+            } else if vk == "width" {
+                1920.0
+            } else {
+                1080.0
             }
         }
     };

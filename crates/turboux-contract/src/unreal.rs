@@ -120,7 +120,7 @@ fn walk(
         let Ok(ft) = entry.file_type() else { continue };
         let name = entry.file_name().to_string_lossy().into_owned();
         if ft.is_dir() {
-            if !skip_dir(&name) && !skip.iter().any(|x| *x == name) {
+            if !skip_dir(&name) && !skip.contains(&name) {
                 walk(&entry.path(), depth + 1, skip, w, on_file);
             }
         } else if ft.is_file() {

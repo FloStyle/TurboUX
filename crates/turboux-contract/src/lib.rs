@@ -25,6 +25,37 @@
 //! input. Project files are read through `turboux_core::storage`.
 
 #![forbid(unsafe_code)]
+// Pedantic style lints that conflict with a step by step port of the reference:
+// - the functions keep the order and the short names of the reference, so a review can compare
+//   them line by line (`too_many_lines`, `many_single_char_names`, `similar_names`);
+// - `===` on numbers is the behavior to reproduce (`float_cmp`);
+// - the reference compares file extensions with their case (`case_sensitive_...`);
+// - pages and reports are built once per run (`format_collect`, `format_push_string`);
+// - numbers follow the JavaScript arithmetic of the reference: every cast is of a value that
+//   a check above it bounds, and `min`/`max` keep the NaN rules of `Math.min`/`Math.max`;
+// - small private tables and helpers inside long functions keep the reference order.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    clippy::manual_clamp,
+    clippy::format_push_string,
+    clippy::items_after_statements,
+    clippy::match_same_arms,
+    clippy::type_complexity,
+    clippy::implicit_hasher,
+    clippy::assigning_clones,
+    clippy::map_unwrap_or,
+    clippy::default_trait_access,
+    clippy::naive_bytecount,
+    clippy::manual_checked_ops,
+    clippy::too_many_lines,
+    clippy::many_single_char_names,
+    clippy::similar_names,
+    clippy::float_cmp,
+    clippy::case_sensitive_file_extension_comparisons,
+    clippy::format_collect
+)]
 
 pub mod js;
 
