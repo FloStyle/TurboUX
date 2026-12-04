@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { assemble, FILE_MIME, scanBlocks, sha256hex } from '../lib/legacy-html.mjs';
 import { loadProject, loadSideData, toolVersion } from '../lib/project.mjs';
-import { configComponents, configTokens, cssText as overridesCss, emptyOverrides, validateOverrides } from '../lib/overrides.mjs';
+import { configComponents, configTokens, styleText as overridesCss, emptyOverrides, validateOverrides } from '../lib/overrides.mjs';
 import { gridLines } from '../lint/grid.block-on-grid.mjs';
 
 export const describe = 'Build a project: --exact page, dev folder, or --single offline HTML file';
@@ -352,7 +352,8 @@ export function buildHtml(project, { mode, toolDir, overlay = true, harness = fa
   head += `<script id="tux-config">window.__TUX__ = ${jsonForScript(config)};</script>`;
   const bridge = readRuntime(toolDir, 'live-bridge.js', warn);
   if (bridge) head += `<script id="tux-live">${scriptSafe(bridge)}</script>`;
-  // Empty list: no style element, so the page stays as without overrides (golden parity).
+  // Empty list: no style element, so the page stays as without overrides (golden parity). The
+  // text is one cascade layer: the live bridge keeps the element first, so the layer wins (records.ts).
   const css = ovr && ovr.records.length ? overridesCss(ovr.records, { idMaps: side.ids, stage: project.stage.selector }) : '';
   if (css) head += `<style id="tux-overrides">${css}</style>`;
   info.overrides = ovr ? ovr.records.length : null;
