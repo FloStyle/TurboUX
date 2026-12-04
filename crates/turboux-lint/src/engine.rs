@@ -713,18 +713,39 @@ pub fn lint_project(opts: &LintOptions<'_>) -> LintResult<LintRun> {
         None => None,
     };
     let rules = select_rules(&opts.only)?;
-    if let Some(g) = &golden {
-        let threads = if opts.threads == 0 {
-            std::thread::available_parallelism()
-                .map_or(4, std::num::NonZeroUsize::get)
-                .min(8)
-        } else {
-            opts.threads
-        };
-        g.preload(threads);
-    }
+    let threads = if opts.threads == 0 {
+        std::thread::available_parallelism()
+            .map_or(4, std::num::NonZeroUsize::get)
+            .min(8)
+    } else {
+        opts.threads
+    };
+    let needs_index = rules
+        .iter()
+        .any(|r| matches!(r.id(), "asset.provenance" | "nav.single-tabs"));
+    // The geometry files, the asset index and the ID maps are independent reads: they run
+    // at the same time.
+    let (index, ctx) = std::thread::scope(|scope| {
+        let index = needs_index.then(|| {
+            scope.spawn(|| {
+                AssetIndex::build(&project.store, &["modules", "styles"]).map_err(|e| e.to_string())
+            })
+        });
+        if let Some(g) = &golden {
+            g.preload(threads);
+        }
+        let ctx = Context::new(&project, golden.as_ref());
+        let index = index.map(|h| {
+            h.join()
+                .unwrap_or_else(|_| Err("the asset index thread failed".to_owned()))
+        });
+        (index, ctx)
+    });
     let (mut findings, summary) = {
-        let ctx = Context::new(&project, golden.as_ref())?;
+        let ctx = ctx?;
+        if let Some(index) = index {
+            let _ = ctx.asset_index.set(index);
+        }
         run_rules(&rules, &ctx)?
     };
     let baseline_file = opts

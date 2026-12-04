@@ -4,7 +4,7 @@
 //! [`AssetIndex`] rebuilds the data URIs of the project sources, hashes them the same way, and
 //! so traces such a value back to an embedded file and to the source key that holds it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use regex::bytes::Regex as BytesRegex;
 use regex::{Regex, RegexBuilder};
@@ -169,18 +169,35 @@ impl AssetIndex {
     /// Builds the index from the direct files of `folders` (`modules`, then `styles` by
     /// default). Fails on a read error of a source file.
     pub fn build(store: &FolderStore, folders: &[&str]) -> LintResult<AssetIndex> {
-        let mut index = AssetIndex::default();
-        let mut restored: HashMap<Vec<u8>, Option<[String; 2]>> = HashMap::new();
+        let mut names = Vec::new();
         for folder in folders {
             for (name, is_dir) in list_dir(store, folder)? {
-                if is_dir {
-                    continue;
+                if !is_dir {
+                    names.push(format!("{folder}/{name}"));
                 }
-                let source = format!("{folder}/{name}");
-                let Some(text) = read_bytes(store, &source, MAX_SOURCE_FILE)? else {
-                    continue;
-                };
-                index.scan(store, &text, &source, &mut restored);
+            }
+        }
+        // The reads are independent: they run on a few threads, the scan keeps the file order.
+        let texts = parallel_map(&names, |n| read_bytes(store, n, MAX_SOURCE_FILE));
+        let texts: Vec<Option<Vec<u8>>> = texts.into_iter().collect::<LintResult<_>>()?;
+        let mut tokens: Vec<Vec<u8>> = Vec::new();
+        let mut seen: HashSet<&[u8]> = HashSet::new();
+        for text in texts.iter().flatten() {
+            for m in src_regex().find_iter(text) {
+                if m.as_bytes().starts_with(b"tux-embedded:") && seen.insert(m.as_bytes()) {
+                    tokens.push(m.as_bytes().to_vec());
+                }
+            }
+        }
+        let keys = parallel_map(&tokens, |t| {
+            restore_token(store, t).map(|uri| keys_of(&uri))
+        });
+        let mut restored: HashMap<Vec<u8>, Option<[String; 2]>> =
+            tokens.into_iter().zip(keys).collect();
+        let mut index = AssetIndex::default();
+        for (source, text) in names.iter().zip(&texts) {
+            if let Some(text) = text {
+                index.scan(store, text, source, &mut restored);
             }
         }
         Ok(index)
@@ -271,6 +288,34 @@ impl AssetIndex {
             self.records.push((key.to_owned(), rec));
         }
     }
+}
+
+/// `f` over the items on up to 8 threads, results in item order.
+fn parallel_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let threads = std::thread::available_parallelism()
+        .map_or(4, std::num::NonZeroUsize::get)
+        .clamp(1, 8);
+    if items.len() < 4 || threads == 1 {
+        return items.iter().map(&f).collect();
+    }
+    let chunk = items.len().div_ceil(threads);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = items
+            .chunks(chunk)
+            .map(|part| scope.spawn(|| part.iter().map(&f).collect::<Vec<R>>()))
+            .collect();
+        let mut out = Vec::with_capacity(items.len());
+        for h in handles {
+            match h.join() {
+                Ok(part) => out.extend(part),
+                // A worker that failed leaves a hole: do the whole list again on this thread,
+                // so the results stay in item order.
+                Err(_) => return None,
+            }
+        }
+        Some(out)
+    })
+    .unwrap_or_else(|| items.iter().map(&f).collect())
 }
 
 fn keys_of(uri: &[u8]) -> [String; 2] {
