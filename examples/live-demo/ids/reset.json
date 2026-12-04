@@ -1,0 +1,31 @@
+{
+  "screen": "reset",
+  "when": "app.popup === 'reset'",
+  "elements": [
+    {
+      "id": "reset.popup",
+      "selector": ".popup",
+      "component": "popup"
+    },
+    {
+      "id": "reset.title",
+      "selector": ".popup-title",
+      "component": "title"
+    },
+    {
+      "id": "reset.text",
+      "selector": ".popup-text",
+      "component": "text"
+    },
+    {
+      "id": "reset.yes",
+      "selector": ".popup .yes",
+      "component": "button"
+    },
+    {
+      "id": "reset.no",
+      "selector": ".popup .no",
+      "component": "button"
+    }
+  ]
+}

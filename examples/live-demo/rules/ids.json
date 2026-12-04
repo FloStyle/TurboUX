@@ -1,0 +1,18 @@
+{
+  "note": "Rule id.coverage. Candidates: visible elements with own text, or with an interactive tag or class.",
+  "threshold": 0.6,
+  "interactiveTags": [
+    "button",
+    "a",
+    "input",
+    "select",
+    "textarea"
+  ],
+  "interactiveClasses": [
+    "menu-item",
+    "tab",
+    "tile",
+    "row"
+  ],
+  "minTextChars": 1
+}

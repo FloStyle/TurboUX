@@ -1,0 +1,31 @@
+{
+  "screen": "_shared",
+  "when": "true",
+  "elements": [
+    {
+      "id": "shared.header",
+      "selector": ".head",
+      "component": "header"
+    },
+    {
+      "id": "shared.title",
+      "selector": ".page-title",
+      "component": "title"
+    },
+    {
+      "id": "shared.crumbs",
+      "selector": ".crumbs",
+      "component": "breadcrumb"
+    },
+    {
+      "id": "shared.bar",
+      "selector": ".bar",
+      "component": "action.bar"
+    },
+    {
+      "id": "shared.bar.prompt[*]",
+      "selector": ".bar .prompt",
+      "component": "action.prompt"
+    }
+  ]
+}

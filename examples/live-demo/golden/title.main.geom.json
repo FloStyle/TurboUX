@@ -1,0 +1,243 @@
+{
+ "id": "title.main",
+ "stateKey": "title",
+ "pixel": true,
+ "tolerance": 0,
+ "maxPixels": 0,
+ "mask": [],
+ "masks": [],
+ "stage": {
+  "selector": "#stage",
+  "rect": [
+   0,
+   85,
+   1920,
+   1080
+  ],
+  "scale": 1
+ },
+ "design": [
+  1920,
+  1080
+ ],
+ "elements": [
+  {
+   "path": "div:nth-child(1)",
+   "tag": "div",
+   "cls": "screen",
+   "rect": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   }
+  },
+  {
+   "path": "div:nth-child(1)>div:nth-child(1)",
+   "tag": "div",
+   "cls": "screen title-screen",
+   "rect": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   }
+  },
+  {
+   "path": "div:nth-child(1)>div:nth-child(1)>img:nth-child(1)",
+   "tag": "img",
+   "cls": "logo",
+   "rect": [
+    800,
+    296,
+    320,
+    320
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   },
+   "src": "img/logo.svg",
+   "id": "title.logo"
+  },
+  {
+   "path": "div:nth-child(1)>div:nth-child(1)>h1:nth-child(2)",
+   "tag": "h1",
+   "cls": "game-name",
+   "rect": [
+    722.05,
+    640,
+    475.91,
+    85
+   ],
+   "text": "DEMO GAME",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "64px",
+    "fontWeight": "800",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   },
+   "id": "title.name"
+  },
+  {
+   "path": "div:nth-child(1)>div:nth-child(1)>div:nth-child(3)",
+   "tag": "div",
+   "cls": "press",
+   "rect": [
+    883.42,
+    749,
+    153.14,
+    35
+   ],
+   "text": "Press any key",
+   "style": {
+    "color": "rgb(169, 177, 188)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "26px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   },
+   "id": "title.press"
+  },
+  {
+   "path": "div:nth-child(1)>footer:nth-child(2)",
+   "tag": "footer",
+   "cls": "bar",
+   "rect": [
+    80,
+    980,
+    1760,
+    40
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   },
+   "id": "shared.bar"
+  },
+  {
+   "path": "div:nth-child(1)>footer:nth-child(2)>div:nth-child(1)",
+   "tag": "div",
+   "cls": "prompt",
+   "rect": [
+    1733.33,
+    980,
+    106.67,
+    40
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "20px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   },
+   "id": "shared.bar.prompt[*]",
+   "idn": 0
+  },
+  {
+   "path": "div:nth-child(1)>footer:nth-child(2)>div:nth-child(1)>img:nth-child(1)",
+   "tag": "img",
+   "cls": "",
+   "rect": [
+    1733.33,
+    980,
+    56,
+    40
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "20px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   },
+   "src": "hash:6c1e203c:450"
+  },
+  {
+   "path": "div:nth-child(1)>footer:nth-child(2)>div:nth-child(1)>span:nth-child(2)",
+   "tag": "span",
+   "cls": "",
+   "rect": [
+    1799.33,
+    986.5,
+    40.67,
+    27
+   ],
+   "text": "Start",
+   "style": {
+    "color": "rgb(242, 244, 247)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif",
+    "fontSize": "20px",
+    "fontWeight": "400",
+    "opacity": "1",
+    "borderRadius": "0px",
+    "visibility": "visible"
+   }
+  }
+ ],
+ "idScreens": [
+  "title"
+ ]
+}

@@ -1,0 +1,389 @@
+{
+ "tool": "tux-golden/1",
+ "date": "2026-12-04T01:52:44.529Z",
+ "source": {
+  "label": ".turboux/golden-build/index.html",
+  "url": "http://127.0.0.1:8961/index.html",
+  "sha256": "41afa36656a50ddb0ca99f4f5708ed5a3201dd8b4ef18703d5d630ec3d98751f"
+ },
+ "project": {
+  "id": "live-demo",
+  "title": "Live demo"
+ },
+ "browser": {
+  "product": "Edg/158.0.4370.45",
+  "flags": [
+   "--headless=new",
+   "--window-size=1920,1080",
+   "--no-first-run",
+   "--no-default-browser-check",
+   "--disable-extensions",
+   "--disable-sync",
+   "--disable-background-networking",
+   "--disable-component-update",
+   "--disable-features=Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,msEdgeSidebarV2,msImplicitSignin,EdgeCollections",
+   "--use-angle=swiftshader",
+   "--enable-unsafe-swiftshader",
+   "--ignore-gpu-blocklist",
+   "--disable-gpu-rasterization",
+   "--force-device-scale-factor=1",
+   "--font-render-hinting=none",
+   "--disable-lcd-text",
+   "--disable-background-timer-throttling",
+   "--disable-renderer-backgrounding",
+   "--disable-backgrounding-occluded-windows",
+   "--disable-hang-monitor",
+   "--mute-audio",
+   "--autoplay-policy=no-user-gesture-required",
+   "--hide-crash-restore-bubble",
+   "--password-store=basic"
+  ]
+ },
+ "config": {
+  "stage": "#stage",
+  "design": [
+   1920,
+   1080
+  ],
+  "viewport": [
+   2220,
+   1249
+  ],
+  "scale": 1,
+  "clock": "2026-12-01T12:00:00Z",
+  "seed": 1,
+  "locale": "en-US",
+  "timezone": "UTC",
+  "stateKey": "app.page + (app.page === 'list' ? '/' + TABS[app.tab] : '') + (app.popup ? '/' + app.popup : '')",
+  "ready": "typeof render === 'function' && !!document.querySelector('#stage .screen')"
+ },
+ "totalMs": 13641,
+ "summary": {
+  "states": 16,
+  "ok": 16,
+  "errors": 0,
+  "pageErrors": 0
+ },
+ "states": [
+  {
+   "id": "title.main",
+   "title": "Title screen",
+   "status": "ok",
+   "stateKey": "title",
+   "errors": [],
+   "ms": 614,
+   "phases": {
+    "load": 232,
+    "setup": 2,
+    "settle": 2,
+    "freeze": 12,
+    "shot": 362,
+    "measure": 4
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 5,
+   "elements": 9
+  },
+  {
+   "id": "menu.main",
+   "title": "Main menu, first item",
+   "status": "ok",
+   "stateKey": "menu",
+   "errors": [],
+   "ms": 784,
+   "phases": {
+    "load": 224,
+    "setup": 171,
+    "settle": 1,
+    "freeze": 7,
+    "shot": 376,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 17,
+   "elements": 24
+  },
+  {
+   "id": "menu.focus.settings",
+   "title": "Main menu, focus on Settings",
+   "status": "ok",
+   "stateKey": "menu",
+   "errors": [],
+   "ms": 784,
+   "phases": {
+    "load": 217,
+    "setup": 165,
+    "settle": 2,
+    "freeze": 11,
+    "shot": 385,
+    "measure": 4
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 17,
+   "elements": 24
+  },
+  {
+   "id": "fr.menu.main",
+   "title": "FR: Main menu",
+   "status": "ok",
+   "stateKey": "menu",
+   "errors": [],
+   "ms": 798,
+   "phases": {
+    "load": 228,
+    "setup": 155,
+    "settle": 2,
+    "freeze": 8,
+    "shot": 400,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 17,
+   "elements": 24
+  },
+  {
+   "id": "collection.items",
+   "title": "Collection, Items tab",
+   "status": "ok",
+   "stateKey": "list/items",
+   "errors": [],
+   "ms": 815,
+   "phases": {
+    "load": 223,
+    "setup": 171,
+    "settle": 1,
+    "freeze": 5,
+    "shot": 410,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 22,
+   "elements": 43
+  },
+  {
+   "id": "collection.items.focus",
+   "title": "Collection, Items tab, focus moved",
+   "status": "ok",
+   "stateKey": "list/items",
+   "errors": [],
+   "ms": 815,
+   "phases": {
+    "load": 217,
+    "setup": 181,
+    "settle": 3,
+    "freeze": 10,
+    "shot": 400,
+    "measure": 4
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 22,
+   "elements": 43
+  },
+  {
+   "id": "collection.badges",
+   "title": "Collection, Badges tab",
+   "status": "ok",
+   "stateKey": "list/badges",
+   "errors": [],
+   "ms": 951,
+   "phases": {
+    "load": 227,
+    "setup": 326,
+    "settle": 1,
+    "freeze": 4,
+    "shot": 388,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 19,
+   "elements": 34
+  },
+  {
+   "id": "collection.records",
+   "title": "Collection, Records tab",
+   "status": "ok",
+   "stateKey": "list/records",
+   "errors": [],
+   "ms": 812,
+   "phases": {
+    "load": 225,
+    "setup": 173,
+    "settle": 1,
+    "freeze": 8,
+    "shot": 400,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 19,
+   "elements": 34
+  },
+  {
+   "id": "fr.collection.items",
+   "title": "FR: Collection, Items tab",
+   "status": "ok",
+   "stateKey": "list/items",
+   "errors": [],
+   "ms": 796,
+   "phases": {
+    "load": 221,
+    "setup": 171,
+    "settle": 2,
+    "freeze": 7,
+    "shot": 390,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 22,
+   "elements": 43
+  },
+  {
+   "id": "settings.main",
+   "title": "Settings",
+   "status": "ok",
+   "stateKey": "settings",
+   "errors": [],
+   "ms": 765,
+   "phases": {
+    "load": 218,
+    "setup": 156,
+    "settle": 2,
+    "freeze": 5,
+    "shot": 379,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 14,
+   "elements": 39
+  },
+  {
+   "id": "settings.music.changed",
+   "title": "Settings, music volume raised",
+   "status": "ok",
+   "stateKey": "settings",
+   "errors": [],
+   "ms": 794,
+   "phases": {
+    "load": 216,
+    "setup": 164,
+    "settle": 2,
+    "freeze": 10,
+    "shot": 397,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 14,
+   "elements": 39
+  },
+  {
+   "id": "settings.reset.focus",
+   "title": "Settings, focus on Reset",
+   "status": "ok",
+   "stateKey": "settings",
+   "errors": [],
+   "ms": 793,
+   "phases": {
+    "load": 230,
+    "setup": 156,
+    "settle": 2,
+    "freeze": 9,
+    "shot": 392,
+    "measure": 4
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 14,
+   "elements": 39
+  },
+  {
+   "id": "fr.settings.main",
+   "title": "FR: Settings",
+   "status": "ok",
+   "stateKey": "settings",
+   "errors": [],
+   "ms": 767,
+   "phases": {
+    "load": 215,
+    "setup": 155,
+    "settle": 1,
+    "freeze": 3,
+    "shot": 388,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 14,
+   "elements": 39
+  },
+  {
+   "id": "quit.main",
+   "title": "Quit confirm, focus on No",
+   "status": "ok",
+   "stateKey": "menu/quit",
+   "errors": [],
+   "ms": 772,
+   "phases": {
+    "load": 210,
+    "setup": 157,
+    "settle": 2,
+    "freeze": 8,
+    "shot": 387,
+    "measure": 8
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 22,
+   "elements": 31
+  },
+  {
+   "id": "quit.focus.yes",
+   "title": "Quit confirm, focus on Yes",
+   "status": "ok",
+   "stateKey": "menu/quit",
+   "errors": [],
+   "ms": 823,
+   "phases": {
+    "load": 247,
+    "setup": 159,
+    "settle": 2,
+    "freeze": 8,
+    "shot": 402,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 22,
+   "elements": 31
+  },
+  {
+   "id": "reset.main",
+   "title": "Reset confirm",
+   "status": "ok",
+   "stateKey": "settings/reset",
+   "errors": [],
+   "ms": 781,
+   "phases": {
+    "load": 218,
+    "setup": 160,
+    "settle": 1,
+    "freeze": 9,
+    "shot": 388,
+    "measure": 5
+   },
+   "shots": 1,
+   "scale": 1,
+   "ids": 18,
+   "elements": 42
+  }
+ ]
+}

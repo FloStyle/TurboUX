@@ -1,0 +1,27 @@
+{
+  "note": "Rule string.keyed. Each pair is [English state, French state] with the same setup.",
+  "pairs": [
+    [
+      "menu.main",
+      "fr.menu.main"
+    ],
+    [
+      "collection.items",
+      "fr.collection.items"
+    ],
+    [
+      "settings.main",
+      "fr.settings.main"
+    ]
+  ],
+  "allow": [
+    "DEMO GAME",
+    "Collection",
+    "Records",
+    "Q",
+    "E",
+    "Enter",
+    "Esc"
+  ],
+  "severity": "warning"
+}

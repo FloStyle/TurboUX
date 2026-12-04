@@ -1,0 +1,21 @@
+{
+  "screen": "title",
+  "when": "app.page === 'title'",
+  "elements": [
+    {
+      "id": "title.logo",
+      "selector": ".logo",
+      "component": "image"
+    },
+    {
+      "id": "title.name",
+      "selector": ".game-name",
+      "component": "title"
+    },
+    {
+      "id": "title.press",
+      "selector": ".press",
+      "component": "text"
+    }
+  ]
+}

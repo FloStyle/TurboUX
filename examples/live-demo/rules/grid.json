@@ -1,0 +1,55 @@
+{
+  "note": "Rule grid.block-on-grid. 1920 x 1080, side margins 80, 12 columns of 110 with gutters of 40 (pitch 150). Horizontal lines: header 60..140, content 180..940, action bar 980..1020.",
+  "design": [
+    1920,
+    1080
+  ],
+  "vertical": {
+    "margin": 80,
+    "columns": 12,
+    "columnWidth": 110,
+    "gutter": 40
+  },
+  "horizontal": {
+    "lines": [
+      60,
+      140,
+      180,
+      940,
+      980,
+      1020
+    ]
+  },
+  "tolerance": 0.5,
+  "nearMiss": 6,
+  "blocks": [
+    {
+      "cls": "head",
+      "edges": "lt"
+    },
+    {
+      "cls": "menu-panel",
+      "edges": "lrtb"
+    },
+    {
+      "cls": "news",
+      "edges": "lrtb"
+    },
+    {
+      "cls": "collection",
+      "edges": "lrtb"
+    },
+    {
+      "cls": "detail",
+      "edges": "lrtb"
+    },
+    {
+      "cls": "settings",
+      "edges": "lrtb"
+    },
+    {
+      "cls": "bar",
+      "edges": "lrtb"
+    }
+  ]
+}

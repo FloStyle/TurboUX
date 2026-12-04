@@ -1,0 +1,39 @@
+{
+  "note": "Rule nav.single-tabs. A page has at most one tab-style navigation. The axes are read from the action bar prompts (keycap glyph names of modules/01_data.js).",
+  "actionBar": {
+    "cls": "bar",
+    "topLevel": false
+  },
+  "item": {
+    "cls": "prompt"
+  },
+  "axes": [
+    {
+      "id": "Q/E",
+      "role": "tabs",
+      "pairs": [
+        [
+          "Key_Q",
+          "Key_E"
+        ]
+      ]
+    },
+    {
+      "id": "Left/Right",
+      "role": "value",
+      "pairs": [
+        [
+          "Key_Left",
+          "Key_Right"
+        ]
+      ]
+    }
+  ],
+  "tabBars": [
+    {
+      "cls": "tabs",
+      "name": "collection tabs"
+    }
+  ],
+  "allow": []
+}

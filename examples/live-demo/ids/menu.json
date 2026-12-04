@@ -1,0 +1,46 @@
+{
+  "screen": "menu",
+  "when": "app.page === 'menu'",
+  "elements": [
+    {
+      "id": "menu.panel",
+      "selector": ".menu-panel",
+      "component": "panel"
+    },
+    {
+      "id": "menu.item[*]",
+      "selector": ".menu-item",
+      "component": "menu.item"
+    },
+    {
+      "id": "menu.news",
+      "selector": ".news",
+      "component": "panel"
+    },
+    {
+      "id": "menu.news.title",
+      "selector": ".news-title",
+      "component": "title"
+    },
+    {
+      "id": "menu.news.text",
+      "selector": ".news-text",
+      "component": "text"
+    },
+    {
+      "id": "menu.news.card",
+      "selector": ".news-card",
+      "component": "card"
+    },
+    {
+      "id": "menu.meta.build",
+      "selector": ".meta-build",
+      "component": "text"
+    },
+    {
+      "id": "menu.meta.region",
+      "selector": ".meta-region",
+      "component": "text"
+    }
+  ]
+}
