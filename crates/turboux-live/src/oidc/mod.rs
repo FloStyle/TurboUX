@@ -837,8 +837,7 @@ fn unauthenticated_json() -> Response {
     res
 }
 
-fn is_navigation(request: &Request) -> bool {
-    let h = request.headers();
+fn is_navigation(h: &HeaderMap, method: &Method, uri: &axum::http::Uri) -> bool {
     let accepts_html = h
         .get(header::ACCEPT)
         .and_then(|v| v.to_str().ok())
@@ -846,17 +845,14 @@ fn is_navigation(request: &Request) -> bool {
     let navigate = h
         .get("sec-fetch-mode")
         .is_some_and(|v| v.as_bytes() == b"navigate");
-    request.method() == Method::GET
-        && (accepts_html || navigate)
-        && !request.uri().path().starts_with("/api/")
+    *method == Method::GET && (accepts_html || navigate) && !uri.path().starts_with("/api/")
 }
 
-fn unauthenticated(request: &Request) -> Response {
-    if !is_navigation(request) {
+fn unauthenticated(h: &HeaderMap, method: &Method, uri: &axum::http::Uri) -> Response {
+    if !is_navigation(h, method, uri) {
         return unauthenticated_json();
     }
-    let target = request
-        .uri()
+    let target = uri
         .path_and_query()
         .map_or("/", axum::http::uri::PathAndQuery::as_str);
     let location = match safe_return_to(target) {
@@ -864,6 +860,71 @@ fn unauthenticated(request: &Request) -> Response {
         _ => LOGIN_PATH.to_owned(),
     };
     redirect(StatusCode::FOUND, &location)
+}
+
+/// Most bytes of a refused request body that the gate reads and drops.
+const DRAIN_REFUSED: usize = 1024 * 1024;
+
+async fn drain_small(body: axum::body::Body) {
+    use futures_util::StreamExt;
+    let mut stream = body.into_data_stream();
+    let mut seen = 0usize;
+    while seen <= DRAIN_REFUSED {
+        match stream.next().await {
+            Some(Ok(chunk)) => seen += chunk.len(),
+            _ => break,
+        }
+    }
+}
+
+/// The session checks of [`gate`]: the user and the session, or the refusal.
+async fn admit(
+    o: &Oidc,
+    headers: &HeaderMap,
+    method: &Method,
+    uri: &axum::http::Uri,
+    safe: bool,
+) -> Result<(User, Session), Response> {
+    let Some((_, s)) = o.current(headers, true).await? else {
+        return Err(unauthenticated(headers, method, uri));
+    };
+    let user = s.user();
+    if user.roles.is_empty() {
+        return Err(page(
+            StatusCode::FORBIDDEN,
+            "No access",
+            "Your account has no TurboUX role.",
+            false,
+        ));
+    }
+    if safe {
+        return Ok((user, s));
+    }
+    let reason = if !o.origin_ok(headers) {
+        "origin"
+    } else if !Oidc::csrf_ok(headers, &s) {
+        "csrf"
+    } else {
+        return Ok((user, s));
+    };
+    o.audit.event(
+        "request_refused",
+        &[
+            ("reason", Value::from(reason)),
+            ("user", Value::from(user.id.as_str())),
+            ("method", Value::from(method.as_str())),
+            ("path", Value::from(uri.path())),
+        ],
+    );
+    let (text, code) = if reason == "csrf" {
+        ("Missing or wrong CSRF token", "csrf")
+    } else {
+        ("Cross-origin request refused", "forbidden")
+    };
+    Err(json_reply(
+        StatusCode::FORBIDDEN,
+        &json!({ "error": text, "code": code }),
+    ))
 }
 
 /// The middleware of a hosted service, in front of every route.
@@ -879,53 +940,18 @@ pub async fn gate(State(o): State<Arc<Oidc>>, mut request: Request, next: Next) 
     if PUBLIC_PATHS.contains(&path.as_str()) {
         return next.run(request).await;
     }
-    let current = match o.current(request.headers(), true).await {
-        Ok(c) => c,
-        Err(res) => return res,
-    };
-    let Some((_, s)) = current else {
-        return unauthenticated(&request);
-    };
-    let user = s.user();
-    if user.roles.is_empty() {
-        return page(
-            StatusCode::FORBIDDEN,
-            "No access",
-            "Your account has no TurboUX role.",
-            false,
-        );
-    }
     let method = request.method().clone();
     let safe = method == Method::GET || method == Method::HEAD || method == Method::OPTIONS;
-    if !safe {
-        let reason = if !o.origin_ok(request.headers()) {
-            Some("origin")
-        } else if !Oidc::csrf_ok(request.headers(), &s) {
-            Some("csrf")
-        } else {
-            None
-        };
-        if let Some(reason) = reason {
-            o.audit.event(
-                "request_refused",
-                &[
-                    ("reason", Value::from(reason)),
-                    ("user", Value::from(user.id.as_str())),
-                    ("method", Value::from(method.as_str())),
-                    ("path", Value::from(path.as_str())),
-                ],
-            );
-            let (text, code) = if reason == "csrf" {
-                ("Missing or wrong CSRF token", "csrf")
-            } else {
-                ("Cross-origin request refused", "forbidden")
-            };
-            return json_reply(
-                StatusCode::FORBIDDEN,
-                &json!({ "error": text, "code": code }),
-            );
+    let (user, s) = match admit(&o, request.headers(), request.method(), request.uri(), safe).await
+    {
+        Ok(v) => v,
+        Err(res) => {
+            // A refusal comes before the body is read: read and drop a bounded part of it, so
+            // the client receives the answer instead of a reset connection.
+            drain_small(request.into_body()).await;
+            return res;
         }
-    }
+    };
     let user_id = user.id.clone();
     let ext = request.extensions_mut();
     ext.insert(SessionUser::new(user));

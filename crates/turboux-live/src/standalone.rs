@@ -314,7 +314,9 @@ async fn guard(State(h): State<Host>, request: Request, next: Next) -> Response 
             &obj! { "error" => "Host/origin rejected", "code" => "forbidden" },
         );
     }
-    if request.uri().path() == "/mcp" || request.uri().path().starts_with("/mcp/") {
+    // A hosted service has no MCP endpoint (and no MCP token): the gate answers there.
+    let mcp = request.uri().path() == "/mcp" || request.uri().path().starts_with("/mcp/");
+    if h.oidc.is_none() && mcp {
         let auth = request
             .headers()
             .get(header::AUTHORIZATION)
