@@ -27,7 +27,10 @@ fn live_page_is_cached_by_signature() {
     let html = std::fs::read(&first.file).unwrap();
     let cfg: serde_json::Value = serde_json::from_str(&config_text(&html)).unwrap();
     assert_eq!(cfg["service"]["base"], "/api/live/live-demo");
-    assert!(cfg.get("overrides").is_none(), "no overrides in the cached page");
+    assert!(
+        cfg.get("overrides").is_none(),
+        "no overrides in the cached page"
+    );
     assert!(!String::from_utf8_lossy(&html).contains("id=\"tux-overrides\""));
     assert!(cfg["components"].as_array().is_some_and(|c| !c.is_empty()));
 
@@ -36,7 +39,11 @@ fn live_page_is_cached_by_signature() {
     assert_eq!(again.signature, first.signature);
 
     // An override write does not change the page.
-    std::fs::write(p.join("overrides.json"), r#"{"version":1,"revision":9,"records":[]}"#).unwrap();
+    std::fs::write(
+        p.join("overrides.json"),
+        r#"{"version":1,"revision":9,"records":[]}"#,
+    )
+    .unwrap();
     assert!(!live_page(&p, "/api/live/live-demo", &rt).unwrap().built);
 
     // A module edit does.
