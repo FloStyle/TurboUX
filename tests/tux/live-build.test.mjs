@@ -63,7 +63,7 @@ test('live build: records give one style element; invalid records are skipped wi
     const { html, info } = buildHtml(loadProject(proj), { mode: 'single', toolDir, service: { base: '/api/live/fx' }, golden: join(proj, 'golden'), warn: m => warnings.push(m) });
     assert.equal(info.overrides, 1);
     assert.match(warnings.join('\n'), /records\[1\].*forbidden.*record skipped/);
-    assert.match(html, /<style id="tux-overrides">#S \.x\{translate:5px 0px !important\}<\/style>/);
+    assert.match(html, /<style id="tux-overrides">@layer turboux-override\{\n#S \.x\{translate:5px 0px !important\}\n\}<\/style>/);
     const cfg = config(html);
     assert.deepEqual(cfg.service, { base: '/api/live/fx' });
     assert.equal(cfg.overrides.revision, 3);
@@ -128,6 +128,6 @@ test('live build: components (template sanitized again, path kept in the folder)
     assert.match(warnings.join('\n'), /escape: template \.\.\/\.\.\/secret\.html not found/);
     assert.match(warnings.join('\n'), /component nope is not in the component registry/);
     assert.ok(!html.includes('<b>outside</b>'));
-    assert.match(html, /<style id="tux-overrides">#S \[data-tux-inserted="i-abcdef1"\]\{translate:1px 2px !important\}<\/style>/);
+    assert.match(html, /<style id="tux-overrides">@layer turboux-override\{\n#S \[data-tux-inserted="i-abcdef1"\]\{translate:1px 2px !important\}\n\}<\/style>/);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });

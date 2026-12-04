@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "revision": 1,
+  "components": [
+    {
+      "id": "badge",
+      "title": "Badge </script>",
+      "template": "templates/badge.html",
+      "props": [
+        {
+          "name": "label",
+          "kind": "text",
+          "selector": "[data-tux-prop=label]"
+        },
+        {
+          "name": "bad name",
+          "kind": "text"
+        },
+        {
+          "name": "img",
+          "kind": "image",
+          "selector": "a{"
+        },
+        {
+          "name": "x",
+          "kind": "video"
+        }
+      ],
+      "status": "mapped",
+      "pattern": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+    },
+    {
+      "id": "card",
+      "template": "templates/card.html",
+      "props": [],
+      "status": "candidate"
+    },
+    {
+      "id": "escape",
+      "title": "Escape",
+      "template": "../../secret.html",
+      "props": []
+    },
+    {
+      "id": "empty",
+      "template": "templates/empty.html"
+    },
+    {
+      "id": "missing",
+      "template": "templates/none.html"
+    },
+    {
+      "id": "cand",
+      "title": "Candidate",
+      "template": null,
+      "status": "candidate"
+    },
+    {
+      "id": "bad id!",
+      "template": "templates/badge.html"
+    }
+  ]
+}

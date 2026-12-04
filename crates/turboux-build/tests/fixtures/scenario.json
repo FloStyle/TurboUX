@@ -1,0 +1,374 @@
+[
+ {
+  "do": [
+   {
+    "copyDir": "legacy-v1",
+    "to": "src"
+   }
+  ],
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--id",
+   "fx",
+   "--stage",
+   "#S"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--exact",
+   "--out",
+   "<TMP>/exact.html",
+   "--verify"
+  ]
+ },
+ {
+  "do": [
+   {
+    "write": "proj/states.json",
+    "text": "{\"keep\":1}"
+   },
+   {
+    "write": "proj/ids/a.json",
+    "text": "{\"screen\":\"a\"}"
+   },
+   {
+    "write": "proj/provenance.json",
+    "text": "{\"version\":1}"
+   },
+   {
+    "copyDir": "legacy-v2",
+    "to": "src"
+   }
+  ],
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--exact",
+   "--out",
+   "<TMP>/exact.html",
+   "--verify"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj"
+  ]
+ },
+ {
+  "do": [
+   {
+    "write": "proj/modules/04_render.js",
+    "text": "render(); // project edit\n"
+   }
+  ],
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets"
+  ]
+ },
+ {
+  "do": [
+   {
+    "write": "proj/modules/03_module-b.js",
+    "text": "function b(){ return 99; } // project\n"
+   },
+   {
+    "copyDir": "legacy-v3",
+    "to": "src"
+   }
+  ],
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets",
+   "--ours",
+   "03_module-b.js"
+  ]
+ },
+ {
+  "do": [
+   {
+    "copyDir": "legacy-v4",
+    "to": "src"
+   }
+  ],
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets",
+   "--theirs",
+   "modules/03_module-b.js"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--exact",
+   "--out",
+   "<TMP>/exact.html",
+   "--verify"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--out",
+   "<TMP>/dev",
+   "--harness"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--single",
+   "--out",
+   "<TMP>/one.html"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--single",
+   "--lite",
+   "--out",
+   "<TMP>/lite.html"
+  ]
+ },
+ {
+  "do": [
+   {
+    "copyFile": "groups.json",
+    "to": "groups.json"
+   }
+  ],
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--granularity",
+   "declaration",
+   "--groups",
+   "<TMP>/groups.json",
+   "--dry-run"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--granularity",
+   "declaration",
+   "--groups",
+   "<TMP>/groups.json",
+   "--theirs",
+   "all"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--groups",
+   "<TMP>/groups.json"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--granularity",
+   "declaration",
+   "--groups",
+   "<TMP>/missing.json"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--exact",
+   "--out",
+   "<TMP>/exact.html",
+   "--verify"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--granularity",
+   "file"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--exact",
+   "--out",
+   "<TMP>/exact.html",
+   "--verify"
+  ]
+ },
+ {
+  "do": [
+   {
+    "write": "proj/modules/04_render.js",
+    "text": "changed()"
+   }
+  ],
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--exact",
+   "--out",
+   "<TMP>/exact.html",
+   "--verify"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets",
+   "--set-source-path",
+   "--theirs",
+   "all"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--project",
+   "<TMP>/proj",
+   "--no-assets"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/src/page.html",
+   "--project",
+   "<TMP>/proj",
+   "--granularity",
+   "lines"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/proj",
+   "--out",
+   "<TMP>/x",
+   "--lite"
+  ]
+ },
+ {
+  "run": [
+   "build",
+   "--project",
+   "<TMP>/nothing",
+   "--out",
+   "<TMP>/x"
+  ]
+ },
+ {
+  "run": [
+   "split",
+   "--from",
+   "<TMP>/none.html",
+   "--project",
+   "<TMP>/p2"
+  ]
+ }
+]

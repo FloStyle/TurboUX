@@ -1,0 +1,66 @@
+{
+ "menu.item": {
+  "html": "<div class=\"menu-item focus\" onclick=\"go()\">Play \u00e9\ud83d\ude00<script>bad()</script><img src=\"javascript:alert(1)\" onerror=x()></div>",
+  "size": 120,
+  "props": [
+   {
+    "name": "menu-item",
+    "kind": "text",
+    "sample": "Play"
+   }
+  ],
+  "classes": [
+   "menu-item",
+   "focus"
+  ],
+  "tag": "div",
+  "rect": [
+   0,
+   40,
+   410,
+   72
+  ]
+ },
+ "panel": {
+  "html": "<nav class=\"panel menu-panel\"><IFRAME src=x></iframe ><meta charset=x><a href='JavaScript:void(0)'>a</a></nav>",
+  "size": 60,
+  "props": [],
+  "classes": [
+   "panel",
+   "menu-panel"
+  ],
+  "tag": "nav",
+  "rect": [
+   80,
+   180,
+   410,
+   760
+  ]
+ },
+ "title": {
+  "html": null,
+  "size": 400000,
+  "props": [
+   {
+    "name": "page-title",
+    "kind": "text",
+    "sample": "Home"
+   },
+   {
+    "name": "x",
+    "kind": "image",
+    "sample": null
+   }
+  ],
+  "classes": [
+   "page-title"
+  ],
+  "tag": "h1",
+  "rect": [
+   80,
+   73.5,
+   116.59,
+   53
+  ]
+ }
+}

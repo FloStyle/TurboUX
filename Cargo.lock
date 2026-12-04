@@ -408,6 +408,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "turboux-build"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "turboux-core",
+]
+
+[[package]]
 name = "turboux-capture"
 version = "0.1.0"
 dependencies = [
@@ -432,6 +445,16 @@ dependencies = [
  "serde_json",
  "thiserror",
  "ts-rs",
+]
+
+[[package]]
+name = "turboux-lint"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "thiserror",
+ "turboux-core",
 ]
 
 [[package]]

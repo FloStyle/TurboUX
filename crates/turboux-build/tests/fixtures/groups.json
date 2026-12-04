@@ -1,0 +1,1 @@
+{"version":1,"groups":[{"group":"screens/demo","match":"^(art|render)$"},{"group":"screens/b","match":"^MODULE","on":"banner"}]}
