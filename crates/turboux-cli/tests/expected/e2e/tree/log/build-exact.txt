@@ -1,0 +1,7 @@
+exit 0
+--- stdout
+build exact: ROOT/out/exact.html
+  size SIZE, sha256 SHA
+  source sha256 ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627
+  identical to the source page
+--- stderr

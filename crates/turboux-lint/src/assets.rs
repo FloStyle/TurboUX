@@ -65,48 +65,10 @@ pub struct AssetIndex {
     by_key: HashMap<String, usize>,
 }
 
-const MIME_BY_EXT: [(&str, &str); 18] = [
-    ("png", "image/png"),
-    ("jpg", "image/jpeg"),
-    ("gif", "image/gif"),
-    ("webp", "image/webp"),
-    ("avif", "image/avif"),
-    ("svg", "image/svg+xml"),
-    ("ico", "image/x-icon"),
-    ("otf", "font/otf"),
-    ("ttf", "font/ttf"),
-    ("woff", "font/woff"),
-    ("woff2", "font/woff2"),
-    ("mp3", "audio/mpeg"),
-    ("wav", "audio/wav"),
-    ("oga", "audio/ogg"),
-    ("mp4", "video/mp4"),
-    ("webm", "video/webm"),
-    ("bin", "application/octet-stream"),
-    ("json", "application/json"),
-];
-
-fn mime_of(ext: &str) -> Option<&'static str> {
-    MIME_BY_EXT.iter().find(|(e, _)| *e == ext).map(|(_, m)| *m)
-}
-
-/// Standard base64 with padding.
-pub fn base64(bytes: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    let sym = |i: u32| char::from(T.get((i & 63) as usize).copied().unwrap_or(b'A'));
-    for chunk in bytes.chunks(3) {
-        let b0 = u32::from(chunk.first().copied().unwrap_or(0));
-        let b1 = u32::from(chunk.get(1).copied().unwrap_or(0));
-        let b2 = u32::from(chunk.get(2).copied().unwrap_or(0));
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        out.push(sym(n >> 18));
-        out.push(sym(n >> 12));
-        out.push(if chunk.len() > 1 { sym(n >> 6) } else { '=' });
-        out.push(if chunk.len() > 2 { sym(n) } else { '=' });
-    }
-    out
-}
+// The media types and base64 of the embedded files: one table for the split, the build and
+// this index.
+pub use turboux_core::embedded::base64;
+use turboux_core::embedded::mime_by_ext as mime_of;
 
 /// `restoreEmbedded(raw)` for one `tux-embedded:` token: the data URI, the token unchanged when
 /// the case-sensitive token pattern does not match, or `None` when the extension has no media

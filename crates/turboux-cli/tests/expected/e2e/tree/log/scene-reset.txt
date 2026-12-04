@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+scene reset rev 1, state reset.main: 11 nodes, 19 tokens -> ROOT/out/scene/reset.json
+--- stderr

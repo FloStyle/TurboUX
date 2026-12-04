@@ -1,0 +1,6 @@
+exit 0
+--- stdout
+warning: screen "reset" has no evidence level in status.json
+tracker: 6 screens, 16 states, 37 IDs, 6 contracts, 0 open comments, 1 open issues, 3 provenance rules to review
+written ROOT/out/tracker/tracker.html (0.06 MB) and ROOT/out/tracker/tracker.json (N s)
+--- stderr

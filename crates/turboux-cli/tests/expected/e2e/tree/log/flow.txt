@@ -1,0 +1,5 @@
+exit 0
+--- stdout
+flow: 6 screens, 10 edges, 3 groups, 16 of 16 states mapped, 0 warning(s)
+written ROOT/out/flow/flow.html (0.12 MB, 16 pictures, N s)
+--- stderr

@@ -1,0 +1,11 @@
+turboux overrides: Override records to source: list with source hints, verify a source change (A/B capture, regression)
+
+turboux overrides list --project <dir> [--status pending|requested|proposed|...] [--golden <dir>] [--md <file>] [--json <file>]
+  Per record: target, selector, screen, state, change, and the files and lines of styles/ and modules/
+  that hold the classes or the text of the target (source hints).
+turboux overrides verify --project <dir> --records <id,id> [--golden <dir>] [--regression all|none|<state,prefix*>]
+    [--out <dir>] [--close] [--http-port N] [--cdp-port N]
+  (A) captures the states of the records from a build WITH these records, (B) the same states from a
+  build with --no-overrides (the edited source). A and B must be equal (geometry and pixels).
+  (C) the other states of B against the golden set (default <project>/golden): a difference is a regression.
+  Exit 0 only when both hold. --close then removes the records (revision + 1, journal line).

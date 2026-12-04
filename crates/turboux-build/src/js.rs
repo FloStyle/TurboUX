@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
-use turboux_core::json::{is_js_space, js_trim, write_js_number};
+use turboux_core::json::write_js_number;
 
 use crate::error::{BuildError, BuildResult};
 
@@ -276,81 +276,8 @@ pub fn js_slice(s: &str, n: usize) -> JsValue {
 }
 
 /// `StringToNumber` of ECMAScript: trimmed decimal text, `Infinity`, or a `0x`, `0o`, `0b`
-/// integer. Anything else is `NaN`; an empty text is 0.
-#[allow(clippy::many_single_char_names)] // Byte scanner: i, j, k are offsets, b, c bytes.
-pub fn string_to_number(s: &str) -> f64 {
-    let t = js_trim(s);
-    if t.is_empty() {
-        return 0.0;
-    }
-    let b = t.as_bytes();
-    if b.len() > 2 && b.first() == Some(&b'0') {
-        let radix = match b.get(1) {
-            Some(b'x' | b'X') => 16,
-            Some(b'o' | b'O') => 8,
-            Some(b'b' | b'B') => 2,
-            _ => 0,
-        };
-        if radix != 0 {
-            let mut v = 0.0_f64;
-            for c in t.chars().skip(2) {
-                match c.to_digit(radix) {
-                    Some(d) => v = v * f64::from(radix) + f64::from(d),
-                    None => return f64::NAN,
-                }
-            }
-            return v;
-        }
-    }
-    let (sign, rest) = match t.strip_prefix('-') {
-        Some(r) => (-1.0, r),
-        None => (1.0, t.strip_prefix('+').unwrap_or(t)),
-    };
-    if rest == "Infinity" {
-        return sign * f64::INFINITY;
-    }
-    if !is_decimal_literal(rest) {
-        return f64::NAN;
-    }
-    rest.parse::<f64>().map_or(f64::NAN, |v| sign * v)
-}
-
-/// `StrUnsignedDecimalLiteral`: digits with an optional fraction and exponent; ".5" and "5."
-/// are allowed, "." alone is not.
-fn is_decimal_literal(s: &str) -> bool {
-    let b = s.as_bytes();
-    let mut i = 0;
-    let int_start = i;
-    while b.get(i).is_some_and(u8::is_ascii_digit) {
-        i += 1;
-    }
-    let mut digits = i > int_start;
-    if b.get(i) == Some(&b'.') {
-        i += 1;
-        let f = i;
-        while b.get(i).is_some_and(u8::is_ascii_digit) {
-            i += 1;
-        }
-        digits |= i > f;
-    }
-    if !digits {
-        return false;
-    }
-    if matches!(b.get(i), Some(b'e' | b'E')) {
-        i += 1;
-        if matches!(b.get(i), Some(b'+' | b'-')) {
-            i += 1;
-        }
-        let e = i;
-        while b.get(i).is_some_and(u8::is_ascii_digit) {
-            i += 1;
-        }
-        if i == e {
-            return false;
-        }
-    }
-    i == b.len()
-}
+/// integer. Anything else is `NaN`; an empty text is 0. One home: `turboux-text`.
+pub use turboux_text::js::to_number as string_to_number;
 
 // ---------------------------------------------------------------------------------------------
 // Parse
@@ -656,21 +583,7 @@ fn write_value(v: &JsValue, indent: usize, depth: usize, escape: Escape, out: &m
     }
 }
 
-/// True for a JavaScript white space character of the Latin-1 range (the `\s` class of a
-/// regular expression run over a page read as Latin-1).
-pub fn is_latin1_space(b: u8) -> bool {
-    matches!(b, b'\t' | b'\n' | 0x0b | 0x0c | b'\r' | b' ' | 0xa0)
-}
-
-/// `str.trim()` of JavaScript.
-pub fn trim(s: &str) -> &str {
-    js_trim(s)
-}
-
-/// True for a character that `trim` removes.
-pub fn is_space(c: char) -> bool {
-    is_js_space(c)
-}
+pub use turboux_text::js::{is_latin1_space, is_space, trim};
 
 #[cfg(test)]
 #[allow(clippy::float_cmp)]

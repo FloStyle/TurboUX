@@ -88,13 +88,7 @@ pub fn get_list<'a>(v: &'a Json, key: &str) -> &'a [Json] {
 
 /// JavaScript truthiness of a value (`undefined` is `None`).
 pub fn truthy(v: Option<&Json>) -> bool {
-    match v {
-        None | Some(Json::Null) => false,
-        Some(Json::Bool(b)) => *b,
-        Some(Json::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0 && !f.is_nan()),
-        Some(Json::String(t)) => !t.is_empty(),
-        Some(Json::Array(_) | Json::Object(_)) => true,
-    }
+    v.is_some_and(turboux_text::value::truthy)
 }
 
 /// A truthy string value of a key (`typeof x === 'string' && x`).
@@ -103,9 +97,7 @@ pub fn get_text<'a>(v: &'a Json, key: &str) -> Option<&'a str> {
 }
 
 /// `JSON.stringify(v)`.
-pub fn compact(v: &Json) -> String {
-    json::to_string(v, JsonStyle::COMPACT)
-}
+pub use turboux_text::value::compact;
 
 /// `asciiJson(v, space) + "\n"` of `geom-util.mjs`.
 pub fn ascii_json(v: &Json, space: u8) -> String {
@@ -133,22 +125,7 @@ pub fn pretty(v: &Json, space: u8) -> String {
 
 /// `String(v)` of a value for a message (`undefined` is `None`).
 pub fn js_string(v: Option<&Json>) -> String {
-    match v {
-        None => "undefined".to_owned(),
-        Some(Json::String(t)) => t.to_string(),
-        Some(Json::Null) => "null".to_owned(),
-        Some(Json::Bool(b)) => b.to_string(),
-        Some(Json::Number(n)) => n.as_f64().map_or_else(|| n.to_string(), crate::js::num),
-        Some(Json::Array(items)) => items
-            .iter()
-            .map(|x| match x {
-                Json::Null => String::new(),
-                other => js_string(Some(other)),
-            })
-            .collect::<Vec<_>>()
-            .join(","),
-        Some(Json::Object(_)) => "[object Object]".to_owned(),
-    }
+    v.map_or_else(|| "undefined".to_owned(), turboux_text::value::string_of)
 }
 
 /// `JSON.stringify(v)` of a possibly absent value (`undefined` for `None`).

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "revision": 1,
+  "data": [],
+  "intents": [
+    {
+      "id": "key-enter",
+      "label": "",
+      "pad": null,
+      "key": "Key_Enter",
+      "states": [
+        "reset.main"
+      ],
+      "source": "measured"
+    },
+    {
+      "id": "key-esc",
+      "label": "",
+      "pad": null,
+      "key": "Key_Esc",
+      "states": [
+        "reset.main"
+      ],
+      "source": "measured"
+    }
+  ],
+  "focus": {
+    "onOpen": null,
+    "afterBack": null,
+    "note": ""
+  },
+  "dependencies": [],
+  "reviewer": null
+}

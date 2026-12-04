@@ -1,0 +1,10 @@
+exit 0
+--- stdout
+collection           rev 1 (1)  DATE  5 states, 13 IDs, 4 assets
+menu                 rev 1 (1)  DATE  5 states, 13 IDs, 0 assets
+quit                 rev 1 (1)  DATE  2 states, 10 IDs, 0 assets
+reset                rev 1 (1)  DATE  1 states, 10 IDs, 0 assets
+settings             rev 1 (1)  DATE  5 states, 8 IDs, 0 assets
+title                rev 2 (1,2)  DATE  1 states, 5 IDs, 1 assets
+6 frozen screen(s)
+--- stderr

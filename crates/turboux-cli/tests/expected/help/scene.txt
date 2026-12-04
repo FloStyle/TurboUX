@@ -1,0 +1,5 @@
+turboux scene: Export the frozen contract of a screen as a scene document (turboui-scene v1)
+
+turboux scene --project <dir> --screen <id> [--rev N] [--state <state id>] --out <file.json>
+  Reads <project>/screens/<screen>/rev-<N>/contract.json (default: latest.json). One frame, one node per
+  visible element instance of the state (default: the first state of the contract), nested by element ID.

@@ -387,6 +387,77 @@ pub fn run_code(argv: &[String], out: &mut dyn Write) -> Result<u8, CliError> {
     }
 }
 
+/// One line of `turboux help` for `split`.
+pub const SPLIT_DESCRIBE: &str =
+    "Split a single-file HTML page into a project folder (re-runnable, reports changes)";
+
+/// Usage text of `split` (the text of the reference).
+pub const SPLIT_USAGE: &str = "tux split [--from <page.html>] --project <dir> [--id <id>] [--title <text>] [--stage <selector>] [--no-assets] [--dry-run]
+    [--granularity file|declaration] [--groups <split.groups.json>] [--ours f,f|all] [--theirs f,f|all] [--set-source-path]
+  --from          the page; default: project.json source.path
+  --no-assets     do not copy the asset folders (assetDirs) next to the page
+  --dry-run       check and report, write nothing
+  --granularity   file (default: one file per inline block) or declaration (each script cut at its
+                  top-level statements, grouped by <project>/split.groups.json; see lib/chunks.mjs).
+                  Default: the granularity of the last split.
+  --ours, --theirs  resolve conflicts (file changed in the project AND in the page since the last split):
+                  keep the project file, or take the page. A file is named by its path, its file name or \"all\".
+  --set-source-path  write the absolute --from path into project.json source.path";
+
+/// One line of `turboux help` for `build`.
+pub const BUILD_DESCRIBE: &str =
+    "Build a project: --exact page, dev folder, or --single offline HTML file";
+
+/// Usage text of `build` (the text of the reference).
+pub const BUILD_USAGE: &str = "tux build --project <dir> --exact --out <file.html> [--verify]
+tux build --project <dir> --out <folder> [--no-overlay] [--no-overrides] [--harness] [--golden <dir>]
+tux build --project <dir> --single --out <file.html> [--lite] [--no-overlay] [--no-overrides] [--harness] [--golden <dir>]
+  --verify        with --exact: exit 1 when the sha256 differs from project.source.sha256
+  --no-overrides  leave PROJ/overrides.json out (--exact never has it)
+  --golden <dir>  golden folder whose index.json gives the state keys of the screen table
+                  (default PROJ/golden; without it the table has no keys)";
+
+fn command_error(e: CliError) -> turboux_core::command::CommandError {
+    use turboux_core::command::CommandError;
+    match e {
+        CliError::Fail { message, .. } => CommandError::Fail(message),
+        CliError::Output(e) => CommandError::Output(e),
+    }
+}
+
+fn split_command(
+    args: &[String],
+    out: &mut dyn Write,
+) -> Result<u8, turboux_core::command::CommandError> {
+    split_code(args, out).map_err(command_error)
+}
+
+fn build_command(
+    args: &[String],
+    out: &mut dyn Write,
+) -> Result<u8, turboux_core::command::CommandError> {
+    build_code(args, out).map_err(command_error)
+}
+
+/// The commands of this crate for the `turboux` binary: `split` and `build`.
+pub fn commands() -> Vec<turboux_core::command::Command> {
+    use turboux_core::command::Command;
+    vec![
+        Command {
+            name: "split",
+            describe: SPLIT_DESCRIBE,
+            usage: SPLIT_USAGE,
+            run: split_command,
+        },
+        Command {
+            name: "build",
+            describe: BUILD_DESCRIBE,
+            usage: BUILD_USAGE,
+            run: build_command,
+        },
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

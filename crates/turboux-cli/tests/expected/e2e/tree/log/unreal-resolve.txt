@@ -1,0 +1,9 @@
+exit 0
+--- stdout
+no index: run "tux unreal index" first
+  no-index  native title: WBP_TitleScreen
+  no-index  native menu: WBP_MainMenu
+  no-index  native collection: WBP_Collection
+  no-index  native quit: WBP_ConfirmPopup
+bindings: {"found":0,"missing":0,"ambiguous":0,"inner":0}; tracker native: {"found":0,"missing":0,"ambiguous":0}
+--- stderr

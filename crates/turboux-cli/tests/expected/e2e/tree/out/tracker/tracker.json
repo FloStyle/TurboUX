@@ -1,0 +1,499 @@
+{
+  "format": "turboux-tracker",
+  "version": 1,
+  "project": {
+    "id": "live-demo",
+    "title": "Live demo"
+  },
+  "totals": {
+    "screens": 6,
+    "states": 16,
+    "statesMapped": 16,
+    "goldenStates": 16,
+    "goldenFailed": 0,
+    "ids": 37,
+    "idMaps": 7,
+    "screensWithIds": 6,
+    "contracts": 6,
+    "comments": {
+      "open": 0,
+      "total": 0,
+      "unassigned": 0
+    },
+    "provenanceRules": {
+      "game": 0,
+      "authored": 2,
+      "ai-placeholder": 2,
+      "ai-accepted": 0,
+      "unknown": 1
+    },
+    "review": 3,
+    "reviewUsed": 3,
+    "evidence": {
+      "E0": 0,
+      "E1": 3,
+      "E2": 2,
+      "E3": 0,
+      "E4": 0,
+      "E5": 0
+    },
+    "game": {
+      "done": 2,
+      "in-progress": 2,
+      "none-known": 1,
+      "none": 1
+    },
+    "issues": {
+      "open": 1,
+      "total": 1
+    },
+    "lint": {
+      "error": 0,
+      "warning": 8,
+      "info": 7,
+      "fresh": 0,
+      "project": {
+        "error": 0,
+        "warning": 2,
+        "info": 4,
+        "fresh": 0
+      }
+    }
+  },
+  "screens": [
+    {
+      "id": "title",
+      "title": "Title screen",
+      "group": "start",
+      "pattern": [
+        "unknown"
+      ],
+      "states": 1,
+      "measured": 1,
+      "defaultState": "title.main",
+      "golden": {
+        "failed": 0,
+        "errors": 0
+      },
+      "ids": {
+        "defined": 3,
+        "found": 3,
+        "missing": 0,
+        "unresolved": 0,
+        "missingIds": []
+      },
+      "contract": {
+        "revision": 2,
+        "date": "DATE",
+        "elements": 5,
+        "states": 1
+      },
+      "lint": {
+        "error": 0,
+        "warning": 0,
+        "info": 0,
+        "fresh": 0,
+        "rules": {}
+      },
+      "comments": {
+        "open": 0,
+        "total": 0
+      },
+      "provenance": {
+        "game": 0,
+        "authored": 2,
+        "ai-placeholder": 0,
+        "ai-accepted": 0,
+        "unknown": 0
+      },
+      "unclassifiedAssets": [],
+      "inlineImages": 0,
+      "review": [],
+      "evidence": "E2",
+      "game": "done",
+      "owner": null,
+      "native": [
+        "WBP_TitleScreen"
+      ],
+      "notes": "Matches the concept.",
+      "issues": []
+    },
+    {
+      "id": "menu",
+      "title": "Main menu",
+      "group": "main",
+      "pattern": [
+        "list"
+      ],
+      "states": 3,
+      "measured": 3,
+      "defaultState": "menu.main",
+      "golden": {
+        "failed": 0,
+        "errors": 0
+      },
+      "ids": {
+        "defined": 8,
+        "found": 8,
+        "missing": 0,
+        "unresolved": 0,
+        "missingIds": []
+      },
+      "contract": {
+        "revision": 1,
+        "date": "DATE",
+        "elements": 13,
+        "states": 5
+      },
+      "lint": {
+        "error": 0,
+        "warning": 0,
+        "info": 0,
+        "fresh": 0,
+        "rules": {}
+      },
+      "comments": {
+        "open": 0,
+        "total": 0
+      },
+      "provenance": {
+        "game": 0,
+        "authored": 1,
+        "ai-placeholder": 1,
+        "ai-accepted": 0,
+        "unknown": 0
+      },
+      "unclassifiedAssets": [],
+      "inlineImages": 0,
+      "review": [
+        "element:.news-card"
+      ],
+      "evidence": "E2",
+      "game": "in-progress",
+      "owner": null,
+      "native": [
+        "WBP_MainMenu"
+      ],
+      "notes": "",
+      "issues": [
+        {
+          "state": "open",
+          "source": null,
+          "class": null
+        }
+      ]
+    },
+    {
+      "id": "collection",
+      "title": "Collection",
+      "group": "main",
+      "pattern": [
+        "tabs",
+        "tile.grid"
+      ],
+      "states": 5,
+      "measured": 5,
+      "defaultState": "collection.items",
+      "golden": {
+        "failed": 0,
+        "errors": 0
+      },
+      "ids": {
+        "defined": 8,
+        "found": 8,
+        "missing": 0,
+        "unresolved": 0,
+        "missingIds": []
+      },
+      "contract": {
+        "revision": 1,
+        "date": "DATE",
+        "elements": 13,
+        "states": 5
+      },
+      "lint": {
+        "error": 0,
+        "warning": 6,
+        "info": 1,
+        "fresh": 0,
+        "rules": {
+          "id.coverage": 1,
+          "string.keyed": 6
+        }
+      },
+      "comments": {
+        "open": 0,
+        "total": 0
+      },
+      "provenance": {
+        "game": 0,
+        "authored": 1,
+        "ai-placeholder": 1,
+        "ai-accepted": 0,
+        "unknown": 1
+      },
+      "unclassifiedAssets": [],
+      "inlineImages": 0,
+      "review": [
+        "asset:img/items/*.svg",
+        "asset:img/badges/*.svg"
+      ],
+      "evidence": "E1",
+      "game": "in-progress",
+      "owner": null,
+      "native": [
+        "WBP_Collection"
+      ],
+      "notes": "",
+      "issues": []
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "group": "main",
+      "pattern": [
+        "list"
+      ],
+      "states": 4,
+      "measured": 4,
+      "defaultState": "settings.main",
+      "golden": {
+        "failed": 0,
+        "errors": 0
+      },
+      "ids": {
+        "defined": 3,
+        "found": 3,
+        "missing": 0,
+        "unresolved": 0,
+        "missingIds": []
+      },
+      "contract": {
+        "revision": 1,
+        "date": "DATE",
+        "elements": 8,
+        "states": 5
+      },
+      "lint": {
+        "error": 0,
+        "warning": 0,
+        "info": 1,
+        "fresh": 0,
+        "rules": {
+          "id.coverage": 1
+        }
+      },
+      "comments": {
+        "open": 0,
+        "total": 0
+      },
+      "provenance": {
+        "game": 0,
+        "authored": 1,
+        "ai-placeholder": 0,
+        "ai-accepted": 0,
+        "unknown": 0
+      },
+      "unclassifiedAssets": [],
+      "inlineImages": 0,
+      "review": [],
+      "evidence": "E1",
+      "game": "none-known",
+      "owner": null,
+      "native": [],
+      "notes": "Audio rows only.",
+      "issues": []
+    },
+    {
+      "id": "quit",
+      "title": "Quit confirm",
+      "group": "popups",
+      "pattern": [
+        "popup"
+      ],
+      "states": 2,
+      "measured": 2,
+      "defaultState": "quit.main",
+      "golden": {
+        "failed": 0,
+        "errors": 0
+      },
+      "ids": {
+        "defined": 5,
+        "found": 5,
+        "missing": 0,
+        "unresolved": 0,
+        "missingIds": []
+      },
+      "contract": {
+        "revision": 1,
+        "date": "DATE",
+        "elements": 10,
+        "states": 2
+      },
+      "lint": {
+        "error": 0,
+        "warning": 0,
+        "info": 0,
+        "fresh": 0,
+        "rules": {}
+      },
+      "comments": {
+        "open": 0,
+        "total": 0
+      },
+      "provenance": {
+        "game": 0,
+        "authored": 1,
+        "ai-placeholder": 1,
+        "ai-accepted": 0,
+        "unknown": 0
+      },
+      "unclassifiedAssets": [],
+      "inlineImages": 0,
+      "review": [
+        "element:.news-card"
+      ],
+      "evidence": "E1",
+      "game": "done",
+      "owner": null,
+      "native": [
+        "WBP_ConfirmPopup"
+      ],
+      "notes": "",
+      "issues": []
+    },
+    {
+      "id": "reset",
+      "title": "Reset confirm",
+      "group": "popups",
+      "pattern": [
+        "popup"
+      ],
+      "states": 1,
+      "measured": 1,
+      "defaultState": "reset.main",
+      "golden": {
+        "failed": 0,
+        "errors": 0
+      },
+      "ids": {
+        "defined": 5,
+        "found": 5,
+        "missing": 0,
+        "unresolved": 0,
+        "missingIds": []
+      },
+      "contract": {
+        "revision": 1,
+        "date": "DATE",
+        "elements": 10,
+        "states": 1
+      },
+      "lint": {
+        "error": 0,
+        "warning": 0,
+        "info": 1,
+        "fresh": 0,
+        "rules": {
+          "id.coverage": 1
+        }
+      },
+      "comments": {
+        "open": 0,
+        "total": 0
+      },
+      "provenance": {
+        "game": 0,
+        "authored": 1,
+        "ai-placeholder": 0,
+        "ai-accepted": 0,
+        "unknown": 0
+      },
+      "unclassifiedAssets": [],
+      "inlineImages": 0,
+      "review": [],
+      "evidence": null,
+      "game": null,
+      "owner": null,
+      "native": [],
+      "notes": "",
+      "issues": []
+    }
+  ],
+  "review": [
+    {
+      "kind": "element",
+      "match": ".news-card",
+      "provenance": "ai-placeholder",
+      "hint": "Empty card: the art is not made yet.",
+      "standsFor": "key art of the featured event",
+      "screens": [
+        "menu",
+        "quit"
+      ],
+      "elements": 5,
+      "files": [],
+      "sourceFiles": [],
+      "sourceIn": [],
+      "resolved": true
+    },
+    {
+      "kind": "asset",
+      "match": "img/items/*.svg",
+      "provenance": "ai-placeholder",
+      "hint": "Flat placeholder shapes.",
+      "standsFor": "item icons",
+      "screens": [
+        "collection"
+      ],
+      "elements": 18,
+      "files": [
+        "img/items/bolt.svg",
+        "img/items/gem.svg",
+        "img/items/shield.svg"
+      ],
+      "sourceFiles": [
+        "img/items/bolt.svg",
+        "img/items/gem.svg",
+        "img/items/shield.svg"
+      ],
+      "sourceIn": [
+        "modules/01_data.js"
+      ],
+      "resolved": true
+    },
+    {
+      "kind": "asset",
+      "match": "img/badges/*.svg",
+      "provenance": "unknown",
+      "hint": "Placeholder shape, origin not recorded.",
+      "standsFor": "",
+      "screens": [
+        "collection"
+      ],
+      "elements": 3,
+      "files": [
+        "img/badges/star.svg"
+      ],
+      "sourceFiles": [
+        "img/badges/star.svg"
+      ],
+      "sourceIn": [
+        "modules/01_data.js"
+      ],
+      "resolved": true
+    }
+  ],
+  "comments": [],
+  "warnings": [
+    "screen \"reset\" has no evidence level in status.json"
+  ],
+  "inputs": {
+    "golden": "golden",
+    "lint": "ROOT/out/lint.json",
+    "status": "tracker/status.json",
+    "contracts": 6
+  },
+  "date": "DATE"
+}

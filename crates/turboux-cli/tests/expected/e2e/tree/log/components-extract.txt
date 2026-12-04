@@ -1,0 +1,6 @@
+exit 0
+--- stdout
+components ROOT/proj/components/components.json: revision 1
+  mapped 17 (0 with a template), candidates 0 (0 with a template)
+  templates 0 files, 0 bytes; browser pass 0 states, N ms
+--- stderr

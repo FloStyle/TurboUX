@@ -166,6 +166,75 @@ pub fn run_command(name: &str, args: &[String], out: &mut dyn Write) -> CliResul
     }
 }
 
+fn command_error(e: CliError) -> turboux_core::command::CommandError {
+    use turboux_core::command::CommandError;
+    match e {
+        CliError::Fail(m) => CommandError::Fail(m),
+        CliError::Output(e) => CommandError::Output(e),
+        other => CommandError::Fail(other.to_string()),
+    }
+}
+
+fn lint_command(
+    args: &[String],
+    out: &mut dyn Write,
+) -> Result<u8, turboux_core::command::CommandError> {
+    lint::run_code(args, out).map_err(command_error)
+}
+
+fn tokens_command(
+    args: &[String],
+    out: &mut dyn Write,
+) -> Result<u8, turboux_core::command::CommandError> {
+    tokens::run_code(args, out).map_err(command_error)
+}
+
+fn components_command(
+    args: &[String],
+    out: &mut dyn Write,
+) -> Result<u8, turboux_core::command::CommandError> {
+    components::run_code(args, out).map_err(command_error)
+}
+
+fn provenance_command(
+    args: &[String],
+    out: &mut dyn Write,
+) -> Result<u8, turboux_core::command::CommandError> {
+    provenance::run_code(args, out).map_err(command_error)
+}
+
+/// The commands of this crate for the `turboux` binary, with the one-line descriptions of the
+/// reference help: `lint`, `tokens`, `components` (data part), `provenance`.
+pub fn commands() -> Vec<turboux_core::command::Command> {
+    use turboux_core::command::Command;
+    vec![
+        Command {
+            name: "lint",
+            describe: "Lint a project: grid, navigation, tokens, strings, asset provenance, ID coverage (ratchet baseline)",
+            usage: lint::USAGE,
+            run: lint_command,
+        },
+        Command {
+            name: "tokens",
+            describe: "Token registry: extract the colors, font sizes, radii and font families of the sources",
+            usage: tokens::USAGE,
+            run: tokens_command,
+        },
+        Command {
+            name: "components",
+            describe: "Component registry: mapped components of the ID maps, repeated unmapped clusters, sanitized templates",
+            usage: components::USAGE,
+            run: components_command,
+        },
+        Command {
+            name: "provenance",
+            describe: "Provenance coverage: list asset files with no rule, add \"unknown\" rules with a hint (fill)",
+            usage: provenance::USAGE,
+            run: provenance_command,
+        },
+    ]
+}
+
 /// The command names of this crate.
 pub const COMMANDS: [&str; 4] = ["lint", "tokens", "components", "provenance"];
 

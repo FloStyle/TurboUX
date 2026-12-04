@@ -11,6 +11,8 @@
 //! - [`json`]: lossless JSON (key order, number text) and the exact text styles of the
 //!   reference writers;
 //! - [`ids`]: checked identifier newtypes;
+//! - [`embedded`]: the token, media types, base64 and restore of the embedded files of a split;
+//! - [`command`]: the command registry type of the `turboux` binary;
 //! - [`tsgen`]: the TypeScript declarations generated from the types.
 //!
 //! Entry points: [`model::Document::load`] to read a file, [`storage::read_document`] and
@@ -22,6 +24,8 @@
 #[macro_use]
 mod text_enum;
 
+pub mod command;
+pub mod embedded;
 pub mod error;
 pub mod ids;
 pub mod json;

@@ -1,0 +1,12 @@
+turboux freeze: Freeze the measured contract of a screen (revision, pack, pictures), diff revisions, compare to a native layout
+
+turboux freeze --project <dir> --screen <screen id> --golden <golden dir with element IDs> [--note "text"]
+  Writes <project>/screens/<screen>/rev-<N>/ (contract.json, pack.md, <state>.png, diff.md from N-1)
+  and latest.json. Refuses (exit 1) when nothing changed since the last revision.
+  Contract version 2 adds: spec (Data, Input intents, Focus from screens/<screen>/screen.json, intents
+  measured from the action bar with rules/navigation.json), bindings (bindings/unreal.json, resolved)
+  and tokens (token name of each style value, tokens/tokens.json). screen.json is updated when the
+  measured intents change (authored fields are kept).
+turboux freeze diff --project <dir> --screen <screen id> [--from N] [--to M] [--out file.md]
+turboux freeze list --project <dir>
+turboux freeze compare --contract <contract.json> --native <geom.json> --bindings <file> [--state <id>] [--tolerance 1] [--out file.md]

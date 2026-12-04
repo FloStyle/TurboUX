@@ -11,6 +11,8 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use turboux_core::command::{Command, CommandError};
+
 use crate::freeze::LintSource;
 
 pub mod concept;
@@ -248,6 +250,114 @@ pub fn run_in(ctx: &Context<'_>, argv: &[String], out: &mut dyn Write) -> CliRes
             Ok(ExitCode(2))
         }
     }
+}
+
+/// Converts the result of a command to the result type of the command registry.
+pub fn command_result(r: CliResult) -> Result<u8, CommandError> {
+    match r {
+        Ok(ExitCode(c)) => Ok(c),
+        Err(CliError::Fail(m)) => Err(CommandError::Fail(m)),
+        Err(CliError::Output(e)) => Err(CommandError::Output(e)),
+    }
+}
+
+fn freeze_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(freeze::run_in(&Context::process(), args, out))
+}
+
+fn scene_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(scene::run_in(&Context::process(), args, out))
+}
+
+fn unreal_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(unreal::run_in(&Context::process(), args, out))
+}
+
+fn overrides_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(overrides::run_in(&Context::process(), args, out))
+}
+
+fn concept_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(concept::run_in(&Context::process(), args, out))
+}
+
+fn kit_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(kit::run_in(&Context::process(), args, out))
+}
+
+fn flow_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(flow::run_in(&Context::process(), args, out))
+}
+
+fn tracker_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(tracker::run_in(&Context::process(), args, out))
+}
+
+fn feedback_command(args: &[String], out: &mut dyn Write) -> Result<u8, CommandError> {
+    command_result(feedback::run_in(&Context::process(), args, out))
+}
+
+/// The commands of this crate for the `turboux` binary, with the one-line descriptions of the
+/// reference help. Each runs with [`Context::process`]: no lint engine (`freeze` reads
+/// `--lint-json` or counts no finding); the binary replaces `freeze` with a version that has the
+/// lint engine. `feedback` has no usage text, as in the reference.
+pub fn commands() -> Vec<Command> {
+    vec![
+        Command {
+            name: "freeze",
+            describe: "Freeze the measured contract of a screen (revision, pack, pictures), diff revisions, compare to a native layout",
+            usage: freeze::USAGE,
+            run: freeze_command,
+        },
+        Command {
+            name: "scene",
+            describe: "Export the frozen contract of a screen as a scene document (turboui-scene v1)",
+            usage: scene::USAGE,
+            run: scene_command,
+        },
+        Command {
+            name: "unreal",
+            describe: "Read-only Unreal adapter: index the game tree (names only), resolve bindings, provenance tag plan",
+            usage: unreal::USAGE,
+            run: unreal_command,
+        },
+        Command {
+            name: "overrides",
+            describe: "Override records to source: list with source hints, verify a source change (A/B capture, regression)",
+            usage: overrides::USAGE,
+            run: overrides_command,
+        },
+        Command {
+            name: "concept",
+            describe: "Concept intake: map concept layers to screen elements, list deltas, propose override records",
+            usage: concept::USAGE,
+            run: concept_command,
+        },
+        Command {
+            name: "kit",
+            describe: "One-shot kit: one offline HTML file with the stage, grid, tokens, fonts, component templates and rules for an LLM",
+            usage: kit::USAGE,
+            run: kit_command,
+        },
+        Command {
+            name: "flow",
+            describe: "Draw the screen flow (flow.json) as one HTML page, with golden pictures",
+            usage: flow::USAGE,
+            run: flow_command,
+        },
+        Command {
+            name: "tracker",
+            describe: "Integration tracker page: status per screen, provenance to review, open comments",
+            usage: tracker::USAGE,
+            run: tracker_command,
+        },
+        Command {
+            name: "feedback",
+            describe: "Import overlay feedback files into a project and list the open comments",
+            usage: "",
+            run: feedback_command,
+        },
+    ]
 }
 
 /// Opens the project of `--project`.

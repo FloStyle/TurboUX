@@ -1,0 +1,8 @@
+exit 0
+--- stdout
+build dev: ROOT/out/dev/index.html
+  size SIZE, sha256 SHA
+  assets: 5 files, 1.0 KB (5 copied, 0 removed)
+  total 237.0 KB
+  overrides: 0 record(s); components: none; tokens: none
+--- stderr

@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+scene menu rev 1, state menu.main: 17 nodes, 19 tokens -> ROOT/out/scene/menu.json
+--- stderr

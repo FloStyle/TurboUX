@@ -37,6 +37,10 @@ pub const USAGE: &str = "tux components extract --project <dir> [--golden <dir>]
   of one instance, captured in a headless browser on the exact build). --golden defaults to <project>/golden.
 tux components list --project <dir> [--status mapped|candidate]";
 
+/// The failure of `extract` when templates must be captured and no capture result is given.
+/// The `turboux` binary recognizes this text to say that the capture is not in the build.
+pub const TEMPLATE_CAPTURE_NEEDED: &str = "the template capture needs a browser: give --templates <dir> with the captured templates, or --no-templates";
+
 /// Runs `components` and gives its exit code.
 pub fn run(args: &[String], out: &mut dyn Write) -> CliResult<ExitCode> {
     run_code(args, out).map(super::exit)
@@ -144,12 +148,7 @@ pub fn run_code(raw: &[String], out: &mut dyn Write) -> CliResult<u8> {
     let templates = match args.path("templates") {
         Some(d) => read_templates(&d)?,
         None if no_templates || jobs.is_empty() => Templates::default(),
-        None => {
-            return Err(CliError::Fail(
-                "the template capture needs a browser: give --templates <dir> with the captured templates, or --no-templates"
-                    .to_owned(),
-            ))
-        }
+        None => return Err(CliError::Fail(TEMPLATE_CAPTURE_NEEDED.to_owned())),
     };
     let prev = read_json_lenient(&project.store, COMPONENTS_FILE, MAX_SERVICE_FILE);
     let styles = StyleFiles::load(&project.store)?;

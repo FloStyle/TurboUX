@@ -1,0 +1,5 @@
+exit 0
+--- stdout
+  screen.json: revision 1, 2 intent(s) (2 measured)
+frozen quit rev-1: 2 states, 10 element IDs, 0 assets, 2 intents, no bindings, tokens 16 on / 20 off, lint {} -> ROOT/proj/screens/quit/rev-1
+--- stderr

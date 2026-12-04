@@ -6,26 +6,15 @@
 //! JavaScript does.
 
 use std::cmp::Ordering;
-use std::fmt::Write as _;
 
 pub use turboux_core::json::{is_js_space as is_space, js_len, js_number_text, js_trim};
 pub use turboux_core::validate::bodies::js_round;
 
-/// `Math.round(v * 100) / 100`: the 2 decimal rounding of the reference.
-pub fn round2(v: f64) -> f64 {
-    js_round(v * 100.0) / 100.0
-}
-
+/// Order of `a < b` on strings in JavaScript: UTF-16 code unit order.
+pub use turboux_text::js::cmp as cmp16;
 /// `String(n)` of a number (`NaN`, `Infinity` included).
-pub fn num(v: f64) -> String {
-    if v.is_nan() {
-        "NaN".to_owned()
-    } else if v.is_infinite() {
-        if v > 0.0 { "Infinity" } else { "-Infinity" }.to_owned()
-    } else {
-        js_number_text(v)
-    }
-}
+pub use turboux_text::js::number_text as num;
+pub use turboux_text::js::{esc_html, pad_end, round2};
 
 /// `String(n)` of an integer count.
 pub fn int(v: usize) -> String {
@@ -65,39 +54,6 @@ pub fn slice16(s: &str, start: usize, end: usize) -> &str {
 /// `s.slice(0, n)` in UTF-16 units.
 pub fn head16(s: &str, n: usize) -> &str {
     slice16(s, 0, n)
-}
-
-/// `s.padEnd(n)` with spaces, counting UTF-16 units.
-pub fn pad_end(s: &str, n: usize) -> String {
-    let len = js_len(s);
-    let mut out = String::with_capacity(s.len() + n.saturating_sub(len));
-    out.push_str(s);
-    for _ in len..n {
-        out.push(' ');
-    }
-    out
-}
-
-/// `escHtml` of `geom-util.mjs`: the four markup characters as entities, and every UTF-16
-/// unit from U+007F up as a decimal entity (ASCII output).
-pub fn esc_html(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 8);
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            c if (c as u32) >= 0x7f => {
-                let mut units = [0u16; 2];
-                for u in c.encode_utf16(&mut units) {
-                    let _ = write!(out, "&#{u};");
-                }
-            }
-            c => out.push(c),
-        }
-    }
-    out
 }
 
 /// Markdown text: `escMd` of `geom-util.mjs` (markup characters as entities, `|` escaped, line
@@ -219,11 +175,6 @@ pub fn locale_compare(a: &str, b: &str) -> Ordering {
         .map(|c| u8::from(c.is_uppercase()))
         .cmp(b.chars().map(|c| u8::from(c.is_uppercase())));
     tertiary.then_with(|| a.cmp(b))
-}
-
-/// Order of `a < b` on strings in JavaScript: UTF-16 code unit order.
-pub fn cmp16(a: &str, b: &str) -> Ordering {
-    a.encode_utf16().cmp(b.encode_utf16())
 }
 
 /// `Date.parse` of the ISO forms that the tools write and read:

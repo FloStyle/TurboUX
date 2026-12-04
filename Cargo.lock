@@ -1894,6 +1894,20 @@ dependencies = [
  "sha2",
  "thiserror",
  "turboux-core",
+ "turboux-text",
+]
+
+[[package]]
+name = "turboux-cli"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "sha2",
+ "turboux-build",
+ "turboux-contract",
+ "turboux-core",
+ "turboux-lint",
 ]
 
 [[package]]
@@ -1924,6 +1938,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "turboux-core",
+ "turboux-text",
 ]
 
 [[package]]
@@ -1943,6 +1958,15 @@ dependencies = [
  "regex",
  "serde_json",
  "thiserror",
+ "turboux-core",
+ "turboux-text",
+]
+
+[[package]]
+name = "turboux-text"
+version = "0.1.0"
+dependencies = [
+ "regex",
  "turboux-core",
 ]
 

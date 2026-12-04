@@ -1,0 +1,7 @@
+exit 0
+--- stdout
+build single: ROOT/out/single.html
+  size SIZE, sha256 SHA
+  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)
+  overrides: 0 record(s); components: none; tokens: none
+--- stderr
