@@ -66,7 +66,11 @@ fn copy_tree(src: &Path, dst: &Path, depth: usize) -> Result<(), String> {
 /// (and no `--no-demo`), a copy of `examples/live-demo` of the application folder in the data
 /// root, made once: the service writes comments, overrides and job output into a project
 /// folder, and the application folder can be read only.
-pub fn start_projects(opts: &LiveOptions, app_root: &Path, data_root: &Path) -> Result<Vec<PathBuf>, String> {
+pub fn start_projects(
+    opts: &LiveOptions,
+    app_root: &Path,
+    data_root: &Path,
+) -> Result<Vec<PathBuf>, String> {
     let mut list = opts.projects.clone();
     list.extend(env_projects());
     if !list.is_empty() || opts.no_demo {
@@ -78,7 +82,8 @@ pub fn start_projects(opts: &LiveOptions, app_root: &Path, data_root: &Path) -> 
     }
     let copy = data_root.join(DEMO_FOLDER).join("live-demo");
     if !copy.join("project.json").is_file() {
-        copy_tree(&source, &copy, 0).map_err(|e| format!("The demo project could not be copied: {e}"))?;
+        copy_tree(&source, &copy, 0)
+            .map_err(|e| format!("The demo project could not be copied: {e}"))?;
     }
     Ok(vec![copy])
 }
@@ -105,7 +110,13 @@ impl CanvasStore for HostCanvasStore {
 /// Builds the live service. `key` is the session key of the host: the live routes take the
 /// same key (header `X-TurboUX-Key`, else `X-TurboUI-Key`). Fails on an unreadable project
 /// manifest, a duplicate project ID, or a worker command line that is empty.
-pub fn build(app_root: &Path, data_root: &Path, store: Arc<Store>, key: &str, opts: &LiveOptions) -> Result<LiveState, String> {
+pub fn build(
+    app_root: &Path,
+    data_root: &Path,
+    store: Arc<Store>,
+    key: &str,
+    opts: &LiveOptions,
+) -> Result<LiveState, String> {
     let projects = start_projects(opts, app_root, data_root)?;
     let worker = opts
         .worker
@@ -113,7 +124,10 @@ pub fn build(app_root: &Path, data_root: &Path, store: Arc<Store>, key: &str, op
         .or_else(|| std::env::var("TURBOUX_WORKER").ok())
         .filter(|w| !w.trim().is_empty());
     let fallback: Option<Arc<dyn ToolRunner>> = match worker {
-        Some(line) => Some(Arc::new(WorkerProcess::from_command_line(&line, app_root.to_path_buf())?)),
+        Some(line) => Some(Arc::new(WorkerProcess::from_command_line(
+            &line,
+            app_root.to_path_buf(),
+        )?)),
         None => None,
     };
     // The page runtime of the application folder when it ships one, else the embedded copy.
@@ -132,7 +146,10 @@ pub fn build(app_root: &Path, data_root: &Path, store: Arc<Store>, key: &str, op
 /// Parses the start arguments of the host: `--project <dir>` (repeatable), `--host <name>`,
 /// `--port <n>`, `--worker "<command line>"`, `--no-demo`; `--flag=value` also works. Returns
 /// the live options, the host name and the port when given. Fails with a plain message.
-pub fn parse_args(argv: &[String], cwd: &Path) -> Result<(LiveOptions, Option<String>, Option<u16>), String> {
+pub fn parse_args(
+    argv: &[String],
+    cwd: &Path,
+) -> Result<(LiveOptions, Option<String>, Option<u16>), String> {
     let mut opts = LiveOptions::default();
     let (mut host, mut port) = (None, None);
     let mut i = 0;
@@ -149,7 +166,10 @@ pub fn parse_args(argv: &[String], cwd: &Path) -> Result<(LiveOptions, Option<St
         let value = match inline {
             Some(v) => v,
             None => {
-                let v = argv.get(i).cloned().ok_or_else(|| format!("{flag} needs a value"))?;
+                let v = argv
+                    .get(i)
+                    .cloned()
+                    .ok_or_else(|| format!("{flag} needs a value"))?;
                 i += 1;
                 v
             }
@@ -157,10 +177,17 @@ pub fn parse_args(argv: &[String], cwd: &Path) -> Result<(LiveOptions, Option<St
         match flag {
             "--project" => {
                 let p = PathBuf::from(&value);
-                opts.projects.push(if p.is_absolute() { p } else { cwd.join(p) });
+                opts.projects
+                    .push(if p.is_absolute() { p } else { cwd.join(p) });
             }
             "--host" => host = Some(value),
-            "--port" => port = Some(value.parse().map_err(|_| "--port must be 0..65535".to_owned())?),
+            "--port" => {
+                port = Some(
+                    value
+                        .parse()
+                        .map_err(|_| "--port must be 0..65535".to_owned())?,
+                )
+            }
             "--worker" => opts.worker = Some(value),
             other => {
                 return Err(format!(
@@ -181,13 +208,32 @@ mod tests {
     #[test]
     fn arguments_follow_the_node_server() {
         let cwd = Path::new("/w");
-        let (o, h, p) = parse_args(&s(&["--project", "a", "--project=b", "--host", "pc.local", "--port", "0", "--no-demo"]), cwd).unwrap();
+        let (o, h, p) = parse_args(
+            &s(&[
+                "--project",
+                "a",
+                "--project=b",
+                "--host",
+                "pc.local",
+                "--port",
+                "0",
+                "--no-demo",
+            ]),
+            cwd,
+        )
+        .unwrap();
         assert_eq!(o.projects, vec![cwd.join("a"), cwd.join("b")]);
         assert!(o.no_demo);
         assert_eq!((h.as_deref(), p), (Some("pc.local"), Some(0)));
-        assert!(parse_args(&s(&["--port", "x"]), cwd).unwrap_err().contains("port"));
-        assert!(parse_args(&s(&["--eval", "x"]), cwd).unwrap_err().contains("Unknown argument"));
-        assert!(parse_args(&s(&["--project"]), cwd).unwrap_err().contains("needs a value"));
+        assert!(parse_args(&s(&["--port", "x"]), cwd)
+            .unwrap_err()
+            .contains("port"));
+        assert!(parse_args(&s(&["--eval", "x"]), cwd)
+            .unwrap_err()
+            .contains("Unknown argument"));
+        assert!(parse_args(&s(&["--project"]), cwd)
+            .unwrap_err()
+            .contains("needs a value"));
     }
     #[test]
     fn the_demo_is_copied_once_outside_the_store_folders() {
@@ -200,8 +246,19 @@ mod tests {
         assert!(!list[0].join(".turboux").exists());
         std::fs::write(list[0].join("marker.txt"), "kept").unwrap();
         start_projects(&LiveOptions::default(), &app, &root).unwrap();
-        assert!(list[0].join("marker.txt").is_file(), "a second start keeps the copy");
-        let none = start_projects(&LiveOptions { no_demo: true, ..LiveOptions::default() }, &app, &root).unwrap();
+        assert!(
+            list[0].join("marker.txt").is_file(),
+            "a second start keeps the copy"
+        );
+        let none = start_projects(
+            &LiveOptions {
+                no_demo: true,
+                ..LiveOptions::default()
+            },
+            &app,
+            &root,
+        )
+        .unwrap();
         assert!(none.is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
