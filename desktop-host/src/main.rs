@@ -18,6 +18,14 @@ fn write_failure(message: &str) -> Option<PathBuf> {
     }
     None
 }
+/// The start options of the host from the command line (`--project`, `--host`, `--port`,
+/// `--worker`, `--no-demo`); `--web` is the mode flag of this shell.
+fn host_options() -> Result<(turboui_host::http::ServeOptions, Option<u16>), String> {
+    let argv: Vec<String> = std::env::args().skip(1).filter(|a| a != "--web").collect();
+    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+    let (live, host, port) = turboui_host::live::parse_args(&argv, &cwd)?;
+    Ok((turboui_host::http::ServeOptions { host, live }, port))
+}
 fn main() {
     if let Some(result) = turboui_host::migrate::cli() {
         match result { Ok(report) => println!("{report}"), Err(error) => { eprintln!("Migration refused: {error}"); std::process::exit(1); } }
@@ -27,9 +35,16 @@ fn main() {
         let data = std::env::var_os("TURBOUI_DATA_ROOT").map(PathBuf::from).unwrap_or_else(|| {
             PathBuf::from(std::env::var_os("APPDATA").expect("APPDATA unavailable; set TURBOUI_DATA_ROOT")).join("com.flostyle.turboui/library")
         });
-        let port = std::env::var("TURBOUI_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(4318);
+        let (options, port_arg) = match host_options() {
+            Ok(parsed) => parsed,
+            Err(error) => { eprintln!("TurboUX startup failed: {error}"); std::process::exit(2); }
+        };
+        let port = port_arg.or_else(|| std::env::var("TURBOUI_PORT").ok().and_then(|p| p.parse().ok())).unwrap_or(4318);
         let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
-        if let Err(error) = runtime.block_on(turboui_host::http::serve(root(), data, port)) {
+        let result = runtime.block_on(turboui_host::http::serve_with(root(), data, port, options, None));
+        // A tool thread of a stopped job ends at its next output line; do not wait longer for it.
+        runtime.shutdown_timeout(Duration::from_secs(5));
+        if let Err(error) = result {
             write_failure(&error); eprintln!("TurboUX startup failed: {error}"); std::process::exit(1);
         }
         return;
@@ -38,17 +53,21 @@ fn main() {
         let root = root();
         let data = std::env::var_os("TURBOUI_DATA_ROOT").map(PathBuf::from).unwrap_or(app.path().app_data_dir()?.join("library"));
         let hidden = std::env::var("TURBOUX_START_HIDDEN").as_deref() == Ok("1");
+        let parsed = host_options();
         let startup = if !root.join("index.html").is_file() {
             Err("Application assets are missing. Keep the app directory beside TurboUX.exe, or extract the complete ZIP again.".to_string())
+        } else if let Err(error) = &parsed {
+            Err(format!("The command line is not valid: {error}"))
         } else {
-            let port = std::env::var("TURBOUI_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(0);
+            let (options, port_arg) = parsed.unwrap_or_default();
+            let port = port_arg.or_else(|| std::env::var("TURBOUI_PORT").ok().and_then(|p| p.parse().ok())).unwrap_or(0);
             let (tx, rx) = std::sync::mpsc::channel();
             let (failure_tx, failure_rx) = std::sync::mpsc::channel();
             let app_root = root.clone(); let data_root = data.clone();
             std::thread::spawn(move || {
                 let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build();
                 match runtime {
-                    Ok(runtime) => if let Err(error) = runtime.block_on(turboui_host::http::serve_ready(app_root, data_root, port, Some(tx))) { let _ = failure_tx.send(error); },
+                    Ok(runtime) => if let Err(error) = runtime.block_on(turboui_host::http::serve_with(app_root, data_root, port, options, Some(tx))) { let _ = failure_tx.send(error); },
                     Err(error) => { let _ = failure_tx.send(error.to_string()); }
                 }
             });

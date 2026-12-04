@@ -18,13 +18,25 @@ binary = ROOT / "desktop-host/target/debug/turboui-desktop.exe"
 if not binary.is_file():
     raise SystemExit("Build desktop-host first; this packager does not run builds.")
 entries = [(binary, "TurboUX.exe"), (ROOT / "docs/turboux-guide.md", "README.md")]
-for name in ["index.html", "assets", "skills"]:
+# The live features read at run time: the application files, the demo project of the first start
+# (copied once into the data folder), and the page runtime scripts of the live page builds (the
+# host also embeds a copy). The jobs that run in the host need no Node; the browser jobs need a
+# worker (--worker) until the capture crate registers its tools.
+for name in ["index.html", "assets", "skills", "examples/live-demo", "tux/runtime"]:
     source = ROOT / name
+    if not source.exists():
+        raise SystemExit("Missing application files: " + name)
     for file in ([source] if source.is_file() else sorted(source.rglob("*"))):
         if file.is_symlink():
             raise ValueError("Symlink refused: " + str(file))
+        rel = file.relative_to(ROOT)
+        # Service output of a development run is not part of the demo project.
+        if name == "examples/live-demo" and ".turboux" in rel.parts:
+            continue
+        if name == "tux/runtime" and file.suffix != ".js":
+            continue
         if file.is_file():
-            entries.append((file, "app/" + file.relative_to(ROOT).as_posix()))
+            entries.append((file, "app/" + rel.as_posix()))
 for file in sorted((ROOT / "adapters/figma").iterdir()):
     if file.is_file() and not file.is_symlink() and file.name != "manifest.local.json":
         entries.append((file, "adapters/figma/" + file.name))
