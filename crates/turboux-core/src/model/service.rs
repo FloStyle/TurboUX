@@ -807,9 +807,10 @@ pub struct NewComment {
     pub state: Option<StateId>,
 }
 
-/// A provenance target: an asset match or an element selector (300 characters).
+/// A provenance target: an asset match or an element selector (300 characters). Exactly one
+/// key: `{ match, selector }` is refused, as the reference refuses it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
-#[serde(untagged)]
+#[serde(untagged, deny_unknown_fields)]
 pub enum ProvenanceTarget {
     /// Asset rule.
     Asset {

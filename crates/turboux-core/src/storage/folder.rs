@@ -134,6 +134,33 @@ impl FolderStore {
         Ok(Some(bytes))
     }
 
+    /// Renames a file that the caller staged inside the project folder onto a checked name.
+    fn move_staged(&self, staged: &Path, target: &ProjectPath) -> CoreResult<()> {
+        let source = fs::canonicalize(staged).map_err(|e| CoreError::io("resolve", staged, e))?;
+        let meta =
+            fs::symlink_metadata(&source).map_err(|e| CoreError::io("inspect", &source, e))?;
+        if !source.starts_with(&self.root) || !meta.is_file() {
+            return Err(CoreError::PathRefused(
+                "a staged file must be a file inside the project folder".to_owned(),
+            ));
+        }
+        let dest = self.resolve(target)?;
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent).map_err(|e| CoreError::io("create folder", parent, e))?;
+        }
+        let mut attempt = 0;
+        loop {
+            match fs::rename(&source, &dest) {
+                Ok(()) => return Ok(()),
+                Err(e) if attempt + 1 < RENAME_ATTEMPTS && transient(&e) => {
+                    attempt += 1;
+                    std::thread::sleep(Duration::from_millis(25 * u64::from(attempt)));
+                }
+                Err(e) => return Err(CoreError::io("rename", &dest, e)),
+            }
+        }
+    }
+
     fn append_journal_locked(&self, actor: &str, op: &str, summary: &str) -> CoreResult<()> {
         let entry = JournalEntry {
             date: now_iso(),
@@ -304,6 +331,7 @@ impl ProjectStore for FolderStore {
             summary,
             blobs,
             remove,
+            moves,
         } = change(current)?;
         json::with_revision(&mut doc, next.get());
         let text = json::to_string(&doc, request.style);
@@ -317,6 +345,9 @@ impl ProjectStore for FolderStore {
         for (blob, bytes) in &blobs {
             let p = self.resolve(blob)?;
             write_atomic_with(&p, bytes, &no_hook)?;
+        }
+        for (staged, target) in &moves {
+            self.move_staged(staged, target)?;
         }
         for gone in &remove {
             let p = self.resolve(gone)?;
@@ -409,5 +440,47 @@ mod tests {
         assert_eq!(names, vec!["tracker.json".to_owned()]);
         drop(store);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_staged_file_moves_only_from_inside_the_project() {
+        let dir = temp_dir("staged");
+        let outside = temp_dir("outside");
+        let store = FolderStore::open(&dir).unwrap();
+        fs::create_dir_all(dir.join(".turboux/uploads")).unwrap();
+        let staged = dir.join(".turboux/uploads/u1");
+        fs::write(&staged, b"bytes").unwrap();
+        let target = ProjectPath::new("intake/a/page.html").unwrap();
+        let doc = ProjectPath::new("intake/a/intake.json").unwrap();
+        let request = UpdateRequest {
+            expected: None,
+            actor: "t",
+            op: "intake.upload",
+            style: JsonStyle::SERVICE,
+            max_bytes: 1 << 20,
+        };
+        let mut change = |_: Option<Json>| {
+            let mut c = Change::doc(Json::Object(json::OrderedMap::new()), "s");
+            c.moves.push((staged.clone(), target.clone()));
+            Ok(c)
+        };
+        store.update(&doc, &request, &mut change).unwrap();
+        assert_eq!(fs::read(dir.join("intake/a/page.html")).unwrap(), b"bytes");
+        assert!(!staged.exists());
+        let foreign = outside.join("x");
+        fs::write(&foreign, b"no").unwrap();
+        let mut change = |_: Option<Json>| {
+            let mut c = Change::doc(Json::Object(json::OrderedMap::new()), "s");
+            c.moves.push((foreign.clone(), target.clone()));
+            Ok(c)
+        };
+        assert!(matches!(
+            store.update(&doc, &request, &mut change),
+            Err(CoreError::PathRefused(_))
+        ));
+        assert!(foreign.exists());
+        drop(store);
+        fs::remove_dir_all(dir).unwrap();
+        fs::remove_dir_all(outside).unwrap();
     }
 }

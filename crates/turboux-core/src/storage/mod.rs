@@ -65,6 +65,10 @@ pub struct Change {
     pub blobs: Vec<(ProjectPath, Vec<u8>)>,
     /// Files to remove before the document is written.
     pub remove: Vec<ProjectPath>,
+    /// Files already written by the caller (a streamed upload) to move onto their target
+    /// before the document is written. The source must be a file inside the project folder
+    /// (the same volume, so the move is a rename); a source outside is refused.
+    pub moves: Vec<(std::path::PathBuf, ProjectPath)>,
 }
 
 impl Change {
@@ -75,6 +79,7 @@ impl Change {
             summary: summary.into(),
             blobs: Vec::new(),
             remove: Vec::new(),
+            moves: Vec::new(),
         }
     }
 }
