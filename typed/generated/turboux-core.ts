@@ -3718,7 +3718,8 @@ screen?: ScreenId,
 state?: StateId, };
 
 /**
- * A provenance target: an asset match or an element selector (300 characters).
+ * A provenance target: an asset match or an element selector (300 characters). Exactly one
+ * key: `{ match, selector }` is refused, as the reference refuses it.
  */
 export type ProvenanceTarget = { 
 /**

@@ -275,6 +275,11 @@ fn hostile_bodies_never_panic() {
     )
     .is_err());
     assert!(json::parse_typed::<FeedbackBody>(&vec![b' '; 300_000], 1 << 18, "b").is_err());
+    // A provenance target names one rule: a match or a selector, never both.
+    let two = br#"{"expectedRevision":1,"targets":[{"match":"x","selector":"y"}],"provenance":"game","reviewer":"r"}"#;
+    assert!(json::parse_typed::<ProvenanceBody>(two, 1024, "b").is_err());
+    let one = br#"{"expectedRevision":1,"targets":[{"match":"x"},{"selector":"y"}],"provenance":"game","reviewer":"r"}"#;
+    assert!(json::parse_typed::<ProvenanceBody>(one, 1024, "b").is_ok());
 }
 
 #[test]
