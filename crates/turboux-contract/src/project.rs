@@ -628,17 +628,17 @@ pub fn mime_by_ext(ext: &str) -> Option<&'static str> {
 
 /// Mime type of a file of an asset folder (`FILE_MIME` of `legacy-html.mjs`).
 pub fn file_mime(ext: &str) -> Option<&'static str> {
-    mime_by_ext(ext).or(Some(match ext {
-        "jpeg" => "image/jpeg",
-        "js" | "mjs" => "text/javascript",
-        "css" => "text/css",
-        "html" => "text/html",
-        "txt" | "md" => "text/plain",
-        "ogg" => "video/ogg",
-        "mov" => "video/quicktime",
-        "m4v" => "video/mp4",
-        _ => return None,
-    }))
+    mime_by_ext(ext).or(match ext {
+        "jpeg" => Some("image/jpeg"),
+        "js" | "mjs" => Some("text/javascript"),
+        "css" => Some("text/css"),
+        "html" => Some("text/html"),
+        "txt" | "md" => Some("text/plain"),
+        "ogg" => Some("video/ogg"),
+        "mov" => Some("video/quicktime"),
+        "m4v" => Some("video/mp4"),
+        _ => None,
+    })
 }
 
 /// Standard base64 with padding.
