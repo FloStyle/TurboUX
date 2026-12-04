@@ -1,0 +1,185 @@
+{
+ "format": "turboux-intake-report",
+ "version": 1,
+ "name": "oneshot",
+ "date": "<DATE>",
+ "source": "<PROJECT>/intake/oneshot/page.html",
+ "page": {
+  "title": "One shot",
+  "viewport": [
+   1920,
+   1080
+  ],
+  "elements": 9,
+  "capture": "capture.png"
+ },
+ "grid": {
+  "blocks": 2,
+  "edges": 8,
+  "on": 2,
+  "near": 1,
+  "off": 5,
+  "nearList": [
+   {
+    "block": "div.p",
+    "edge": "left",
+    "value": 79,
+    "line": 76,
+    "delta": 3
+   }
+  ],
+  "configured": true
+ },
+ "navigation": {
+  "axes": [
+   {
+    "axis": "LB/RB",
+    "role": "tabs",
+    "by": "glyph"
+   },
+   {
+    "axis": "LT/RT",
+    "role": "tabs",
+    "by": "keys PageUp/PageDown"
+   }
+  ],
+  "tabAxes": 2
+ },
+ "tokens": {
+  "registry": true,
+  "source": {
+   "color": [
+    {
+     "value": "#000",
+     "count": 1
+    },
+    {
+     "value": "#123456",
+     "count": 1
+    },
+    {
+     "value": "hsl(200,50%,40%)",
+     "count": 1
+    }
+   ],
+   "fontSize": [
+    {
+     "value": "13px",
+     "count": 1
+    }
+   ],
+   "radius": [
+    {
+     "value": "0.5em",
+     "count": 1
+    }
+   ],
+   "fontFamily": [
+    {
+     "value": "Noto Sans, sans-serif",
+     "count": 1
+    }
+   ]
+  },
+  "computed": {
+   "color": [
+    {
+     "value": "rgb(18, 52, 86)",
+     "count": 1
+    }
+   ],
+   "fontSize": [
+    {
+     "value": "13px",
+     "count": 1
+    }
+   ],
+   "radius": [
+    {
+     "value": "6.5px",
+     "count": 1
+    }
+   ],
+   "fontFamily": [
+    {
+     "value": "sans-serif",
+     "count": 5
+    },
+    {
+     "value": "Noto Sans, sans-serif",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "fonts": {
+  "used": [
+   "sans-serif",
+   "Noto Sans"
+  ],
+  "notInRegistry": [
+   "Noto Sans"
+  ],
+  "faces": [],
+  "failed": []
+ },
+ "network": {
+  "requests": 5,
+  "blocked": [
+   "https://fonts.example.invalid/x.css",
+   "https://img.example.invalid/a.png"
+  ],
+  "missing": [
+   "/missing.png"
+  ],
+  "externalRefs": [
+   "http://203.0.113.5/x",
+   "https://fonts.example.invalid/x.css",
+   "https://img.example.invalid/a.png",
+   "ws://203.0.113.5:9/"
+  ]
+ },
+ "errors": [
+  {
+   "type": "console",
+   "text": "expected page error"
+  }
+ ],
+ "findings": [
+  {
+   "rule": "nav.single-tabs",
+   "severity": "error",
+   "message": "2 tab-style axes on one page: LB/RB (glyph), LT/RT (keys PageUp/PageDown)"
+  },
+  {
+   "rule": "grid.block-on-grid",
+   "severity": "warning",
+   "message": "1 block edges are 0.5 to 6 px from a grid line"
+  },
+  {
+   "rule": "token.no-raw-value",
+   "severity": "warning",
+   "message": "6 distinct raw values in the page text and 5 distinct computed values are not tokens"
+  },
+  {
+   "rule": "fonts",
+   "severity": "warning",
+   "message": "fonts not in the token registry: Noto Sans"
+  },
+  {
+   "rule": "offline",
+   "severity": "warning",
+   "message": "2 network request(s) blocked: the page needs files or services outside of it"
+  },
+  {
+   "rule": "offline",
+   "severity": "warning",
+   "message": "1 file(s) that the page loads are not in it (404), for example /missing.png"
+  },
+  {
+   "rule": "page-errors",
+   "severity": "warning",
+   "message": "1 page error(s)"
+  }
+ ]
+}

@@ -1218,6 +1218,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "turboux-capture"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "libc",
+ "png",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "turboux-build",
+ "turboux-core",
+ "windows-sys",
+]
+
+[[package]]
 name = "turboux-contract"
 version = "0.1.0"
 dependencies = [

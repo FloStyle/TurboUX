@@ -276,6 +276,39 @@ pub struct GoldenSummary {
     pub page_errors: u64,
 }
 
+/// One page error of a capture (`page.errors` of `cdp.mjs`), in the key order of the reference.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+pub struct PageError {
+    /// `exception`, `console`, `log` or `load`.
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// Log source (`network`, `javascript`), for a `log` error.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source: Option<String>,
+    /// Message text (one to three lines joined, 500 characters at most for a console error).
+    pub text: String,
+    /// URL of the script or of the resource.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub url: Option<String>,
+    /// Line number of an exception.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub line: Option<f64>,
+}
+
+/// One entry of the page errors of a state: the record that the capture writes, or a plain
+/// text (older or hand-made index files).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(untagged)]
+pub enum PageErrorEntry {
+    /// The record of the capture.
+    Record(PageError),
+    /// A plain text.
+    Text(String),
+}
+
 /// One state record of `golden/index.json`, in the key order of `golden-capture.mjs`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -296,9 +329,9 @@ pub struct GoldenState {
     )]
     #[ts(optional, as = "Option<Option<String>>")]
     pub state_key: Option<Option<String>>,
-    /// Page errors.
+    /// Page errors: script exceptions, console errors and browser log errors.
     #[serde(default)]
-    pub errors: Vec<String>,
+    pub errors: Vec<PageErrorEntry>,
     /// Time of the state in ms.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

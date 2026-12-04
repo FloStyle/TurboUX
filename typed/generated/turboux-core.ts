@@ -2387,9 +2387,9 @@ status: CaptureStatus,
  */
 stateKey?: string | null, 
 /**
- * Page errors.
+ * Page errors: script exceptions, console errors and browser log errors.
  */
-errors: Array<string>, 
+errors: Array<PageErrorEntry>, 
 /**
  * Time of the state in ms.
  */
@@ -2434,6 +2434,37 @@ elements?: number,
  * Capture error.
  */
 captureError?: string, };
+
+/**
+ * One page error of a capture (`page.errors` of `cdp.mjs`), in the key order of the reference.
+ */
+export type PageError = { 
+/**
+ * `exception`, `console`, `log` or `load`.
+ */
+type: string, 
+/**
+ * Log source (`network`, `javascript`), for a `log` error.
+ */
+source?: string, 
+/**
+ * Message text (one to three lines joined, 500 characters at most for a console error).
+ */
+text: string, 
+/**
+ * URL of the script or of the resource.
+ */
+url?: string, 
+/**
+ * Line number of an exception.
+ */
+line?: number, };
+
+/**
+ * One entry of the page errors of a state: the record that the capture writes, or a plain
+ * text (older or hand-made index files).
+ */
+export type PageErrorEntry = PageError | string;
 
 /**
  * Format marker of a contract.

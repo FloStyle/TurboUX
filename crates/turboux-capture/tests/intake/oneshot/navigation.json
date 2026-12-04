@@ -1,0 +1,4 @@
+{ "axes": [
+  { "id": "LB/RB", "role": "tabs", "glyphs": ["Gamepad_LeftShoulder", "Gamepad_RightShoulder"], "pairs": [["A", "E"]] },
+  { "id": "LT/RT", "role": "tabs", "glyphs": ["Gamepad_LeftTriggerAxis", "Gamepad_RightTriggerAxis"], "pairs": [["PageUp", "PageDown"]] }
+] }
