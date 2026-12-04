@@ -202,6 +202,7 @@ pub fn typescript() -> String {
         GoldenBrowser,
         GoldenSummary,
         GoldenState,
+        PageError,
         ContractFormat,
         Contract,
         ContractSource,
