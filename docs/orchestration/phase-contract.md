@@ -26,7 +26,7 @@ Priority of the owner: stability and security.
 
 | Name | Place | Rule |
 |---|---|---|
-| Integration checkout | `<workspace>/TurboUX-public` | Clone of the public repository. Integration branch `feat/live-projects` (local). Only the orchestrator works in this checkout. |
+| Integration checkout | `<workspace>/TurboUX-public` | Clone of the public repository. Integration branch of that phase: `feat/live-projects`, now merged in `main`. Only the orchestrator works in this checkout. |
 | Agent worktree | `<workspace>/wt/<agent>` | One git worktree and one branch `feat/<topic>` per agent, made by the orchestrator from the integration branch. An agent works ONLY in its worktree. |
 | Private project | `<private-project>` | Outside the repository. Tests in the repository pass WITHOUT it. A test may use it when the environment variable `TURBOUX_PRIVATE_PROJECT` points to a project. |
 | Game tree | outside the workspace | Never write. Never run its version control. |

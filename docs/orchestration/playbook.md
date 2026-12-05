@@ -11,7 +11,7 @@ and integrates. Implementation agents write the code.
 | Placeholder | Meaning |
 |---|---|
 | `<workspace>` | The folder that holds the clone and the agent worktrees. |
-| `<workspace>/TurboUX-public` | The integration checkout. Integration branch `feat/live-projects`. Only the orchestrator works here. |
+| `<workspace>/TurboUX-public` | The integration checkout. It holds the phase branch (`<phase-branch>`, named on the [status page](status.md) section 6). Only the orchestrator works here. |
 | `<workspace>/wt/<name>` | The worktree of one agent, on branch `feat/<topic>`. |
 | `<private-project>` | A private project folder, outside the repository. |
 | `TURBOUX_PRIVATE_PROJECT` | The environment variable that points a test at a private project. |
@@ -35,10 +35,10 @@ Rules of the places:
 
 ## 3. Start an agent
 
-1. In the integration checkout, make the worktree and its branch from the integration branch:
+1. In the integration checkout, make the worktree and its branch from the phase branch:
 
    ```
-   git worktree add -b feat/<topic> ../wt/<name> feat/live-projects
+   git worktree add -b feat/<topic> ../wt/<name> <phase-branch>
    ```
 
 2. Copy `tools/private-markers.local.json` into `../wt/<name>/tools/`.
@@ -127,7 +127,7 @@ needs is on disk.
 Read a worktree:
 
 ```
-git -C wt/<name> log --oneline feat/live-projects..HEAD
+git -C wt/<name> log --oneline <phase-branch>..HEAD
 git -C wt/<name> status --short
 ```
 
@@ -138,12 +138,14 @@ Run these checks in the integration checkout on the final commit, before any pus
 1. The branch shares one root commit with `origin/main`.
 2. Every author and committer email is the public no-reply address.
 3. No commit message holds an attribution line or a private marker.
-4. `python tools/check-public-tree.py` is clean after `git add -A`.
-5. No file is above about 5 MB.
-6. The license is MPL-2.0 and matches `LICENSE`.
+4. The WHOLE history is clean, not only the head. Search `git log -p origin/main..<phase-branch>` for each private marker, a user folder name, an absolute user path, and key or token patterns. The tree gate reads only the head.
+5. `python tools/check-public-tree.py` is clean after `git add -A`.
+6. No file is above about 5 MB.
+7. The license is MPL-2.0 and matches `LICENSE`.
 
-Push only the integration branch, and only from the integration checkout. Never push from an
-older clone. Then open a draft pull request if the owner wants one. After the push, read the CI
+Push only the phase branch, and only from the integration checkout. Never push from an
+older clone. `main` is protected: a merge into `main` needs a pull request, a passing validation,
+and the go of the owner. After the push, read the CI
 results. The validation workflow runs on Windows runners: watch the line-end rule `* -text`.
 
 ## 9. Never

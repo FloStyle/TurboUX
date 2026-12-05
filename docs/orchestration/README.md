@@ -20,7 +20,7 @@ The environment variable `TURBOUX_PRIVATE_PROJECT` points a test at a private pr
 
 ## Pages
 
-**[Status](status.md).** The state of the integration branch `feat/live-projects`: what is
+**[Status](status.md).** The state of the work and the next steps: what is
 merged and how the orchestrator verified it, what is left, the known gaps, and the decisions
 that wait on the owner. The orchestrator updates this page after each merge. Read it first.
 

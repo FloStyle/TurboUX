@@ -4,9 +4,10 @@
 
 [Orchestration](README.md) | [Playbook](playbook.md) | [Phase contract](phase-contract.md)
 
-Integration branch: `feat/live-projects`. Last merge on this page: `feat/events-align`.
+All the work of this page is merged in `main` (pull request 1). Phase branch of the next phase:
+`feat/quality-ux` (section 6).
 
-## 1. Merged in `feat/live-projects`
+## 1. Merged in `main` through `feat/live-projects`
 
 "Verified" means that the orchestrator ran the check on the merged tree, not that an agent
 claimed it.
@@ -36,20 +37,60 @@ test.
 
 None.
 
-## 3. What is left
+## 3. Next steps
 
-In order:
+The owner set the direction of the next phase: reach a good level of quality and UX of the tool
+itself. A new capture of the private project is parked. Data work on the private project is
+parked too.
 
-1. Quiet-machine run: full capture of the private project with `turboux-capture` (expect 119 of 119).
-2. Wire `turboux-capture` into the binary and the host: the `capture` feature in `crates/turboux-cli/Cargo.toml`, and `jobs::browser_tools()` in `turboux-live`. Gate it by target until the Linux build is proven.
-3. Run `tests/live-host/app-e2e.mjs` against the Rust host.
+Work on the phase branch `feat/quality-ux` (section 6 gives the branch rules). A private project
+is not available to an agent that runs away from the machine of the owner: use the demo project
+`examples/live-demo`. The tests that need a private project skip when `TURBOUX_PRIVATE_PROJECT`
+is not set.
 
-After the owner's go, the next phase:
+### 3.1 Step 0: prove the tree on Linux (only if the agent runs on Linux)
 
-- Frontend of hosted mode: a cookie and `X-TurboUX-CSRF` instead of the session key; mount the sign-in routes and the gate in `rust-host`.
+All verification so far ran on Windows. Do this step before any other change.
+
+1. `npm ci`, then the three type checks (`npm run typecheck`).
+2. `cargo build --workspace`, then `cargo test --workspace`. `crates/turboux-capture` has Linux code paths that nobody compiled yet (gap 6): fix what does not compile, keep the Windows behavior.
+3. Build and test `rust-host` (`--manifest-path rust-host/Cargo.toml`).
+4. The Node suites of the [playbook](playbook.md) section 6.
+5. Report each failure with its cause. Fix a failure only when the cause is a platform assumption (path separator, line end, process handling).
+
+### 3.2 Step 1: audit of the application (read-only)
+
+Goal: one ranked list of defects and UX problems. The audit changes no source file.
+
+1. Start the Rust host on a temporary copy of `examples/live-demo` ([Rust live service](../rust-live-service.md) gives the flags).
+2. In a real browser, go through every flow: open a project, canvas, live frames, Play, Edit mode, comments, each panel (tokens, components, bindings, tracker, lint, contracts, concepts, intake, sync), the tools, the Layers tree, a reload, a second session for presence.
+3. Record for each problem: the flow, the steps, what happens, what the user expects, a screenshot, a severity (blocker, major, minor, polish), and a kind (defect or UX).
+4. Write the result to `docs/orchestration/audit.md`, ranked by severity. Keep the screenshots out of the repository unless the owner asks for them.
+5. Use the existing reviews as the baseline: [UX review](../ux-review.md), [consolidated review](../consolidated-review.md), [compact shell feedback](../compact-shell-feedback.md).
+
+### 3.3 Step 2: quality rests (can run in parallel with step 1, one branch each)
+
+| # | Work | Done when |
+|---|---|---|
+| 1 | Run `tests/live-host/app-e2e.mjs` against the Rust host and fix what fails | The run passes on the Rust host with no Node server. |
+| 2 | Tracker draft loss (gap 3) | A remote write does not drop an unsaved draft; a unit test covers it. |
+| 3 | Half-open events stream (gap 2) | The server sends a named `ping` event; the client reconnects when no event arrives in time; tests cover both sides. |
+| 4 | Wire capture and the live service into the `turboux` binary (gaps 4 and 5) | `turboux golden`, `intake`, `overrides verify` and `serve` run; `jobs::browser_tools()` returns the browser tools; a browser job does not need the JavaScript worker. Gate by target if step 0 is not done. |
+| 5 | Format the files of `rust-host` (gap 12) | `cargo fmt --check` passes in `rust-host`; one commit with no other change. |
+
+### 3.4 Step 3: UX pass
+
+The owner decides the UX priorities from the audit list. Do not start UX changes before the owner
+chose the items. Then implement in small batches, one branch per batch, each with a before and
+after screenshot and the gates of the [playbook](playbook.md) section 6.
+
+### 3.5 Later phases (not now)
+
+- Frontend of hosted mode: a cookie and `X-TurboUX-CSRF` instead of the session key; mount the sign-in routes and the gate in `rust-host`. Fix the same-origin gap (gap 1) before any multi-user hosting.
 - Remove the JavaScript reference once Rust runs everything, including the browser jobs.
 - Rename to TurboUX everywhere, with a one-time data migration; update `AGENTS.md`.
-- Containers and Kubernetes manifests (`deploy/`), release packaging of the three targets, a CI workflow.
+- Containers and Kubernetes manifests (`deploy/`), release packaging of the three targets, Rust gates in the CI workflow.
+- Parked by the owner: a full capture of the private project on a quiet machine (118 of 119 states in the last run, one random timeout under load).
 
 ## 4. Known gaps
 
@@ -75,3 +116,14 @@ After the owner's go, the next phase:
 3. The identity provider tenant data for the real sign-in test (tenant ID, client ID, redirect URL, role mapping).
 4. Restart a review server, and on which version (the Rust host can now serve it)?
 5. Where the private originals of the specs and briefs go: a private repository, or local only.
+
+## 6. Branches
+
+| Branch | Role |
+|---|---|
+| `main` | Holds all the work of sections 1 and 2. Protected: a change needs a pull request and a passing `offline-checks` validation. Only the owner gives the go to merge. |
+| `feat/quality-ux` | Phase branch of the quality and UX phase. Cut from `main`. Agent branches are cut from it and merged back into it. |
+
+The repository deletes a head branch when its pull request merges. Cut a new phase branch from
+`main` after each merge. `feat/live-projects` was the phase branch of the first phase: it is
+merged and deleted.
