@@ -1213,7 +1213,8 @@ body:has(#guide:not([hidden])) .workbar .workspace-nav { display:flex; }
 
 .layer-marquee{position:absolute;pointer-events:none;outline:1px solid #d0d0d0;background:#bdbdbd18}
 
-.tab-recovery{position:fixed;right:16px;top:86px;z-index:60;display:flex;gap:8px;padding:8px;background:#2b2b2b;box-shadow:0 4px 20px #0006;border-radius:6px}.tab-recovery button{font-size:12px;padding:6px 10px}
+/* The recovery offer is a strip of its own under the tabs: a floating box covered the top of the inspector. */
+.tab-recovery{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:3px 10px;background:#2b2b2b;border-bottom:1px solid #383838;font-size:12px}.tab-recovery button{font-size:12px;padding:3px 10px}
 
 .layer-branch{margin:0 0 0 8px;border:0}.layer-branch>summary{padding:3px 0;display:flex;align-items:center}.layer-branch>summary button{flex:1;text-align:left;border:0;background:transparent;font-size:12px}.layer-branch>div{margin-left:10px;border-left:1px solid #ffffff0b;padding-left:5px}
 
@@ -1367,3 +1368,89 @@ body[data-ux-workspace="Skills"] .ux-two-column{flex:1;min-height:0;overflow:aut
 .skill-editor.ux-docked>header{display:none}.skill-editor.ux-docked .skill-layout{grid-template-columns:220px minmax(0,1fr);gap:20px;height:100%;min-height:0;align-items:stretch}.skill-editor.ux-docked .skill-layout :is(aside,form){min-width:0;min-height:0;overflow:auto}.skill-editor.ux-docked .skill-layout form{padding:0 12px 0 0}.skill-editor.ux-docked .skill-layout input,.skill-editor.ux-docked .skill-layout textarea{box-sizing:border-box;max-width:100%}.skill-editor.ux-docked [data-status]{background:#191a1c;overflow-wrap:anywhere}.skill-editor.ux-docked .skill-layout footer{position:sticky;bottom:0;background:#191a1c;padding:10px 0;margin:0;z-index:2}.skill-editor.ux-docked [data-list] button{text-align:left;overflow-wrap:anywhere}.skill-editor.ux-docked aside>button{margin:8px 0}
 @media(max-width:900px){.skill-editor.ux-docked .skill-layout{grid-template-columns:180px minmax(0,1fr);gap:16px}}
 @media(max-width:650px){body[data-ux-workspace="Skills"] .ux-workspace{overflow:auto;padding:12px}body[data-ux-workspace="Skills"] .ux-heading{align-items:start;flex-wrap:wrap;gap:4px 12px}.skill-editor.ux-docked{flex:none;overflow:visible}.skill-editor.ux-docked .skill-layout{height:auto;grid-template-columns:1fr}.skill-editor.ux-docked .skill-layout aside{max-height:180px}.skill-editor.ux-docked .skill-layout form{overflow:visible;padding-right:0}.skill-editor.ux-docked .skill-layout footer{position:sticky;bottom:-12px}}
+/* Live projects: frame badges, the live page layer (Live view and Play), the inspector and the rail panel. */
+.live-badges{position:absolute;top:38px;left:6px;display:flex;flex-wrap:wrap;gap:.3em;max-width:calc(100% - 12px);pointer-events:none;z-index:2}
+.live-badge{padding:.1em .5em;border-radius:3px;background:#171717d9;color:#ddd;font-size:calc(11px / max(var(--canvas-scale,1),.3));line-height:1.45;white-space:nowrap}
+.live-badge[data-kind="comments"]{color:#f2f2f2;box-shadow:inset 0 0 0 1px #b9a9c2}.live-badge[data-kind="lint"]{color:#f2f2f2;box-shadow:inset 0 0 0 1px #c98b80}
+/* Far zoom: a live frame shows its title over the picture, sized for the screen, so many frames stay identifiable. */
+[data-detail="far"] .screen-frame.is-live .frame-handle{position:absolute;left:0;right:0;top:32px;height:auto;z-index:3;padding:.15em .3em;background:#141414c4;border-radius:3px 3px 0 0}
+/* In the shell layer: the base .frame-title size there is !important, and a layered !important beats an unlayered one. */
+@layer shell { [data-detail="far"] .screen-frame.is-live .frame-title{font-size:calc(13px / max(var(--canvas-scale,1),.2))!important;line-height:1.1!important;min-height:0!important;max-width:100%;white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} }
+[data-detail="far"] .screen-frame.is-live .live-badges{top:auto;bottom:4px}
+/* Group box of a live project: behind the wires and the frames; the title sits above the box, sized for the screen. */
+.live-lane{position:absolute;z-index:0;border:1px solid #ffffff1f;border-radius:10px;background:#ffffff08;pointer-events:none}
+.live-lane-title{position:absolute;left:0;bottom:calc(100% + 4px);font-size:calc(12px / max(var(--canvas-scale,1),.2));line-height:1.1;font-weight:600;color:#c8c8c8;white-space:nowrap}
+.screen-frame.live-current .frame-body{outline:3px solid #f0f0f0!important;outline-offset:4px;box-shadow:0 0 0 9px #ffffff22}
+.screen-frame.live-current .frame-title::before{content:'\25B6  ';font-size:11px;color:#f0f0f0}
+.live-layer{position:absolute;z-index:40;overflow:hidden;font-size:13px;color:#ddd}
+.live-layer[data-pip="true"]{pointer-events:none;overflow:visible}.live-layer[data-pip="true"]>*{pointer-events:auto}
+.live-backdrop{position:absolute;inset:0;background:#141414}.live-layer[data-pip="true"] .live-backdrop{display:none}
+.live-bar{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#202020;border-bottom:1px solid #ffffff10;min-width:0}
+.live-layer[data-pip="true"] .live-bar{left:auto;width:auto;max-width:calc(100% - 24px);right:16px;top:8px;height:36px;border:1px solid #ffffff14;border-radius:6px}
+.live-layer[data-pip="true"] :is(.live-crumbs,.live-status,.live-states){display:none}
+.live-heading{flex:none;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#f0f0f0}
+.live-bar button{flex:none;min-height:28px!important;padding:3px 9px!important;font-size:12px!important;border-radius:4px!important}
+.live-bar button[aria-pressed="true"]{background:#d0d0d0!important;color:#1a1a1a!important;border-color:#d0d0d0!important}
+.live-states{position:absolute;left:0;right:0;top:44px;height:36px;display:flex;align-items:center;gap:4px;padding:0 12px;background:#1c1c1c;border-bottom:1px solid #ffffff10;overflow-x:auto;scrollbar-width:thin}.live-states::before{content:'States';flex:none;color:#8d8d8d;font-size:11px;margin-right:4px}
+.live-states button{flex:none;min-height:26px!important;padding:2px 8px!important;border-radius:4px!important}
+.live-states button[aria-pressed="true"]{background:#d0d0d0!important;color:#1a1a1a!important}
+.live-states button{font-family:ui-monospace,Consolas,monospace;font-size:11px!important}
+.live-tools{display:flex;gap:4px;flex:none;margin-left:auto}
+.live-crumbs{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.live-crumbs .live-crumb{background:transparent!important;border:0!important;color:#9a9a9a!important;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.live-crumbs .live-crumb.current{color:#f2f2f2!important;font-weight:600}.live-sep{color:#666}
+.live-status{flex:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8d8d8d;font-size:11px;font-family:ui-monospace,Consolas,monospace}
+.live-exit{background:#d0d0d0!important;color:#1a1a1a!important;font-weight:600}
+.live-stage{position:absolute;overflow:hidden;background:#000;border-radius:4px;box-shadow:0 6px 24px #0008}
+.live-layer[data-pip="true"] .live-stage{outline:2px solid #f0f0f0;top:52px}
+.live-frame{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;background:#000}
+.live-minimap{position:absolute;left:12px;bottom:12px;width:240px;height:136px;background:#202020e8;border:1px solid #ffffff18;border-radius:6px;cursor:pointer}
+.live-layer[data-pip="true"] .live-minimap{display:none}
+.live-inspector{padding:16px;font-size:13px}.live-inspector h2{margin:0 0 4px;font-size:15px}.live-inspector h3{margin:0 0 6px;font-size:13px}
+.live-element-box{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #ffffff14}
+.live-code{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#9a9a9a;word-break:break-all}
+.live-facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}.live-facts dt{color:#9a9a9a}.live-facts dd{margin:0}
+.live-actions{display:flex;flex-wrap:wrap;gap:6px}.live-note{color:#c98b80}
+.shell-right:has(.live-inspector:not([hidden])){display:block!important}.shell-right:has(.live-inspector:not([hidden])) #layer-panel{display:none}
+#flow-workspace:has(.shell-right .live-inspector:not([hidden]))>.canvas-float-tools{right:calc(var(--shell-right) + 16px)}
+.shell-left:has(#live-rail-panel:not([hidden])) :is(#screen-picker,#canvas-palette,#flow-add-screen,#mcp-panel,#grid-panel){display:none!important}
+.shell-rail{overflow-y:auto}.shell-rail .live-rail-button{min-height:32px;font-size:10.5px}.shell-rail .live-rail-button[aria-pressed="true"]{background:#3a3a3a;color:#fff}
+/* Live tools: user, presence, concept tool, layers, palette, inputs, export, server state. */
+.user-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:5px;font-size:12px;color:#bcbcbc}.user-menu>summary::-webkit-details-marker{display:none}.user-menu>summary:hover{background:#343434;color:#fff}
+.user-menu .app-menu-body{left:auto;right:0;min-width:240px;display:grid;gap:8px;padding:12px}.user-menu .user-field{display:grid;gap:6px;font-size:12px;color:#bcbcbc}.user-menu input{width:100%;min-width:0}.user-menu small{color:#8d8d8d;font-size:11px}
+.user-name{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-chip,.live-person{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:#3c3c3c;color:#f0f0f0;font-size:10.5px;font-weight:650;letter-spacing:.02em}
+.live-people{display:flex;gap:3px;flex:none}.live-person{box-shadow:inset 0 0 0 1px #b9a9c2}
+.live-badge[data-kind="user"]{color:#f2f2f2;box-shadow:inset 0 0 0 1px #b9a9c2;border-radius:9px;font-weight:650}
+.server-state{padding:3px 9px;border-radius:5px;background:#3a302c;color:#e6cfc4;font-size:12px;white-space:nowrap}
+.live-states .live-concept{position:sticky;right:-12px;margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;padding:0 12px 0 10px;background:#1c1c1c;box-shadow:-10px 0 10px #1c1c1c}
+.live-concept input[type=range]{width:90px}.live-concept select{font-size:11px;min-height:24px;padding:1px 4px}.live-concept button{font-family:inherit!important}
+.live-concept button[aria-pressed="true"]{background:#d0d0d0!important;color:#1a1a1a!important}
+.live-drop{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:#ffffff14;outline:2px dashed #d0d0d0;outline-offset:-6px;color:#f0f0f0;font-size:13px}
+.live-layers{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #ffffff14}.live-layers>summary{cursor:pointer;font-weight:600;font-size:13px;margin-bottom:6px}
+.live-layers-body{max-height:34vh;overflow:auto}
+.live-tree{display:grid}.live-tree-row{display:flex;align-items:baseline;gap:6px;width:100%;min-height:24px!important;padding:2px 6px;border:0!important;border-radius:3px;background:transparent!important;color:#ddd;text-align:left;font-size:12px}
+.live-tree-row:hover{background:#343434!important}.live-tree-row[aria-selected="true"]{background:#d0d0d0!important;color:#1a1a1a}.live-tree-row[aria-selected="true"] small{color:#333}
+.live-tree-id{font-family:ui-monospace,Consolas,monospace;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.live-tree-row small{color:#8d8d8d;font-size:10.5px;white-space:nowrap}.live-tree-new{color:#b9a9c2!important}
+.live-empty{color:#9a9a9a;font-size:12px;margin:6px 0}
+.live-inputs{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #ffffff14}.live-inputs h3{display:flex;justify-content:space-between;align-items:center;gap:8px}.live-inputs-close{min-height:24px!important;padding:2px 8px!important;font-size:11px!important}
+.live-inputs-table{width:100%;border-collapse:collapse;font-size:12px}.live-inputs-table th{text-align:left;color:#9a9a9a;font-weight:500;padding:3px 4px;border-bottom:1px solid #ffffff14}.live-inputs-table td{padding:4px;border-bottom:1px solid #ffffff0a}
+.live-rail-panel h2{font-size:16px;margin:0 0 6px}.live-rail-panel input[type=search]{width:100%;min-width:0;margin:6px 0}
+.live-palette{display:grid;gap:4px}.live-palette-item{display:grid;gap:2px;width:100%;text-align:left;padding:6px 8px!important;border-radius:4px;cursor:grab}.live-palette-item small{color:#8d8d8d;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-export{display:grid;gap:2px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid #ffffff14}.live-export strong{font-size:11px;color:#9a9a9a;font-weight:600;padding:4px 10px 2px}.live-export-note{color:#8d8d8d;font-size:11px;padding:2px 10px}
+.export-menu button:disabled{opacity:.45;cursor:not-allowed}
+.live-rail-sep{flex:none;margin:6px 6px 0;padding-top:6px;border-top:1px solid #ffffff14;color:#7d7d7d;font-size:10px;text-align:center;text-transform:uppercase;letter-spacing:.06em}
+.shell-rail{scrollbar-width:thin}.shell-rail>*{flex:none}
+/* The Concept tool sticks to the right end of the state row: a chip brought into view (focus, scrollIntoView) must stop left of it. */
+.live-states{overflow-y:hidden;scroll-padding-inline-end:280px}.live-concept :disabled{opacity:.4;cursor:not-allowed}
+.live-layers-body{overflow-x:hidden}.live-tree-row{min-width:0;overflow:hidden}.live-tree-id{flex:1 1 auto}.live-tree-row small{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+.shell-rail{overflow-x:hidden}.shell-rail .live-rail-button{white-space:normal;overflow-wrap:anywhere;line-height:1.15;padding:4px 2px}
+.live-layers>.live-layers-body{max-height:36vh;overflow-y:auto}
+.shell-rail .live-rail-button{white-space:nowrap;overflow-wrap:normal;overflow:hidden;text-overflow:ellipsis;font-size:10px;padding:4px 1px;letter-spacing:-.01em}
+button.server-state{border:0;cursor:pointer}button.server-state:hover{background:#4a3c36}
+/* The live sections in the Panels menu of the canvas tool row (the public rail stays hidden). */
+.app-menu-body .live-rail-sep{display:block;margin:6px 0 2px;padding:6px 10px 2px;text-align:left}.app-menu-body .live-rail-button[aria-pressed="true"]{background:#3a3a3a;color:#fff}
+/* An open menu of the canvas tool row must not be clipped by the scroll box of the row (Panels, Fit). */
+.canvas-contextbar:has(details[open]){overflow:visible}
+/* The open menu stays above the Live view layer (z-index 40). */
+.canvas-contextbar details[open]>.app-menu-body{z-index:50}

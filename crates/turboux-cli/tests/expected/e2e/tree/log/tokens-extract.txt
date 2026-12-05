@@ -1,0 +1,9 @@
+exit 0
+--- stdout
+tokens ROOT/proj/tokens/tokens.json: 5 source files, revision 1
+  color        16 values (0 kept, 16 new, 0 dropped), uses 16, 9 seen in a state
+  fontSize      1 values (0 kept, 1 new, 0 dropped), uses 2, 0 seen in a state
+  radius        2 values (0 kept, 2 new, 0 dropped), uses 2, 1 seen in a state
+  fontFamily    0 values (0 kept, 0 new, 0 dropped), uses 0, 0 seen in a state
+  near pairs: 1 (color 1)
+--- stderr

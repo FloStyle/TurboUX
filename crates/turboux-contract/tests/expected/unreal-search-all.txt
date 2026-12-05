@@ -1,0 +1,3 @@
+asset  WBP_MainMenu  Content/UI/Old/WBP_MainMenu.uasset
+asset  T_Logo  Content/UI/T_Logo.uasset
+asset  WBP_MainMenu  Content/UI/WBP_MainMenu.uasset

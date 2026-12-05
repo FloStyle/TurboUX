@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "revision": 4,
+  "note": "Authored part of the tracker.",
+  "screens": {
+    "home": {"evidence":"E1","game":"in-progress","owner":null,"native":["WBP_Home"],"notes":"","issues":[{"id":"i1","class":null,"text":"Focus lost after back","source":"module 01","state":"reported"}]},
+    "shop": {"evidence":null,"game":"none-known","owner":"Ana","native":[],"notes":"Waits for data."}
+  }
+}

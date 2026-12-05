@@ -16,7 +16,8 @@ impl UiSessions{
   let s=self.sessions.entry(id.into()).or_insert(Session{revision,state:json!({}),seen:Instant::now(),pending:vec![],results:vec![]});
   if revision<s.revision{return Err("Stale session synchronization".into());}
   s.revision=revision;s.state=payload["state"].clone();s.seen=Instant::now();
-  if let Some(results)=payload["completed"].as_array(){if results.len()>10{return Err("Too many session results".into());}for r in results{if r.to_string().len()>30000000{return Err("Session result exceeds bounds".into());}if s.pending.iter().any(|p|p["id"]==r["id"]){s.pending.retain(|p|p["id"]!=r["id"]);s.results.push(r.clone());}}while s.results.len()>5||s.results.iter().map(|v|v.to_string().len()).sum::<usize>()>32000000{s.results.remove(0);}}
+  if let Some(results)=payload["completed"].as_array(){if results.len()>10{return Err("Too many session results".into());}for r in results{if r.to_string().len()>30000000{return Err("Session result exceeds bounds".into());}
+   if s.pending.iter().any(|p|p["id"]==r["id"]){s.pending.retain(|p|p["id"]!=r["id"]);s.results.push(r.clone());}}while s.results.len()>5||s.results.iter().map(|v|v.to_string().len()).sum::<usize>()>32000000{s.results.remove(0);}}
   Ok(json!({"requests":s.pending}))
  }
  pub fn inspect(&self,payload:&Value,catalog:Value)->Result<Value,String>{

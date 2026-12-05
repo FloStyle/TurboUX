@@ -1,0 +1,31 @@
+{
+  "screen": "quit",
+  "when": "app.popup === 'quit'",
+  "elements": [
+    {
+      "id": "quit.popup",
+      "selector": ".popup",
+      "component": "popup"
+    },
+    {
+      "id": "quit.title",
+      "selector": ".popup-title",
+      "component": "title"
+    },
+    {
+      "id": "quit.text",
+      "selector": ".popup-text",
+      "component": "text"
+    },
+    {
+      "id": "quit.yes",
+      "selector": ".popup .yes",
+      "component": "button"
+    },
+    {
+      "id": "quit.no",
+      "selector": ".popup .no",
+      "component": "button"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+turboux provenance: Provenance coverage: list asset files with no rule, add "unknown" rules with a hint (fill)
+
+turboux provenance fill --project <dir> [--dry-run]
+turboux provenance list --project <dir>        files with no rule, grouped
+  Folders: the asset folders of project.json and embedded/ (rules/provenance.json "folders" replaces them).

@@ -1,0 +1,147 @@
+{
+ "version": 1,
+ "revision": 3,
+ "records": [
+  {
+   "id": "o-d2ea012b",
+   "status": "pending",
+   "op": "set",
+   "target": {
+    "id": "menu.panel"
+   },
+   "screen": "menu",
+   "state": null,
+   "author": "Ann",
+   "date": "2026-11-01T00:00:00.000Z",
+   "note": "wider",
+   "selector": "#stage .menu-panel",
+   "mapSelector": ".menu-panel",
+   "change": "width: 410px; color: #ff0000",
+   "element": {
+    "path": "div:nth-child(1)>nav:nth-child(2)",
+    "cls": "panel menu-panel",
+    "rect": [
+     80,
+     180,
+     410,
+     760
+    ],
+    "text": ""
+   },
+   "hints": [
+    {
+     "kind": "class",
+     "value": "menu-panel",
+     "total": 2,
+     "hits": [
+      {
+       "file": "styles/03_screens.css",
+       "line": 7,
+       "text": ".menu-panel { left: 80px; width: 410px; padding: 40px 0; display: flex; flex-direction: column; gap: 8px; }"
+      },
+      {
+       "file": "modules/02_app.js",
+       "line": 20,
+       "text": "    '<nav class=\"panel menu-panel\">' + items + '</nav>' +"
+      }
+     ]
+    },
+    {
+     "kind": "class",
+     "value": "panel",
+     "total": 6,
+     "hits": [
+      {
+       "file": "styles/02_layout.css",
+       "line": 10,
+       "text": ".panel { position: absolute; top: 180px; height: 760px; background: var(--panel); border-radius: var(--radius); box-sizing: border-box; }"
+      },
+      {
+       "file": "modules/02_app.js",
+       "line": 20,
+       "text": "    '<nav class=\"panel menu-panel\">' + items + '</nav>' +"
+      },
+      {
+       "file": "modules/02_app.js",
+       "line": 21,
+       "text": "    '<section class=\"panel news\"><h2 class=\"news-title\">' + esc(t('newsTitle')) + '</h2><p class=\"news-text\">' + esc(t('newsText')) + '</p><"
+      },
+      {
+       "file": "modules/02_app.js",
+       "line": 33,
+       "text": "    '<section class=\"panel collection\"><div class=\"tabs\">' + tabs + '</div><h2 class=\"list-head\">' + esc(t(kind)) + ': ' + list.length + ' '"
+      },
+      {
+       "file": "modules/02_app.js",
+       "line": 34,
+       "text": "    '<aside class=\"panel detail\"><h2 class=\"detail-name\">' + esc(cur.name) + '</h2><p class=\"detail-text\">' + esc(t(kind)) + '</p></aside>' "
+      },
+      {
+       "file": "modules/02_app.js",
+       "line": 46,
+       "text": "home') + ' / ' + t('settings')) + '<section class=\"panel settings\">' + rows + '</section>' +"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "o-39c575e0",
+   "status": "requested",
+   "op": "set",
+   "target": {
+    "id": "menu.news.title"
+   },
+   "screen": "menu",
+   "state": "menu.main",
+   "author": "Bob",
+   "date": "2026-11-02T00:00:00.000Z",
+   "note": "",
+   "selector": "html[data-tux-key=\"menu\"] #stage .news-title",
+   "mapSelector": ".news-title",
+   "change": "text: \"Latest news\"",
+   "element": {
+    "path": "div:nth-child(1)>section:nth-child(3)>h2:nth-child(1)",
+    "cls": "news-title",
+    "rect": [
+     570,
+     220,
+     1230,
+     53
+    ],
+    "text": "Season of Lanterns"
+   },
+   "hints": [
+    {
+     "kind": "class",
+     "value": "news-title",
+     "total": 2,
+     "hits": [
+      {
+       "file": "styles/03_screens.css",
+       "line": 11,
+       "text": ".news-title { margin: 0 0 16px; font-size: var(--size-head); }"
+      },
+      {
+       "file": "modules/02_app.js",
+       "line": 21,
+       "text": "    '<section class=\"panel news\"><h2 class=\"news-title\">' + esc(t('newsTitle')) + '</h2><p class=\"news-text\">' + esc(t('newsText')) + '</p><"
+      }
+     ]
+    },
+    {
+     "kind": "text",
+     "value": "Season of Lanterns",
+     "total": 1,
+     "hits": [
+      {
+       "file": "modules/01_data.js",
+       "line": 14,
+       "text": "    newsTitle: 'Season of Lanterns', newsText: 'A new set of routes and rewards is open. Visit the collection to see what is new.',"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

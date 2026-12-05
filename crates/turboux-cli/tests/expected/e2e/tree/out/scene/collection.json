@@ -1,0 +1,473 @@
+{
+ "format": "turboui-scene",
+ "version": 1,
+ "coordinateSpace": "artboard",
+ "projectId": "live-demo",
+ "baseRevision": 1,
+ "viewport": {
+  "width": 1920,
+  "height": 1080,
+  "safeArea": 0.06
+ },
+ "tokens": {
+  "color.black.1": "#0b0d10",
+  "color.black.2": "#0b1117",
+  "color.black.3": "rgba(5,7,10,.72)",
+  "color.blue.1": "#2a313b",
+  "color.blue.2": "#3a4350",
+  "color.blue.3": "#3fa7d6",
+  "color.gray.1": "#14171c",
+  "color.gray.2": "#181b20",
+  "color.gray.3": "#1f242c",
+  "color.gray.4": "#262b33",
+  "color.gray.5": "#333a44",
+  "color.gray.6": "#8a929c",
+  "color.gray.7": "#a9b1bc",
+  "color.gray.8": "#c8ced6",
+  "color.red.1": "#d65a4a",
+  "color.white.1": "#f2f4f7",
+  "size.13": "13px",
+  "radius.4": "4px",
+  "radius.6": "6px"
+ },
+ "gridPresets": [],
+ "nodes": [
+  {
+   "id": "collection",
+   "type": "frame",
+   "name": "Collection",
+   "grid": null,
+   "children": [
+    {
+     "id": "collection.panel",
+     "type": "card",
+     "name": "collection.panel",
+     "box": {
+      "x": 80,
+      "y": 180,
+      "width": 1310,
+      "height": 760
+     },
+     "appearance": {
+      "fill": "#1f242c",
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "panel",
+     "children": []
+    },
+    {
+     "id": "collection.tabs",
+     "type": "group",
+     "name": "collection.tabs",
+     "box": {
+      "x": 80,
+      "y": 180,
+      "width": 1310,
+      "height": 66
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tabs",
+     "children": [
+      {
+       "id": "collection.tabs.tab[*]#0",
+       "type": "card",
+       "name": "Items",
+       "box": {
+        "x": 120,
+        "y": 180,
+        "width": 118.77,
+        "height": 64
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 26,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "tabs.item",
+       "children": []
+      },
+      {
+       "id": "collection.tabs.tab[*]#1",
+       "type": "card",
+       "name": "Badges",
+       "box": {
+        "x": 246.77,
+        "y": 180,
+        "width": 139.39,
+        "height": 64
+       },
+       "appearance": {
+        "ink": "#a9b1bc",
+        "fontSize": 26,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "tabs.item",
+       "children": []
+      },
+      {
+       "id": "collection.tabs.tab[*]#2",
+       "type": "card",
+       "name": "Records",
+       "box": {
+        "x": 394.16,
+        "y": 180,
+        "width": 147.02,
+        "height": 64
+       },
+       "appearance": {
+        "ink": "#a9b1bc",
+        "fontSize": 26,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "tabs.item",
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "collection.heading",
+     "type": "card",
+     "name": "Items: 6 owned",
+     "box": {
+      "x": 120,
+      "y": 270,
+      "width": 1230,
+      "height": 35
+     },
+     "appearance": {
+      "ink": "#a9b1bc",
+      "fontSize": 26,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "title",
+     "children": []
+    },
+    {
+     "id": "collection.grid",
+     "type": "card",
+     "name": "collection.grid",
+     "box": {
+      "x": 120,
+      "y": 325,
+      "width": 1230,
+      "height": 505
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tile.grid",
+     "children": []
+    },
+    {
+     "id": "collection.tile[*]#0",
+     "type": "card",
+     "name": "collection.tile[*]",
+     "box": {
+      "x": 120,
+      "y": 325,
+      "width": 380,
+      "height": 240
+     },
+     "appearance": {
+      "fill": "#2a313b",
+      "ink": "#f2f4f7",
+      "fontSize": 20,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tile",
+     "children": []
+    },
+    {
+     "id": "collection.tile[*]#1",
+     "type": "card",
+     "name": "collection.tile[*]",
+     "box": {
+      "x": 525,
+      "y": 325,
+      "width": 380,
+      "height": 240
+     },
+     "appearance": {
+      "fill": "#2a313b",
+      "ink": "#f2f4f7",
+      "fontSize": 20,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tile",
+     "children": []
+    },
+    {
+     "id": "collection.tile[*]#2",
+     "type": "card",
+     "name": "collection.tile[*]",
+     "box": {
+      "x": 930,
+      "y": 325,
+      "width": 380,
+      "height": 240
+     },
+     "appearance": {
+      "fill": "#2a313b",
+      "ink": "#f2f4f7",
+      "fontSize": 20,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tile",
+     "children": []
+    },
+    {
+     "id": "collection.tile[*]#3",
+     "type": "card",
+     "name": "collection.tile[*]",
+     "box": {
+      "x": 120,
+      "y": 590,
+      "width": 380,
+      "height": 240
+     },
+     "appearance": {
+      "fill": "#2a313b",
+      "ink": "#f2f4f7",
+      "fontSize": 20,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tile",
+     "children": []
+    },
+    {
+     "id": "collection.tile[*]#4",
+     "type": "card",
+     "name": "collection.tile[*]",
+     "box": {
+      "x": 525,
+      "y": 590,
+      "width": 380,
+      "height": 240
+     },
+     "appearance": {
+      "fill": "#2a313b",
+      "ink": "#f2f4f7",
+      "fontSize": 20,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tile",
+     "children": []
+    },
+    {
+     "id": "collection.tile[*]#5",
+     "type": "card",
+     "name": "collection.tile[*]",
+     "box": {
+      "x": 930,
+      "y": 590,
+      "width": 380,
+      "height": 240
+     },
+     "appearance": {
+      "fill": "#2a313b",
+      "ink": "#f2f4f7",
+      "fontSize": 20,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "tile",
+     "children": []
+    },
+    {
+     "id": "collection.detail",
+     "type": "group",
+     "name": "collection.detail",
+     "box": {
+      "x": 1430,
+      "y": 180,
+      "width": 410,
+      "height": 760
+     },
+     "appearance": {
+      "fill": "#1f242c",
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "radius": 6,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "panel",
+     "children": [
+      {
+       "id": "collection.detail.name",
+       "type": "card",
+       "name": "Lantern Gem",
+       "box": {
+        "x": 1470,
+        "y": 220,
+        "width": 330,
+        "height": 53
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 40,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "title",
+       "children": []
+      }
+     ]
+    },
+    {
+     "id": "shared.header",
+     "type": "card",
+     "name": "shared.header",
+     "box": {
+      "x": 80,
+      "y": 60,
+      "width": 1760,
+      "height": 80
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "header",
+     "children": []
+    },
+    {
+     "id": "shared.title",
+     "type": "card",
+     "name": "Collection",
+     "box": {
+      "x": 80,
+      "y": 73.5,
+      "width": 196.58,
+      "height": 53
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 40,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "title",
+     "children": []
+    },
+    {
+     "id": "shared.crumbs",
+     "type": "card",
+     "name": "Home / Collection",
+     "box": {
+      "x": 300.58,
+      "y": 86.5,
+      "width": 160.5,
+      "height": 27
+     },
+     "appearance": {
+      "ink": "#a9b1bc",
+      "fontSize": 20,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "breadcrumb",
+     "children": []
+    },
+    {
+     "id": "shared.bar",
+     "type": "group",
+     "name": "shared.bar",
+     "box": {
+      "x": 80,
+      "y": 980,
+      "width": 1760,
+      "height": 40
+     },
+     "appearance": {
+      "ink": "#f2f4f7",
+      "fontSize": 16,
+      "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+     },
+     "preset": "action.bar",
+     "children": [
+      {
+       "id": "shared.bar.prompt[*]#0",
+       "type": "card",
+       "name": "shared.bar.prompt[*]",
+       "box": {
+        "x": 1380.11,
+        "y": 980,
+        "width": 138.66,
+        "height": 40
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 20,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "action.prompt",
+       "children": []
+      },
+      {
+       "id": "shared.bar.prompt[*]#1",
+       "type": "card",
+       "name": "shared.bar.prompt[*]",
+       "box": {
+        "x": 1558.77,
+        "y": 980,
+        "width": 134.41,
+        "height": 40
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 20,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "action.prompt",
+       "children": []
+      },
+      {
+       "id": "shared.bar.prompt[*]#2",
+       "type": "card",
+       "name": "shared.bar.prompt[*]",
+       "box": {
+        "x": 1733.17,
+        "y": 980,
+        "width": 106.83,
+        "height": 40
+       },
+       "appearance": {
+        "ink": "#f2f4f7",
+        "fontSize": 20,
+        "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Arial, sans-serif"
+       },
+       "preset": "action.prompt",
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "losses": [
+  "Measured contract collection revision 1, state collection.items. Geometry is in artboard (design) pixels.",
+  "Live screen elements have no TurboUX control type: the type is derived from the component name.",
+  "Pictures, fonts, gradients, shadows and animations are not embedded. Only solid colors, font size and radius are carried.",
+  "Hidden elements and element IDs with no instance in this state are left out."
+ ],
+ "source": {
+  "kind": "contract",
+  "screen": "collection",
+  "revision": 1,
+  "state": "collection.items",
+  "date": "DATE",
+  "sha256": "41afa36656a50ddb0ca99f4f5708ed5a3201dd8b4ef18703d5d630ec3d98751f"
+ }
+}

@@ -1,0 +1,787 @@
+{
+ "version": 1,
+ "start": "s0",
+ "groups": [
+  {
+   "id": "boot",
+   "title": "BOOT"
+  },
+  {
+   "id": "front",
+   "title": "FRONT"
+  },
+  {
+   "id": "shop",
+   "title": "SHOP"
+  },
+  {
+   "id": "social",
+   "title": "SOCIAL"
+  },
+  {
+   "id": "popups",
+   "title": "POPUPS"
+  }
+ ],
+ "screens": [
+  {
+   "id": "s0",
+   "title": "Screen 0",
+   "group": "boot",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s0.main"
+   ]
+  },
+  {
+   "id": "s1",
+   "title": "Screen 1",
+   "group": "shop",
+   "pattern": "list",
+   "states": [
+    "s1.main"
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Screen 2",
+   "group": "popups",
+   "pattern": "list",
+   "states": [
+    "s2.main"
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Screen 3",
+   "group": "front",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s3.main"
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Screen 4",
+   "group": "social",
+   "pattern": "list",
+   "states": [
+    "s4.main"
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "Screen 5",
+   "group": "boot",
+   "pattern": "list",
+   "states": [
+    "s5.main"
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "Screen 6",
+   "group": "shop",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s6.main"
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Screen 7",
+   "group": "popups",
+   "pattern": "list",
+   "states": [
+    "s7.main"
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "Screen 8",
+   "group": "front",
+   "pattern": "list",
+   "states": [
+    "s8.main"
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "Screen 9",
+   "group": "social",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s9.main"
+   ]
+  },
+  {
+   "id": "s10",
+   "title": "Screen 10",
+   "group": "boot",
+   "pattern": "list",
+   "states": [
+    "s10.main"
+   ]
+  },
+  {
+   "id": "s11",
+   "title": "Screen 11",
+   "group": "shop",
+   "pattern": "list",
+   "states": [
+    "s11.main"
+   ]
+  },
+  {
+   "id": "s12",
+   "title": "Screen 12",
+   "group": "popups",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s12.main"
+   ]
+  },
+  {
+   "id": "s13",
+   "title": "Screen 13",
+   "group": "front",
+   "pattern": "list",
+   "states": [
+    "s13.main"
+   ]
+  },
+  {
+   "id": "s14",
+   "title": "Screen 14",
+   "group": "social",
+   "pattern": "list",
+   "states": [
+    "s14.main"
+   ]
+  },
+  {
+   "id": "s15",
+   "title": "Screen 15",
+   "group": "boot",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s15.main"
+   ]
+  },
+  {
+   "id": "s16",
+   "title": "Screen 16",
+   "group": "shop",
+   "pattern": "list",
+   "states": [
+    "s16.main"
+   ]
+  },
+  {
+   "id": "s17",
+   "title": "Screen 17",
+   "group": "popups",
+   "pattern": "list",
+   "states": [
+    "s17.main"
+   ]
+  },
+  {
+   "id": "s18",
+   "title": "Screen 18",
+   "group": "front",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s18.main"
+   ]
+  },
+  {
+   "id": "s19",
+   "title": "Screen 19",
+   "group": "social",
+   "pattern": "list",
+   "states": [
+    "s19.main"
+   ]
+  },
+  {
+   "id": "s20",
+   "title": "Screen 20",
+   "group": "boot",
+   "pattern": "list",
+   "states": [
+    "s20.main"
+   ]
+  },
+  {
+   "id": "s21",
+   "title": "Screen 21",
+   "group": "shop",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s21.main"
+   ]
+  },
+  {
+   "id": "s22",
+   "title": "Screen 22",
+   "group": "popups",
+   "pattern": "list",
+   "states": [
+    "s22.main"
+   ]
+  },
+  {
+   "id": "s23",
+   "title": "Screen 23",
+   "group": "front",
+   "pattern": "list",
+   "states": [
+    "s23.main"
+   ]
+  },
+  {
+   "id": "s24",
+   "title": "Screen 24",
+   "group": "social",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s24.main"
+   ]
+  },
+  {
+   "id": "s25",
+   "title": "Screen 25",
+   "group": "boot",
+   "pattern": "list",
+   "states": [
+    "s25.main"
+   ]
+  },
+  {
+   "id": "s26",
+   "title": "Screen 26",
+   "group": "shop",
+   "pattern": "list",
+   "states": [
+    "s26.main"
+   ]
+  },
+  {
+   "id": "s27",
+   "title": "Screen 27",
+   "group": "popups",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s27.main"
+   ]
+  },
+  {
+   "id": "s28",
+   "title": "Screen 28",
+   "group": "front",
+   "pattern": "list",
+   "states": [
+    "s28.main"
+   ]
+  },
+  {
+   "id": "s29",
+   "title": "Screen 29",
+   "group": "social",
+   "pattern": "list",
+   "states": [
+    "s29.main"
+   ]
+  },
+  {
+   "id": "s30",
+   "title": "Screen 30",
+   "group": "boot",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s30.main"
+   ]
+  },
+  {
+   "id": "s31",
+   "title": "Screen 31",
+   "group": "shop",
+   "pattern": "list",
+   "states": [
+    "s31.main"
+   ]
+  },
+  {
+   "id": "s32",
+   "title": "Screen 32",
+   "group": "popups",
+   "pattern": "list",
+   "states": [
+    "s32.main"
+   ]
+  },
+  {
+   "id": "s33",
+   "title": "Screen 33",
+   "group": "front",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s33.main"
+   ]
+  },
+  {
+   "id": "s34",
+   "title": "Screen 34",
+   "group": "social",
+   "pattern": "list",
+   "states": [
+    "s34.main"
+   ]
+  },
+  {
+   "id": "s35",
+   "title": "Screen 35",
+   "group": "boot",
+   "pattern": "list",
+   "states": [
+    "s35.main"
+   ]
+  },
+  {
+   "id": "s36",
+   "title": "Screen 36",
+   "group": "shop",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s36.main"
+   ]
+  },
+  {
+   "id": "s37",
+   "title": "Screen 37",
+   "group": "popups",
+   "pattern": "list",
+   "states": [
+    "s37.main"
+   ]
+  },
+  {
+   "id": "s38",
+   "title": "Screen 38",
+   "group": "front",
+   "pattern": "list",
+   "states": [
+    "s38.main"
+   ]
+  },
+  {
+   "id": "s39",
+   "title": "Screen 39",
+   "group": "social",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s39.main"
+   ]
+  },
+  {
+   "id": "s40",
+   "title": "Screen 40",
+   "group": "boot",
+   "pattern": "list",
+   "states": [
+    "s40.main"
+   ]
+  },
+  {
+   "id": "s41",
+   "title": "Screen 41",
+   "group": "shop",
+   "pattern": "list",
+   "states": [
+    "s41.main"
+   ]
+  },
+  {
+   "id": "s42",
+   "title": "Screen 42",
+   "group": "popups",
+   "pattern": [
+    "tabs",
+    "popup"
+   ],
+   "states": [
+    "s42.main"
+   ]
+  },
+  {
+   "id": "s43",
+   "title": "Screen 43",
+   "group": "front",
+   "pattern": "list",
+   "states": [
+    "s43.main"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "s0",
+   "to": "s1",
+   "via": "open 1"
+  },
+  {
+   "from": "s0",
+   "to": "s2",
+   "via": "open 2"
+  },
+  {
+   "from": "s0",
+   "to": "s3",
+   "via": "open 3"
+  },
+  {
+   "from": "s1",
+   "to": "s4",
+   "via": "open 4"
+  },
+  {
+   "from": "s1",
+   "to": "s5",
+   "via": "open 5"
+  },
+  {
+   "from": "s1",
+   "to": "s6",
+   "via": "open 6"
+  },
+  {
+   "from": "s2",
+   "to": "s7",
+   "via": "open 7"
+  },
+  {
+   "from": "s2",
+   "to": "s8",
+   "via": "open 8"
+  },
+  {
+   "from": "s2",
+   "to": "s9",
+   "via": "open 9"
+  },
+  {
+   "from": "s3",
+   "to": "s10",
+   "via": "open 10"
+  },
+  {
+   "from": "s3",
+   "to": "s11",
+   "via": "open 11"
+  },
+  {
+   "from": "s3",
+   "to": "s12",
+   "via": "open 12"
+  },
+  {
+   "from": "s4",
+   "to": "s13",
+   "via": "open 13"
+  },
+  {
+   "from": "s4",
+   "to": "s14",
+   "via": "open 14"
+  },
+  {
+   "from": "s4",
+   "to": "s15",
+   "via": "open 15"
+  },
+  {
+   "from": "s5",
+   "to": "s16",
+   "via": "open 16"
+  },
+  {
+   "from": "s5",
+   "to": "s17",
+   "via": "open 17"
+  },
+  {
+   "from": "s5",
+   "to": "s18",
+   "via": "open 18"
+  },
+  {
+   "from": "s6",
+   "to": "s19",
+   "via": "open 19"
+  },
+  {
+   "from": "s6",
+   "to": "s20",
+   "via": "open 20"
+  },
+  {
+   "from": "s6",
+   "to": "s21",
+   "via": "open 21"
+  },
+  {
+   "from": "s7",
+   "to": "s22",
+   "via": "open 22"
+  },
+  {
+   "from": "s7",
+   "to": "s23",
+   "via": "open 23"
+  },
+  {
+   "from": "s7",
+   "to": "s24",
+   "via": "open 24"
+  },
+  {
+   "from": "s8",
+   "to": "s25",
+   "via": "open 25"
+  },
+  {
+   "from": "s8",
+   "to": "s26",
+   "via": "open 26"
+  },
+  {
+   "from": "s8",
+   "to": "s27",
+   "via": "open 27"
+  },
+  {
+   "from": "s9",
+   "to": "s28",
+   "via": "open 28"
+  },
+  {
+   "from": "s9",
+   "to": "s29",
+   "via": "open 29"
+  },
+  {
+   "from": "s9",
+   "to": "s30",
+   "via": "open 30"
+  },
+  {
+   "from": "s10",
+   "to": "s31",
+   "via": "open 31"
+  },
+  {
+   "from": "s10",
+   "to": "s32",
+   "via": "open 32"
+  },
+  {
+   "from": "s10",
+   "to": "s33",
+   "via": "open 33"
+  },
+  {
+   "from": "s11",
+   "to": "s34",
+   "via": "open 34"
+  },
+  {
+   "from": "s11",
+   "to": "s35",
+   "via": "open 35"
+  },
+  {
+   "from": "s11",
+   "to": "s36",
+   "via": "open 36"
+  },
+  {
+   "from": "s12",
+   "to": "s37",
+   "via": "open 37"
+  },
+  {
+   "from": "s12",
+   "to": "s38",
+   "via": "open 38"
+  },
+  {
+   "from": "s12",
+   "to": "s39",
+   "via": "open 39"
+  },
+  {
+   "from": "s13",
+   "to": "s40",
+   "via": "open 40"
+  },
+  {
+   "from": "s13",
+   "to": "s41",
+   "via": "open 41"
+  },
+  {
+   "from": "s13",
+   "to": "s42",
+   "via": "open 42"
+  },
+  {
+   "from": "s14",
+   "to": "s43",
+   "via": "open 43"
+  },
+  {
+   "from": "s3",
+   "to": "s0",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s7",
+   "to": "s2",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s11",
+   "to": "s3",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s15",
+   "to": "s4",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s19",
+   "to": "s6",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s23",
+   "to": "s7",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s27",
+   "to": "s8",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s31",
+   "to": "s10",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s35",
+   "to": "s11",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s39",
+   "to": "s12",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s43",
+   "to": "s14",
+   "via": "Back",
+   "kind": "back"
+  },
+  {
+   "from": "s5",
+   "to": "s1",
+   "via": "Menu",
+   "kind": "global"
+  },
+  {
+   "from": "s14",
+   "to": "s1",
+   "via": "Menu",
+   "kind": "global"
+  },
+  {
+   "from": "s23",
+   "to": "s1",
+   "via": "Menu",
+   "kind": "global"
+  },
+  {
+   "from": "s32",
+   "to": "s1",
+   "via": "Menu",
+   "kind": "global"
+  },
+  {
+   "from": "s41",
+   "to": "s1",
+   "via": "Menu",
+   "kind": "global"
+  },
+  {
+   "from": "s40",
+   "to": "s2",
+   "via": "loop"
+  }
+ ]
+}

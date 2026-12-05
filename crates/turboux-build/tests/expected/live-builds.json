@@ -1,0 +1,78 @@
+{
+ "dev": {
+  "flags": [],
+  "code": 0,
+  "lines": [
+   "  warning: component escape: template ../../secret.html not found",
+   "  warning: component empty: template has no element, left out",
+   "  warning: component missing: template templates/none.html not found",
+   "  warning: overrides.json records[4]: component nope is not in the component registry: record skipped",
+   "  warning: overrides.json records[5]: css.color has a forbidden text; a record needs css or text: record skipped",
+   "  warning: overrides.json records[6]: duplicate id o-dbc9883d: record skipped",
+   "build dev: <TMP>/live-dev/index.html",
+   "  size <S>",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total <S>",
+   "  overrides: 4 record(s); components: 2; tokens: 6"
+  ],
+  "sha256": "fd6c1ee18e2758880ec61d3c71f7ac49258bda55bcb949fe85bfbe2499cb418a"
+ },
+ "single": {
+  "flags": [
+   "--single"
+  ],
+  "code": 0,
+  "lines": [
+   "  warning: component escape: template ../../secret.html not found",
+   "  warning: component empty: template has no element, left out",
+   "  warning: component missing: template templates/none.html not found",
+   "  warning: overrides.json records[4]: component nope is not in the component registry: record skipped",
+   "  warning: overrides.json records[5]: css.color has a forbidden text; a record needs css or text: record skipped",
+   "  warning: overrides.json records[6]: duplicate id o-dbc9883d: record skipped",
+   "build single: <TMP>/live-single/index.html",
+   "  size <S>",
+   "  inline: 0 scripts, 0 static references; table: 5 files (1.0 KB raw)",
+   "  overrides: 4 record(s); components: 2; tokens: 6"
+  ],
+  "sha256": "1c066e7dd760003b9900c4110c7a78270a5b883758ffc9eec31909d917be6073"
+ },
+ "noovr": {
+  "flags": [
+   "--no-overrides"
+  ],
+  "code": 0,
+  "lines": [
+   "  warning: component escape: template ../../secret.html not found",
+   "  warning: component empty: template has no element, left out",
+   "  warning: component missing: template templates/none.html not found",
+   "build dev: <TMP>/live-noovr/index.html",
+   "  size <S>",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total <S>",
+   "  overrides: left out (--no-overrides); components: 2; tokens: 6"
+  ],
+  "sha256": "49506386b0656f3a079ab298940349b7e8637ed6000ee0d530dbe2c34c8d9e59"
+ },
+ "golden": {
+  "flags": [
+   "--golden",
+   "<TMP>/none"
+  ],
+  "code": 0,
+  "lines": [
+   "  warning: component escape: template ../../secret.html not found",
+   "  warning: component empty: template has no element, left out",
+   "  warning: component missing: template templates/none.html not found",
+   "  warning: overrides.json records[4]: component nope is not in the component registry: record skipped",
+   "  warning: overrides.json records[5]: css.color has a forbidden text; a record needs css or text: record skipped",
+   "  warning: overrides.json records[6]: duplicate id o-dbc9883d: record skipped",
+   "  warning: no golden index.json in <TMP>/none: the screen table has no state keys",
+   "build dev: <TMP>/live-golden/index.html",
+   "  size <S>",
+   "  assets: 5 files, 1.0 KB (5 copied, 0 removed)",
+   "  total <S>",
+   "  overrides: 4 record(s); components: 2; tokens: 6"
+  ],
+  "sha256": "0954359889399cc269bf1e8bd40047e2d67303b448d1b9d09be757384db079bd"
+ }
+}

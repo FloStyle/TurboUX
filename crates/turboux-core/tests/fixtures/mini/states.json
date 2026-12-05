@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "note": "Setup steps of every kind.",
+  "defaults": {
+    "settleMs": 400,
+    "tolerance": 1,
+    "before": [
+      "setLang('en')"
+    ]
+  },
+  "states": [
+    {
+      "id": "home.main",
+      "title": "Home",
+      "setup": [
+        "go('home')"
+      ],
+      "tags": [
+        "start-point"
+      ],
+      "expect": "st.screen === 'home'"
+    },
+    {
+      "id": "shop.main",
+      "title": "Shop",
+      "setup": [
+        "go('shop')",
+        {
+          "advance": 1300
+        },
+        {
+          "key": "ArrowRight"
+        }
+      ],
+      "maxPixels": 4,
+      "note": "Featured tab."
+    },
+    {
+      "id": "shop.empty",
+      "title": "Shop, empty",
+      "setup": [
+        "go('shop')",
+        {
+          "wait": "document.fonts.status === \"loaded\"",
+          "timeout": 5000
+        },
+        {
+          "idle": true
+        }
+      ],
+      "before": [
+        "setLang('fr')"
+      ],
+      "mask": [
+        ".clock"
+      ],
+      "tolerance": 2.5
+    },
+    {
+      "id": "pop.main",
+      "title": "Confirm popup",
+      "setup": "openPop()",
+      "settleMs": 0,
+      "pixel": false
+    }
+  ]
+}

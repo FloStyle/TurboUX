@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "revision": 0,
+  "screens": {
+    "title": {
+      "evidence": "E2",
+      "game": "done",
+      "native": [
+        "WBP_TitleScreen"
+      ],
+      "notes": "Matches the concept.",
+      "issues": []
+    },
+    "menu": {
+      "evidence": "E2",
+      "game": "in-progress",
+      "native": [
+        "WBP_MainMenu"
+      ],
+      "notes": "",
+      "issues": [
+        "The featured card has no art yet."
+      ]
+    },
+    "collection": {
+      "evidence": "E1",
+      "game": "in-progress",
+      "native": [
+        "WBP_Collection"
+      ],
+      "notes": "",
+      "issues": []
+    },
+    "settings": {
+      "evidence": "E1",
+      "game": "none-known",
+      "native": [],
+      "notes": "Audio rows only.",
+      "issues": []
+    },
+    "quit": {
+      "evidence": "E1",
+      "game": "done",
+      "native": [
+        "WBP_ConfirmPopup"
+      ],
+      "notes": "",
+      "issues": []
+    }
+  }
+}

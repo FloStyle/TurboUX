@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+frozen title rev-2: 1 states, 5 element IDs, 1 assets, 1 intents, no bindings, tokens 5 on / 10 off, lint {}, 2 changes since rev-1 -> ROOT/proj/screens/title/rev-2
+--- stderr

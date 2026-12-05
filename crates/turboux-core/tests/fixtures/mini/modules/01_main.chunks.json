@@ -1,0 +1,11 @@
+{
+  "format": "turboux-chunks",
+  "version": 1,
+  "script": "modules/01_main.js",
+  "first": 1,
+  "last": 3,
+  "files": [
+    "modules/core.js",
+    "modules/screens.home.js"
+  ]
+}

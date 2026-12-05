@@ -1,0 +1,101 @@
+{
+ "format": "turboux-intake-report",
+ "version": 1,
+ "name": "plain",
+ "date": "<DATE>",
+ "source": "<PROJECT>/intake/plain/page.html",
+ "page": {
+  "title": "Plain",
+  "viewport": [
+   1920,
+   1080
+  ],
+  "elements": 2,
+  "capture": "capture.png"
+ },
+ "grid": {
+  "blocks": 1,
+  "edges": 4,
+  "on": 4,
+  "near": 0,
+  "off": 0,
+  "nearList": [],
+  "configured": true
+ },
+ "navigation": {
+  "axes": [],
+  "tabAxes": 0
+ },
+ "tokens": {
+  "registry": false,
+  "source": {
+   "color": [
+    {
+     "value": "#000",
+     "count": 1
+    },
+    {
+     "value": "#abc",
+     "count": 1
+    },
+    {
+     "value": "rgba(10,20,30,.5)",
+     "count": 1
+    }
+   ],
+   "fontSize": [],
+   "radius": [],
+   "fontFamily": [
+    {
+     "value": "Arial",
+     "count": 1
+    }
+   ]
+  },
+  "computed": {
+   "color": [
+    {
+     "value": "rgb(0, 0, 0)",
+     "count": 1
+    },
+    {
+     "value": "rgba(10, 20, 30, 0.5)",
+     "count": 1
+    },
+    {
+     "value": "rgb(170, 187, 204)",
+     "count": 1
+    }
+   ],
+   "fontSize": [
+    {
+     "value": "16px",
+     "count": 2
+    }
+   ],
+   "radius": [],
+   "fontFamily": [
+    {
+     "value": "Arial",
+     "count": 2
+    }
+   ]
+  }
+ },
+ "fonts": {
+  "used": [
+   "Arial"
+  ],
+  "notInRegistry": [],
+  "faces": [],
+  "failed": []
+ },
+ "network": {
+  "requests": 2,
+  "blocked": [],
+  "missing": [],
+  "externalRefs": []
+ },
+ "errors": [],
+ "findings": []
+}

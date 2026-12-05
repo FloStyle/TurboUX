@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+scene settings rev 1, state settings.main: 14 nodes, 19 tokens -> ROOT/out/scene/settings.json
+--- stderr

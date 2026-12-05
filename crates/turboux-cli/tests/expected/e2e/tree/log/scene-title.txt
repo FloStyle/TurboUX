@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+scene title rev 2, state title.main: 5 nodes, 19 tokens -> ROOT/out/scene/title.json
+--- stderr

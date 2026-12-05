@@ -1,0 +1,8 @@
+
+/* Design tokens of the fictional demo game. The values are synthetic. */
+:root {
+  --bg: #14171c; --panel: #1f242c; --panel-2: #2a313b; --line: #3a4350;
+  --ink: #f2f4f7; --ink-2: #a9b1bc; --accent: #3fa7d6; --accent-ink: #0b1117; --danger: #d65a4a;
+  --radius: 6px; --font: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --size-title: 64px; --size-head: 40px; --size-body: 26px; --size-small: 20px;
+}

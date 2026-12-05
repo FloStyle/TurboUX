@@ -1,0 +1,13 @@
+
+html, body { margin: 0; height: 100%; background: #0b0d10; font-family: var(--font); overflow: hidden; }
+.wrap { display: flex; height: 100vh; }
+.stage-box { position: relative; flex: 1; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--bg); color: var(--ink); overflow: hidden; }
+.screen { position: absolute; inset: 0; }
+.head { position: absolute; left: 80px; top: 60px; width: 1760px; height: 80px; display: flex; align-items: center; gap: 24px; }
+.page-title { margin: 0; font-size: var(--size-head); font-weight: 700; letter-spacing: .02em; }
+.crumbs { color: var(--ink-2); font-size: var(--size-small); }
+.panel { position: absolute; top: 180px; height: 760px; background: var(--panel); border-radius: var(--radius); box-sizing: border-box; }
+.bar { position: absolute; left: 80px; top: 980px; width: 1760px; height: 40px; display: flex; justify-content: flex-end; gap: 40px; }
+.prompt { display: flex; align-items: center; gap: 10px; font-size: var(--size-small); color: var(--ink); }
+.prompt img { height: 40px; display: block; }

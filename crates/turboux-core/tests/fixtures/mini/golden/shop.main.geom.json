@@ -1,0 +1,132 @@
+{
+ "id": "shop.main",
+ "stateKey": "shop/featured",
+ "pixel": true,
+ "tolerance": 1,
+ "maxPixels": 4,
+ "mask": [
+  ".clock"
+ ],
+ "masks": [
+  {
+   "selector": ".clock",
+   "rect": [
+    600,
+    0,
+    40,
+    20
+   ]
+  }
+ ],
+ "stage": {
+  "selector": "#S",
+  "rect": [
+   10,
+   93,
+   640,
+   360
+  ],
+  "scale": 1
+ },
+ "design": [
+  640,
+  360
+ ],
+ "elements": [
+  {
+   "path": "div:nth-child(1)",
+   "tag": "div",
+   "cls": "tabs",
+   "rect": [
+    0,
+    0,
+    640,
+    40
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(232, 232, 232)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "Noto Sans",
+    "fontSize": "19.5px",
+    "fontWeight": "700",
+    "opacity": "1",
+    "borderRadius": "6px",
+    "visibility": "visible"
+   },
+   "id": "shop.tabs"
+  },
+  {
+   "path": "div:nth-child(1)>span:nth-child(1)",
+   "tag": "span",
+   "cls": "",
+   "rect": null,
+   "text": "Cafe *",
+   "style": {
+    "color": "rgb(232, 232, 232)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "Noto Sans",
+    "fontSize": "19.5px",
+    "fontWeight": "700",
+    "opacity": "0.994316",
+    "borderRadius": "6px",
+    "visibility": "visible"
+   }
+  },
+  {
+   "path": "div:nth-child(2)",
+   "tag": "img",
+   "cls": "icon",
+   "rect": [
+    1.25,
+    2.5,
+    16,
+    16
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(232, 232, 232)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "Noto Sans",
+    "fontSize": "19.5px",
+    "fontWeight": "700",
+    "opacity": "1",
+    "borderRadius": "6px",
+    "visibility": "visible"
+   },
+   "src": "hash:ffb0d6f1:642",
+   "id": "home.tiles.tile[*]",
+   "idn": 2
+  },
+  {
+   "path": "canvas:nth-child(3)",
+   "tag": "canvas",
+   "cls": "",
+   "rect": [
+    0,
+    40,
+    100,
+    100
+   ],
+   "text": "",
+   "style": {
+    "color": "rgb(232, 232, 232)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "backgroundImage": "none",
+    "fontFamily": "Noto Sans",
+    "fontSize": "19.5px",
+    "fontWeight": "700",
+    "opacity": "1",
+    "borderRadius": "6px",
+    "visibility": "visible"
+   },
+   "ink": true
+  }
+ ],
+ "idScreens": [
+  "shop"
+ ]
+}

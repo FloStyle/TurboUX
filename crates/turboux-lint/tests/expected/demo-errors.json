@@ -1,0 +1,113 @@
+{
+ "case": "demo-errors",
+ "runs": [
+  {
+   "args": [
+    "lint"
+   ],
+   "code": 1,
+   "stdout": "tux lint --project <dir> [--golden <golden dir>] [--report <html>] [--json <file>]\n    [--update-baseline] [--strict] [--only rule,rule] [--quiet]\n  Rules: tux/lint/<rule-id>.mjs. Project data: <project>/rules/*.json. A rule with no data says \"not configured\".\n  Baseline: <project>/rules/lint-baseline.json holds the accepted finding keys (and counts).\n  Exit 1 when a finding is not in the baseline or its count grew (--strict: also for each error).\n  Decisions: <project>/rules/decisions.json { decisions: { <finding key or rule|screen>: { decision, owner, reason, date } } }.\n  A finding with the decision \"exception\" is not an error and never fails the run; findings carry their decision.\n  --update-baseline writes the baseline from this run (with --only, the keys of the other rules are kept).\n"
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--only",
+    "grid.block-on-grid,nope"
+   ],
+   "code": 1,
+   "stdout": ""
+  },
+  {
+   "args": [
+    "tokens",
+    "bogus",
+    "--project",
+    "@P"
+   ],
+   "code": 1,
+   "stdout": "tux tokens extract --project <dir> [--golden <dir>] [--dry-run]\n  Writes <project>/tokens/tokens.json: { version, revision, groups: { color, fontSize, radius, fontFamily }, near }.\n  A value keeps its name on the next run. A new value gets a generated name (color.<family>.<n>, size.<n>).\n  Folders and excluded files come from <project>/rules/tokens.json (folders, exclude). --golden adds a state count.\ntux tokens list --project <dir> [--group color]\n"
+  },
+  {
+   "args": [
+    "tokens",
+    "--project",
+    "@P"
+   ],
+   "code": 1,
+   "stdout": "tux tokens extract --project <dir> [--golden <dir>] [--dry-run]\n  Writes <project>/tokens/tokens.json: { version, revision, groups: { color, fontSize, radius, fontFamily }, near }.\n  A value keeps its name on the next run. A new value gets a generated name (color.<family>.<n>, size.<n>).\n  Folders and excluded files come from <project>/rules/tokens.json (folders, exclude). --golden adds a state count.\ntux tokens list --project <dir> [--group color]\n"
+  },
+  {
+   "args": [
+    "components",
+    "--project",
+    "@P"
+   ],
+   "code": 1,
+   "stdout": "tux components extract --project <dir> [--golden <dir>] [--no-templates] [--min-repeat 3] [--http-port N] [--cdp-port N]\n  Writes <project>/components/components.json and components/templates/<id>.html (sanitized outer HTML\n  of one instance, captured in a headless browser on the exact build). --golden defaults to <project>/golden.\ntux components list --project <dir> [--status mapped|candidate]\n"
+  },
+  {
+   "args": [
+    "provenance",
+    "--project",
+    "@P"
+   ],
+   "code": 1,
+   "stdout": "tux provenance fill --project <dir> [--dry-run]\ntux provenance list --project <dir>        files with no rule, grouped\n  Folders: the asset folders of project.json and embedded/ (rules/provenance.json \"folders\" replaces them).\n"
+  },
+  {
+   "args": [
+    "components",
+    "list",
+    "--project",
+    "@P"
+   ],
+   "code": 1,
+   "stdout": ""
+  },
+  {
+   "args": [
+    "tokens",
+    "list",
+    "--project",
+    "@P"
+   ],
+   "code": 1,
+   "stdout": ""
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--quiet"
+   ],
+   "code": 1,
+   "stdout": ""
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--quiet"
+   ],
+   "code": 1,
+   "stdout": ""
+  },
+  {
+   "args": [
+    "lint",
+    "--project",
+    "@P",
+    "--quiet",
+    "--only",
+    "grid.block-on-grid"
+   ],
+   "code": 1,
+   "stdout": ""
+  }
+ ],
+ "files": {}
+}

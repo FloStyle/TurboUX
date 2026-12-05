@@ -1,0 +1,10 @@
+turboux lint: Lint a project: grid, navigation, tokens, strings, asset provenance, ID coverage (ratchet baseline)
+
+turboux lint --project <dir> [--golden <golden dir>] [--report <html>] [--json <file>]
+    [--update-baseline] [--strict] [--only rule,rule] [--quiet]
+  Rules: tux/lint/<rule-id>.mjs. Project data: <project>/rules/*.json. A rule with no data says "not configured".
+  Baseline: <project>/rules/lint-baseline.json holds the accepted finding keys (and counts).
+  Exit 1 when a finding is not in the baseline or its count grew (--strict: also for each error).
+  Decisions: <project>/rules/decisions.json { decisions: { <finding key or rule|screen>: { decision, owner, reason, date } } }.
+  A finding with the decision "exception" is not an error and never fails the run; findings carry their decision.
+  --update-baseline writes the baseline from this run (with --only, the keys of the other rules are kept).

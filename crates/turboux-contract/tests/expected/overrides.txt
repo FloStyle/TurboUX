@@ -1,0 +1,13 @@
+o-d2ea012b [pending] menu.panel menu/*: width: 410px; color: #ff0000
+    selector #stage .menu-panel
+    class menu-panel: styles/03_screens.css:7  .menu-panel { left: 80px; width: 410px; padding: 40px 0; display: flex; flex-direction: co
+    class menu-panel: modules/02_app.js:20  '<nav class="panel menu-panel">' + items + '</nav>' +
+    class panel: styles/02_layout.css:10  .panel { position: absolute; top: 180px; height: 760px; background: var(--panel); border-r
+    class panel: modules/02_app.js:20  '<nav class="panel menu-panel">' + items + '</nav>' +
+    class panel: modules/02_app.js:21  '<section class="panel news"><h2 class="news-title">' + esc(t('newsTitle')) + '</h2><p cla
+o-39c575e0 [requested] menu.news.title menu/menu.main: text: "Latest news"
+    selector html[data-tux-key="menu"] #stage .news-title
+    class news-title: styles/03_screens.css:11  .news-title { margin: 0 0 16px; font-size: var(--size-head); }
+    class news-title: modules/02_app.js:21  '<section class="panel news"><h2 class="news-title">' + esc(t('newsTitle')) + '</h2><p cla
+    text Season of Lanterns: modules/01_data.js:14  newsTitle: 'Season of Lanterns', newsText: 'A new set of routes and rewards is open. Visit
+2 record(s) of 2, overrides revision 3

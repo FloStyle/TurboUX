@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "revision": 0,
+  "note": "Lint decisions. Key: a finding key, or <rule>|<screen> for a group.",
+  "decisions": {}
+}

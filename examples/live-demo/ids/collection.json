@@ -1,0 +1,46 @@
+{
+  "screen": "collection",
+  "when": "app.page === 'list'",
+  "elements": [
+    {
+      "id": "collection.panel",
+      "selector": ".collection",
+      "component": "panel"
+    },
+    {
+      "id": "collection.tabs",
+      "selector": ".tabs",
+      "component": "tabs"
+    },
+    {
+      "id": "collection.tabs.tab[*]",
+      "selector": ".tabs .tab",
+      "component": "tabs.item"
+    },
+    {
+      "id": "collection.heading",
+      "selector": ".list-head",
+      "component": "title"
+    },
+    {
+      "id": "collection.grid",
+      "selector": ".grid",
+      "component": "tile.grid"
+    },
+    {
+      "id": "collection.tile[*]",
+      "selector": ".tile",
+      "component": "tile"
+    },
+    {
+      "id": "collection.detail",
+      "selector": ".detail",
+      "component": "panel"
+    },
+    {
+      "id": "collection.detail.name",
+      "selector": ".detail-name",
+      "component": "title"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+[package]
+name = "turboux-cli"
+version = "0.1.0"
+description = "The turboux command line: the tooling commands of a TurboUX live project in one binary"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "turboux"
+path = "src/main.rs"
+
+[features]
+default = []
+# Browser commands: golden, the template capture of components extract, intake, overrides
+# verify. To turn it on when crates/turboux-capture exists: uncomment the turboux-capture line
+# below and write `capture = ["dep:turboux-capture"]`. Nothing else changes (src/registry.rs
+# already calls `turboux_capture::cli::commands()` under this feature).
+capture = []
+# The live server: serve. Same steps with crates/turboux-live and `live = ["dep:turboux-live"]`.
+live = []
+
+[dependencies]
+turboux-core = { path = "../turboux-core" }
+turboux-build = { path = "../turboux-build" }
+turboux-lint = { path = "../turboux-lint" }
+turboux-contract = { path = "../turboux-contract" }
+# turboux-capture = { path = "../turboux-capture", optional = true }
+# turboux-live = { path = "../turboux-live", optional = true }
+
+[dev-dependencies]
+# The end-to-end test (tests/e2e.rs): the normalization patterns, the hash of binary outputs,
+# and a number of the changed geometry.
+regex = { version = "=1.13.1", default-features = false, features = ["std", "unicode", "perf"] }
+sha2 = "=0.11.1"
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }

@@ -1,0 +1,15 @@
+{
+  "format": "turboux-bindings",
+  "version": 1,
+  "revision": 1,
+  "adapter": "unreal",
+  "note": "Element ID to widget name.",
+  "screens": {"shop":{"widget":"WBP_Shop","class":"UShopWidget","definition":null,"note":"store screen"},"home":"WBP_Home"},
+  "elements": {
+    "shop.buy": {"widget":"BuyButton","class":null,"asset":"WBP_Button","verdict":"REUSE","note":""},
+    "shop.tabs": {"widget":"Tabs","note":"inner widget"}
+  },
+  "assets": {
+    "asset:img/logo.png": {"asset":"T_Logo","note":"texture"}
+  }
+}

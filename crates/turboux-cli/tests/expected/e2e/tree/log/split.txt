@@ -1,0 +1,9 @@
+exit 0
+--- stdout
+split ROOT/proj/source/demo.html
+  source sha256 ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627 (21337 bytes)
+  project ROOT/out/split (new)
+  granularity file; parts: 5 (3 styles, 2 module files), embedded: 0
+  files written: 6, stale files deleted: 0
+  assets: 5 files, 1005 bytes (5 added, 0 changed, 0 removed)
+--- stderr

@@ -1,0 +1,48 @@
+{
+ "format": "turboux-unreal-index",
+ "version": 1,
+ "date": "2026-12-03T09:00:00.000Z",
+ "root": "C:/Game",
+ "content": [
+  "Game/Content"
+ ],
+ "source": [
+  "Game/Source"
+ ],
+ "assetPrefixes": [
+  "WBP_",
+  "T_"
+ ],
+ "stats": {
+  "assetFilesSeen": 3,
+  "assets": 2,
+  "headersSeen": 1,
+  "classes": 1,
+  "ms": 5
+ },
+ "assets": [
+  {
+   "name": "WBP_Shop",
+   "path": "Game/Content/UI/WBP_Shop.uasset",
+   "modified": "2026-12-03T09:00:00.000Z",
+   "size": 1024
+  },
+  {
+   "name": "T_Logo",
+   "path": "Game/Content/UI/T_Logo.uasset",
+   "modified": "2026-12-03T09:00:00.000Z",
+   "size": 2048
+  }
+ ],
+ "classes": [
+  {
+   "name": "UShopWidget",
+   "kind": "UCLASS",
+   "file": "Game/Source/Mini/ShopWidget.h",
+   "line": 12
+  }
+ ],
+ "headers": [
+  "Game/Source/Mini/ShopWidget.h"
+ ]
+}

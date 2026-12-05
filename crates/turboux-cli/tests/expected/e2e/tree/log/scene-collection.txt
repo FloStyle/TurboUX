@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+scene collection rev 1, state collection.items: 22 nodes, 19 tokens -> ROOT/out/scene/collection.json
+--- stderr

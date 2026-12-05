@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+every asset file matches a rule: nothing to add
+--- stderr

@@ -1,0 +1,1 @@
+{ "design": [1920, 1080], "vertical": { "margin": 76, "columns": 15, "columnWidth": 88, "gutter": 32 }, "horizontal": { "lines": [0, 156, 1080] }, "tolerance": 0.5, "nearMiss": 6 }

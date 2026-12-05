@@ -1,0 +1,35 @@
+{
+ "lint": {
+  "jobId": "job-7be0d1f6",
+  "status": "done",
+  "started": "2026-12-03T09:00:00.000Z",
+  "finished": "2026-12-03T09:00:00.000Z",
+  "result": {
+   "exitCode": 0,
+   "report": "/live/demo.mini/report/lint.html",
+   "findings": {
+    "total": 3,
+    "error": 1,
+    "warning": 1,
+    "info": 1,
+    "exceptions": 0,
+    "new": 0
+   }
+  }
+ },
+ "golden": {
+  "jobId": "job-4b4a5e16",
+  "status": "failed",
+  "started": "2026-12-03T09:00:00.000Z",
+  "finished": null,
+  "result": {
+   "exitCode": 1,
+   "summary": {
+    "states": 2,
+    "ok": 1,
+    "errors": 1,
+    "pageErrors": 1
+   }
+  }
+ }
+}

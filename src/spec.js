@@ -7,6 +7,8 @@ export const MAX_SPEC_BYTES = 1024 * 1024;
 
 const idPattern = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 const assetPattern = /^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp|svg)$/i;
+// A live screen takes its picture from the local service, never from a file path chosen by the document.
+const livePicturePattern = /^\/live\/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*\/thumb\/[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*\.png$/;
 
 function check(ok, path, expected) {
   if (!ok) throw new Error(path + ': ' + expected);
@@ -237,10 +239,12 @@ function controls(entries, path, context, nested = false) {
   });
 }
 
-function reference(value, path, screenControls) {
+function reference(value, path, screenControls, live) {
   record(value, path, ['image', 'alt', 'width', 'height', 'evidence', 'hotspots']);
-  check(typeof value.image === 'string' && value.image.length <= 180 && assetPattern.test(value.image) &&
-    value.image.startsWith('assets/') && value.image.trim() === value.image, path + '.image', 'expected a safe raster or SVG path under assets/');
+  const livePicture = live !== undefined && typeof value.image === 'string' && value.image.length <= 180 && livePicturePattern.test(value.image) &&
+    value.image.startsWith('/live/' + live.project + '/thumb/');
+  check(livePicture || (typeof value.image === 'string' && value.image.length <= 180 && assetPattern.test(value.image) &&
+    value.image.startsWith('assets/') && value.image.trim() === value.image), path + '.image', 'expected a safe raster or SVG path under assets/');
   label(value.alt, path + '.alt');
   for (const dimension of ['width', 'height']) {
     const number = value[dimension];
@@ -261,6 +265,23 @@ function reference(value, path, screenControls) {
   });
 }
 
+// Extension of a screen that is a live page of a project folder: the frame opens that page.
+function liveScreen(value, path) {
+  record(value, path, ['project', 'screen', 'defaultState', 'states', 'pattern']);
+  identifier(value.project, path + '.project');
+  identifier(value.screen, path + '.screen');
+  const states = new Map();
+  list(value.states, path + '.states', 1, 64).forEach((state, index) => {
+    const at = path + '.states[' + index + ']';
+    record(state, at, ['id', 'title']);
+    unique(states, state, at);
+    label(state.title, at + '.title');
+  });
+  member(states, value.defaultState, path + '.defaultState');
+  if (Array.isArray(value.pattern)) list(value.pattern, path + '.pattern', 0, 8).forEach((item, index) => label(item, path + '.pattern[' + index + ']', 60));
+  else if (value.pattern !== undefined) label(value.pattern, path + '.pattern', 60);
+}
+
 function readSpec(raw) {
   record(raw, 'spec', ['version', 'id', 'title', 'start', 'settings', 'actions', 'screens', 'viewport', 'theme', 'grids', 'scenes3d', 'inputs', 'authoring']);
   if(raw.inputs)validateInput(raw.inputs);
@@ -279,12 +300,13 @@ function readSpec(raw) {
   list(raw.screens, 'spec.screens', 1, 60).forEach((entry, index) => {
     const at = 'screens[' + index + ']';
     record(entry, at, ['id', 'kind', 'title', 'description', 'evidence', 'initialFocus', 'back', 'pause', 'controls', 'reference',
-      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups', 'grid', 'backdropScene']);
+      'layout', 'navigation', 'states', 'lane', 'previewPath', 'bindings', 'groups', 'grid', 'backdropScene', 'live']);
     unique(screens, entry, at);
     choice(entry.kind, at + '.kind', ['screen', 'menu', 'modal']);
     label(entry.title, at + '.title');
     label(entry.description, at + '.description', 400);
     evidence(entry.evidence, at + '.evidence');
+    if (entry.live !== undefined) liveScreen(entry.live, at + '.live');
   });
   member(screens, raw.start, 'spec.start');
   check(screens.get(raw.start).kind === 'screen', 'spec.start', 'expected a root screen');
@@ -345,7 +367,7 @@ function readSpec(raw) {
     if (screen.kind === 'modal') check(screen.back !== undefined, at + '.back', 'expected a Back action for a modal');
     if (screen.reference !== undefined) {
       check(screen.kind !== 'modal', at + '.reference', 'attach the capture to the underlying screen');
-      reference(screen.reference, at + '.reference', screenControls);
+      reference(screen.reference, at + '.reference', screenControls, screen.live);
     }
   }
   return { scenes3d:raw.scenes3d??[], title: raw.title, start: raw.start, screens, actions, settings, ...presentation };

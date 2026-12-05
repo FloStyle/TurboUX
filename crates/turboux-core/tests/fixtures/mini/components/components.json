@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "revision": 1,
+ "date": "2026-12-03T09:00:00.000Z",
+ "golden": "golden",
+ "note": "Registry.",
+ "components": [
+  {
+   "id": "button",
+   "title": "Button",
+   "pattern": "button",
+   "selectors": [
+    ".buy"
+   ],
+   "instances": {
+    "shop": 1
+   },
+   "template": "templates/button.html",
+   "props": [
+    {
+     "name": "label",
+     "kind": "text"
+    },
+    {
+     "name": "icon",
+     "kind": "image"
+    }
+   ],
+   "recipe": {
+    "root": "button.buy",
+    "size": [
+     120,
+     48
+    ],
+    "css": [
+     "styles/01_base.css"
+    ],
+    "ids": [
+     "shop.buy"
+    ],
+    "state": "shop.main"
+   },
+   "status": "mapped"
+  },
+  {
+   "id": "anon.div.card",
+   "title": "Card",
+   "pattern": null,
+   "selectors": [
+    ".card"
+   ],
+   "instances": {
+    "home": 3,
+    "shop": 2
+   },
+   "template": null,
+   "props": [],
+   "recipe": "",
+   "status": "candidate"
+  }
+ ]
+}

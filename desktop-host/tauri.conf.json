@@ -30,6 +30,8 @@
       "../index.html": "app/index.html",
       "../assets/": "app/assets/",
       "../skills/": "app/skills/",
+      "../examples/live-demo/": "app/examples/live-demo/",
+      "../tux/runtime/": "app/tux/runtime/",
       "../adapters/figma/": "adapters/figma/",
       "../docs/turboux-guide.md": "README.md"
     }

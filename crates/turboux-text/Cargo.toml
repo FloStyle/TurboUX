@@ -1,0 +1,16 @@
+[package]
+name = "turboux-text"
+version = "0.1.0"
+description = "JavaScript-compatible text and number rules and the HTML cleaner shared by the TurboUX tools"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+turboux-core = { path = "../turboux-core" }
+# Linear-time matching for the CSS rule scan and the attribute cleaner of the templates.
+regex = { version = "=1.13.1", default-features = false, features = ["std", "unicode", "perf"] }

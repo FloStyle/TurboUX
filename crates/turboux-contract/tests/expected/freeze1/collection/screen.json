@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "revision": 1,
+  "data": [],
+  "intents": [
+    {
+      "id": "key-q-key-e",
+      "label": "",
+      "pad": null,
+      "key": "Key_Q+Key_E",
+      "states": [
+        "collection.items",
+        "collection.items.focus",
+        "collection.badges",
+        "collection.records"
+      ],
+      "source": "measured"
+    },
+    {
+      "id": "key-enter",
+      "label": "",
+      "pad": null,
+      "key": "Key_Enter",
+      "states": [
+        "collection.items",
+        "collection.items.focus",
+        "collection.badges",
+        "collection.records"
+      ],
+      "source": "measured"
+    },
+    {
+      "id": "key-esc",
+      "label": "",
+      "pad": null,
+      "key": "Key_Esc",
+      "states": [
+        "collection.items",
+        "collection.items.focus",
+        "collection.badges",
+        "collection.records"
+      ],
+      "source": "measured"
+    }
+  ],
+  "focus": {
+    "onOpen": null,
+    "afterBack": null,
+    "note": ""
+  },
+  "dependencies": [],
+  "reviewer": null
+}

@@ -1,0 +1,11 @@
+{
+  "screen": "_shared",
+  "when": "true",
+  "elements": [
+    {
+      "id": "shared.bar",
+      "selector": ".bar",
+      "component": "action.bar"
+    }
+  ]
+}

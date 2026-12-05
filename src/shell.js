@@ -38,7 +38,7 @@ export function mountShell() {
  const panelMenu=node('details','app-menu'),panelTitle=node('summary','','Panels'),panelBody=node('div','app-menu-body');panelMenu.append(panelTitle,panelBody);
  panelBody.append(screens,$('canvas-properties'),$('canvas-inputs'));
  for(const b of [...rail.querySelectorAll('button')])if(b.title==='Named artboard grids and layout guides'||b.title==='3D showcase scenes')panelBody.append(b);
- const insert=node('button','','Add element');insert.onclick=()=>document.dispatchEvent(new CustomEvent('turboux-workspace',{detail:'Element Factory'}));context.append(insert,panelMenu);
+ const insert=node('button','','Add element');insert.id='canvas-add-element';insert.onclick=()=>document.dispatchEvent(new CustomEvent('turboux-workspace',{detail:'Element Factory'}));context.append(insert,panelMenu);
  const inputHost=node('div','react-input-host');context.append(inputHost);const inputChoice=$('device-select');inputChoice.hidden=true;globalThis.TurboUIAssets.mountInputMenu(inputHost,inputChoice,()=>$('canvas-inputs').click());
  workspace.prepend(context);bar.after(tabs);
  const representation=$('active-view-tools');view.append(representation);view.append($('arrange-frames'),$('canvas-reset-zoom'));const cable=document.querySelector('.canvas-link-options:not(:has(.canvas-link-options))');if(cable)view.append(cable);document.querySelector('.canvas-float-tools > .canvas-link-options')?.remove();

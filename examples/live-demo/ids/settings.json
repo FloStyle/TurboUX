@@ -1,0 +1,21 @@
+{
+  "screen": "settings",
+  "when": "app.page === 'settings'",
+  "elements": [
+    {
+      "id": "settings.panel",
+      "selector": ".settings",
+      "component": "panel"
+    },
+    {
+      "id": "settings.row[*]",
+      "selector": ".row",
+      "component": "option.row"
+    },
+    {
+      "id": "settings.reset",
+      "selector": ".reset-button",
+      "component": "button"
+    }
+  ]
+}

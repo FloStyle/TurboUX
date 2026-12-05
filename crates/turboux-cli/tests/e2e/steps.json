@@ -1,0 +1,30 @@
+{
+  "note": "The end-to-end pipeline of tests/e2e/run.mjs (reference and turboux) and tests/e2e.rs (turboux on the demo). Placeholders: {PROJ} the project copy, {OUT} the output folder, {PAGE} the source page, {SCREEN} each screen of flow.json, {FIRST_SCREEN} the first one. A step with \"op\" changes an input; see the runners.",
+  "steps": [
+    { "name": "split", "args": ["split", "--from", "{PAGE}", "--project", "{OUT}/split"] },
+    { "name": "build-exact", "args": ["build", "--project", "{OUT}/split", "--exact", "--out", "{OUT}/exact.html", "--verify"], "samePage": "{OUT}/exact.html" },
+    { "name": "build-dev", "args": ["build", "--project", "{PROJ}", "--out", "{OUT}/dev"] },
+    { "name": "build-single", "args": ["build", "--project", "{PROJ}", "--single", "--out", "{OUT}/single.html"] },
+    { "name": "tokens-extract", "args": ["tokens", "extract", "--project", "{PROJ}", "--golden", "{PROJ}/golden"] },
+    { "name": "components-extract", "args": ["components", "extract", "--project", "{PROJ}", "--no-templates"] },
+    { "name": "provenance-fill", "args": ["provenance", "fill", "--project", "{PROJ}"] },
+    { "name": "lint-baseline", "unlessExists": "{PROJ}/rules/lint-baseline.json", "args": ["lint", "--project", "{PROJ}", "--golden", "{PROJ}/golden", "--update-baseline", "--quiet"] },
+    { "name": "lint", "args": ["lint", "--project", "{PROJ}", "--golden", "{PROJ}/golden", "--json", "{OUT}/lint.json", "--report", "{OUT}/lint.html"] },
+    { "name": "inject-raw-value", "op": "inject-raw-value" },
+    { "name": "lint-injected", "args": ["lint", "--project", "{PROJ}", "--golden", "{PROJ}/golden", "--json", "{OUT}/lint-injected.json", "--quiet"] },
+    { "name": "undo-raw-value", "op": "undo-raw-value" },
+    { "name": "freeze-{SCREEN}", "each": "screen", "args": ["freeze", "--project", "{PROJ}", "--screen", "{SCREEN}", "--golden", "{PROJ}/golden"] },
+    { "name": "shift-geometry", "op": "shift-geometry" },
+    { "name": "freeze-again", "args": ["freeze", "--project", "{PROJ}", "--screen", "{FIRST_SCREEN}", "--golden", "{PROJ}/golden", "--note", "end-to-end"] },
+    { "name": "freeze-diff", "args": ["freeze", "diff", "--project", "{PROJ}", "--screen", "{FIRST_SCREEN}", "--out", "{OUT}/freeze-diff.md"] },
+    { "name": "freeze-list", "args": ["freeze", "list", "--project", "{PROJ}"] },
+    { "name": "scene-{SCREEN}", "each": "screen", "args": ["scene", "--project", "{PROJ}", "--screen", "{SCREEN}", "--out", "{OUT}/scene/{SCREEN}.json"] },
+    { "name": "unreal-index", "ifGame": true, "args": ["unreal", "index", "--project", "{PROJ}"] },
+    { "name": "unreal-resolve", "args": ["unreal", "resolve", "--project", "{PROJ}", "--json", "{OUT}/unreal-resolve.json"] },
+    { "name": "overrides-list", "args": ["overrides", "list", "--project", "{PROJ}", "--json", "{OUT}/overrides.json", "--md", "{OUT}/overrides.md"] },
+    { "name": "flow", "args": ["flow", "--project", "{PROJ}", "--golden", "{PROJ}/golden", "--out", "{OUT}/flow/flow.html"] },
+    { "name": "tracker", "args": ["tracker", "--project", "{PROJ}", "--golden", "{PROJ}/golden", "--lint", "{OUT}/lint.json", "--out", "{OUT}/tracker/tracker.html", "--json", "{OUT}/tracker/tracker.json"] },
+    { "name": "kit", "args": ["kit", "--project", "{PROJ}", "--out", "{OUT}/kit.html"] },
+    { "name": "feedback-list", "args": ["feedback", "list", "--project", "{PROJ}", "--all"] }
+  ]
+}

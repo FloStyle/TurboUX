@@ -1,0 +1,4 @@
+exit 1
+--- stdout
+FAIL: 16 findings, 1 new, 0 baseline keys fixed, 0 exceptions
+--- stderr

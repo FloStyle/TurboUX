@@ -1,0 +1,4 @@
+[
+  {"target":{"id":"menu.panel"},"screen":"menu","state":"menu.main","stateKey":"menu","css":{"width":"420px","background-color":"#123abc"},"note":"","author":"ann","date":"2026-12-03T10:00:00.000Z","status":"pending","id":"o-210afd47"},
+  {"target":{"id":"menu.news"},"screen":"menu","state":null,"css":{"translate":"4px -2.5px"},"note":"x","author":"ann","date":"2026-12-03T10:00:00.000Z","status":"pending","id":"o-d5f779d4"}
+]

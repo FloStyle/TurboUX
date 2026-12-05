@@ -1,0 +1,3 @@
+turboux flow: Draw the screen flow (flow.json) as one HTML page, with golden pictures
+
+turboux flow --project <dir> [--golden <golden dir>] --out <file.html> [--check]

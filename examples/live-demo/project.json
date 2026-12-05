@@ -1,0 +1,72 @@
+{
+  "format": "turboux-project",
+  "version": 2,
+  "id": "live-demo",
+  "title": "Live demo",
+  "kind": "legacy-html",
+  "source": {
+    "file": "demo.html",
+    "sha256": "ea7f87ea62825bf6e81230775890422389930a680c682d61c39c40088923a627",
+    "splitAt": "2026-12-04T01:50:50.160Z"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "stage": {
+    "selector": "#stage",
+    "designWidth": 1920,
+    "designHeight": 1080,
+    "chrome": {
+      "note": "Embed mode (tux-embed=1) only: the mockup tools panel sits outside the stage. Hidden, the stage box is the whole frame and the page fits the stage at scale 1.",
+      "hide": [
+        ".demo-tools"
+      ]
+    }
+  },
+  "shell": "shell.html",
+  "assetDirs": [
+    "img"
+  ],
+  "runtime": {
+    "ready": "typeof render === 'function' && !!document.querySelector('#stage .screen')",
+    "stateKey": "app.page + (app.page === 'list' ? '/' + TABS[app.tab] : '') + (app.popup ? '/' + app.popup : '')",
+    "clock": "2026-12-01T12:00:00Z"
+  },
+  "states": "states.json",
+  "ids": "ids",
+  "provenance": "provenance.json",
+  "rules": "rules",
+  "split": {
+    "granularity": "file",
+    "shell": "48539a42652890c3b80e2eb5507cf8fb285d21036c243d1e4619829245b7b4f0",
+    "parts": [
+      {
+        "file": "styles/01_tokens.css",
+        "bytes": 416,
+        "sha256": "cf08dd7c8faa720c5742ad8b6c38dd813e8104019ffca59b8056c2c235d1e8f4"
+      },
+      {
+        "file": "styles/02_layout.css",
+        "bytes": 1128,
+        "sha256": "a3702087019bbdc91add6c0040af3fe8c931bba585e135f21cbc4b7f130c59a8"
+      },
+      {
+        "file": "styles/03_screens.css",
+        "bytes": 4393,
+        "sha256": "11934c37deb5bb3abe406d2a283307e7724b0ed5ad4924e74f3cb8cd9621330d"
+      },
+      {
+        "file": "modules/01_data.js",
+        "bytes": 5982,
+        "sha256": "0d90a452718302b189e320b4e57aafe1ec27ec3eef93e97abd461e79832fa30b"
+      },
+      {
+        "file": "modules/02_app.js",
+        "bytes": 8448,
+        "sha256": "4178438901b22dd402c5ad4b17c80240be4c0b55e0a907cdb02c77dcdfd2aeea"
+      }
+    ],
+    "embedded": []
+  }
+}

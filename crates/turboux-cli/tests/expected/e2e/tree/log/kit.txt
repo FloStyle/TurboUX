@@ -1,0 +1,7 @@
+exit 0
+--- stdout
+kit ROOT/out/kit.html: 7.2 KB
+  fonts: 0 faces (-), 0.0 KB
+  tokens: 19; components: 0 (0 mapped, 0 candidates); grid: 26 vertical, 6 horizontal lines
+  assets: 0 inlined (0.0 KB), 0 too large (placeholder), 0 missing, 0 external refs removed
+--- stderr

@@ -1,0 +1,13 @@
+[
+  {
+    "screen": "home",
+    "when": "st.screen === 'home'",
+    "elements": [
+      {
+        "id": "home.tiles.tile[*]",
+        "selector": ".tiles .tile",
+        "component": "tile"
+      }
+    ]
+  }
+]

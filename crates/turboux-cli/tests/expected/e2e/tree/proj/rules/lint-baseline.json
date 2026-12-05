@@ -1,0 +1,23 @@
+{
+ "format": "turboux-lint-baseline",
+ "version": 1,
+ "date": "DATE",
+ "project": "live-demo",
+ "keys": {
+  "asset.provenance|ai-placeholder|img/items/bolt.svg": null,
+  "asset.provenance|ai-placeholder|img/items/gem.svg": null,
+  "asset.provenance|ai-placeholder|img/items/shield.svg": null,
+  "asset.provenance|element|.news-card": null,
+  "asset.provenance|unknown|img/badges/star.svg": null,
+  "id.coverage|collection": null,
+  "id.coverage|reset": null,
+  "id.coverage|settings": null,
+  "string.keyed|fr.collection.items|Hill Shield": null,
+  "string.keyed|fr.collection.items|Lantern Gem": null,
+  "string.keyed|fr.collection.items|Night Gem": null,
+  "string.keyed|fr.collection.items|Road Shield": null,
+  "string.keyed|fr.collection.items|Spark Bolt": null,
+  "string.keyed|fr.collection.items|Storm Bolt": null,
+  "token.no-raw-value|modules/02_app.js|style-attr": 1
+ }
+}

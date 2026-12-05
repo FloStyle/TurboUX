@@ -1,0 +1,7 @@
+concept c1 on menu / menu.main: 17 layers, 17 elements
+  matched 16 (2 changed), layers with no element 1, elements with no layer 1
+  changed  menu.item[*]#0 <- "Play" [80, 220, 410, 72] -> [92, 220, 412, 72] delta 12, 0, 2, 0 (id)
+  changed  menu.item[*]#1 <- "Collection" [80, 300, 410, 72] -> [92, 300, 412, 72] delta 12, 0, 2, 0 (id)
+  new layer new-layer "New card" [1500, 900, 200, 80]
+  no layer menu.panel [80, 180, 410, 760]
+  proposed 2 override record(s) -> overrides.json revision 4

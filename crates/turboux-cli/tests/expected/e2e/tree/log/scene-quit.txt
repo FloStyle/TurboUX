@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+scene quit rev 1, state quit.main: 11 nodes, 19 tokens -> ROOT/out/scene/quit.json
+--- stderr

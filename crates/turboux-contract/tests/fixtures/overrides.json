@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "revision": 3,
+  "records": [
+    {
+      "target": {
+        "id": "menu.panel"
+      },
+      "screen": "menu",
+      "state": null,
+      "stateKey": null,
+      "css": {
+        "width": "410px",
+        "color": "#ff0000"
+      },
+      "note": "wider",
+      "author": "Ann",
+      "date": "2026-11-01T00:00:00.000Z",
+      "status": "pending",
+      "id": "o-d2ea012b"
+    },
+    {
+      "target": {
+        "id": "menu.news.title"
+      },
+      "screen": "menu",
+      "state": "menu.main",
+      "stateKey": "menu",
+      "css": {},
+      "text": "Latest news",
+      "note": "",
+      "author": "Bob",
+      "date": "2026-11-02T00:00:00.000Z",
+      "status": "requested",
+      "id": "o-39c575e0"
+    }
+  ]
+}

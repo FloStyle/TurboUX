@@ -1,0 +1,3 @@
+{"date":"2026-12-03T09:00:00.000Z","actor":"Ana","op":"feedback.add","summary":"add c-1 on shop.buy"}
+{"date":"2026-12-03T09:00:00.000Z","actor":"tux freeze","op":"spec.intents","summary":"shop: 1 measured intent(s) \u2014 caf\u00e9"}
+{"date":"2026-12-03T09:00:00.000Z","actor":"human","op":"job.start","summary":"lint job-7be0d1f6 {}"}

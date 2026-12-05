@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+baseline: 15 keys -> ROOT/proj/rules/lint-baseline.json
+--- stderr

@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "note": "Screens and links of the live demo. A popup comes first in screenOrder: it is true together with the page under it.",
+  "start": "title",
+  "screenOrder": [
+    "collection",
+    "nope",
+    "collection",
+    "title"
+  ],
+  "groups": [
+    {
+      "id": "start",
+      "title": "Start"
+    },
+    {
+      "id": "main",
+      "title": "Main menus"
+    },
+    {
+      "id": "popups",
+      "title": "Popups"
+    }
+  ],
+  "screens": [
+    {
+      "id": "title",
+      "title": "Title screen",
+      "group": "start",
+      "pattern": "unknown",
+      "when": "page == 'title' && '</script>'",
+      "states": [
+        "title.main"
+      ],
+      "default": "title.main",
+      "note": "Any key opens the main menu."
+    },
+    {
+      "id": "menu",
+      "title": "Main menu",
+      "group": "main",
+      "pattern": "list",
+      "when": " ",
+      "states": [
+        "menu.main",
+        "menu.focus.settings",
+        "fr.menu.main"
+      ],
+      "default": "menu.main"
+    },
+    {
+      "id": "collection",
+      "title": "Collection",
+      "group": "main",
+      "pattern": [
+        "tabs",
+        "tile.grid"
+      ],
+      "when": "page == \"x\"",
+      "states": [
+        "collection.items",
+        "collection.items.focus",
+        "collection.badges",
+        "collection.records",
+        "fr.collection.items"
+      ],
+      "default": "collection.items",
+      "tabs": [
+        "Items",
+        "Badges",
+        "Records"
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "group": "main",
+      "pattern": "list",
+      "when": "app.page === 'settings'",
+      "states": [
+        "settings.main",
+        "settings.music.changed",
+        "settings.reset.focus",
+        "fr.settings.main"
+      ],
+      "default": "settings.main"
+    },
+    {
+      "id": "quit",
+      "title": "Quit confirm",
+      "group": "popups",
+      "pattern": "popup",
+      "when": "app.popup === 'quit'",
+      "states": [
+        "quit.main",
+        "quit.focus.yes"
+      ],
+      "default": "quit.main"
+    },
+    {
+      "id": "reset",
+      "title": "Reset confirm",
+      "group": "popups",
+      "pattern": "popup",
+      "when": "app.popup === 'reset'",
+      "states": [
+        "reset.main"
+      ],
+      "default": "reset.main"
+    },
+    {
+      "id": "extra",
+      "title": "",
+      "states": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "title",
+      "to": "menu",
+      "via": "Any key",
+      "input": "Any key"
+    },
+    {
+      "from": "menu",
+      "to": "collection",
+      "via": "Play or Collection",
+      "input": "Enter"
+    },
+    {
+      "from": "menu",
+      "to": "settings",
+      "via": "Settings",
+      "input": "Enter"
+    },
+    {
+      "from": "menu",
+      "to": "quit",
+      "via": "Quit",
+      "input": "Enter / Esc"
+    },
+    {
+      "from": "collection",
+      "to": "menu",
+      "via": "Back",
+      "input": "Esc / Backspace",
+      "kind": "back"
+    },
+    {
+      "from": "settings",
+      "to": "menu",
+      "via": "Back",
+      "input": "Esc / Backspace",
+      "kind": "back"
+    },
+    {
+      "from": "settings",
+      "to": "reset",
+      "via": "Reset settings",
+      "input": "Enter"
+    },
+    {
+      "from": "quit",
+      "to": "menu",
+      "via": "No",
+      "input": "Esc",
+      "kind": "back"
+    },
+    {
+      "from": "quit",
+      "to": "title",
+      "via": "Yes",
+      "input": "Enter"
+    },
+    {
+      "from": "reset",
+      "to": "settings",
+      "via": "Yes or No",
+      "input": "Enter / Esc",
+      "kind": "back"
+    }
+  ]
+}

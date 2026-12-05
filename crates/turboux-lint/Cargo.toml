@@ -1,0 +1,22 @@
+[package]
+name = "turboux-lint"
+version = "0.1.0"
+description = "Lint engine and rules, token and component registries, provenance fill of TurboUX live projects"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+turboux-core = { path = "../turboux-core" }
+turboux-text = { path = "../turboux-text" }
+regex = { version = "=1.13.1", default-features = false, features = ["std", "unicode", "perf"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+thiserror = "2.0.21"
+
+[[bin]]
+name = "turboux-lint"
+path = "src/bin/turboux-lint.rs"

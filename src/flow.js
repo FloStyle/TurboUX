@@ -48,7 +48,8 @@ function routes(raw, source) {
 }
 
 
-export function createFlow({ editor, preview, editScreen }) {
+// liveCanvas (optional): host of live screens. A live frame opens the live page of its project instead of the proposal editor.
+export function createFlow({ editor, preview, editScreen, liveCanvas = null }) {
   const $ = id => document.getElementById(id);
   const host = $('flow-canvas');
   const live = document.querySelector('.viewport-wrap');
@@ -63,6 +64,7 @@ export function createFlow({ editor, preview, editScreen }) {
   let cancelFrame = null, cancelPan = null, lastChoice = null;
   let space = false, cableMode = 'selected', wireDrag = null, dragging = false, suppressClickUntil = 0;
   let cablePrefs = { incoming: true, outgoing: true, bundle: true, colors: false };
+  let liveCurrent = null, liveSmall = true, liveSelected;
   try { const saved = JSON.parse(localStorage.getItem('turboui.cables.v1') ?? 'null'); if (saved) { for (const name of Object.keys(cablePrefs)) if (typeof saved[name] === 'boolean') cablePrefs[name] = saved[name]; if (['selected','all','hidden'].includes(saved.mode)) cableMode = saved.mode; } } catch { /* File-origin storage may be unavailable; session preferences still work. */ }
   function saveCablePrefs() { try { localStorage.setItem('turboui.cables.v1', JSON.stringify({ ...cablePrefs, mode: cableMode })); } catch {} }
   function cableKind(route) { const out = selection.has(route.source), into = selection.has(route.effect.screen); return out && into ? 'both' : out ? 'out' : into ? 'in' : 'other'; }
@@ -85,6 +87,9 @@ export function createFlow({ editor, preview, editScreen }) {
   function setView() {
     if (world) world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.scale})`;
     host.dataset.detail = view.scale < .38 ? 'far' : 'near';
+    // A frame narrower than about 420 screen pixels shows the 384 px picture: many full pictures are slow to decode.
+    host.style.setProperty('--canvas-scale', view.scale);
+    const small = 480 * view.scale < 420; if (small !== liveSmall) { liveSmall = small; for (const image of host.querySelectorAll('img[data-live-src]')) image.src = image.dataset.liveSrc + (small ? '?w=384' : ''); }
     artboard.refreshGrid();
     $('canvas-zoom').textContent = Math.round(view.scale * 100) + '%';
   }
@@ -185,6 +190,8 @@ export function createFlow({ editor, preview, editScreen }) {
   }
   function enterContents(play = false) {
     if (!selected) { message('Select a screen frame first.'); return; }
+    const liveScreen = liveCanvas && editor.snapshot()?.working.screens.find(item => item.id === selected);
+    if (liveScreen?.live && liveCanvas.handles(liveScreen)) { liveCanvas.open(selected, play); return; }
     if (play && !editor.close()) return;
     if (!play && !editor.open(selected)) return;
     if (!entered) { previousView = { ...view }; editReturn = selected; }
@@ -224,7 +231,12 @@ export function createFlow({ editor, preview, editScreen }) {
   }
   function thumbnail(screen) {
     const body = node('div', 'frame-body');
-    if (screen.reference) {
+    if (screen.live && liveCanvas && screen.reference) {
+      const image = node('img', 'frame-capture'); image.dataset.liveSrc = screen.reference.image; image.src = screen.reference.image + (liveSmall ? '?w=384' : ''); image.alt = screen.reference.alt;
+      image.decoding = 'async'; image.draggable = false;
+      image.addEventListener('error', () => { image.hidden = true; body.append(node('p', 'frame-missing', 'No golden picture for the default state yet. Run the golden job.')); }, { once: true });
+      body.append(image);
+    } else if (screen.reference) {
       const image = node('img', 'frame-capture'); image.src = referenceAsset(screen.reference.image) ?? ''; image.alt = screen.reference.alt;
       image.loading = 'lazy'; image.draggable = false;
       image.addEventListener('error', () => { image.hidden = true; body.append(node('p', 'frame-missing', 'Reference unavailable. Reconnect the original images.')); }, { once: true });
@@ -298,7 +310,14 @@ export function createFlow({ editor, preview, editScreen }) {
     for (const id of [...selection]) if (!raw.screens.some(screen => screen.id === id)) selection.delete(id);
     raw.screens.forEach((screen, index) => positions[screen.id] = Object.hasOwn(snapshot.editor.positions, screen.id) ? { ...snapshot.editor.positions[screen.id] } : { x: 0, y: index * 360 });
     world = node('div', 'spatial-world');
-    wires = element('svg', { class: 'spatial-wires', width: 1, height: 1, 'aria-label': 'Navigation connections' }); world.append(wires);
+    wires = element('svg', { class: 'spatial-wires', width: 1, height: 1, 'aria-label': 'Navigation connections' });
+    // A live project has many frames: a box per group (lane) behind its frames keeps the groups apart at far zoom.
+    if (liveCanvas && !entered && raw.screens.some(screen => screen.live)) for (const lane of new Set(raw.screens.map(screen => screen.lane ?? ''))) {
+      const points = raw.screens.filter(screen => (screen.lane ?? '') === lane).map(screen => positions[screen.id]), left = Math.min(...points.map(p => p.x)) - 16, top = Math.min(...points.map(p => p.y)) - 16;
+      const box = node('div', 'live-lane'); box.setAttribute('aria-hidden', 'true'); Object.assign(box.style, { left: left + 'px', top: top + 'px', width: Math.max(...points.map(p => p.x)) + 496 - left + 'px', height: Math.max(...points.map(p => p.y)) + 326 - top + 'px' });
+      box.append(node('span', 'live-lane-title', lane || 'Screens')); world.append(box);
+    }
+    world.append(wires);
     for (const screen of raw.screens) {
       if (entered && screen.id !== selected) continue;
       const at = positions[screen.id], frame = node('section', 'screen-frame'); frame.dataset.screen = screen.id;
@@ -307,7 +326,8 @@ export function createFlow({ editor, preview, editScreen }) {
       frame.classList.toggle('selected', selection.has(screen.id));
       const header = node('header', 'frame-handle'); const title = node('button', 'frame-title', screen.title); title.type = 'button';
       header.addEventListener('click', event => { if (!entered) clickFrame(screen.id, event); }); header.addEventListener('dblclick', () => { if (performance.now() >= suppressClickUntil && !entered && chooseFrame(screen.id)) enterContents(); });
-      header.append(title, node('span', 'frame-kind', screen.reference ? (screen.evidence.status === 'proposed' ? 'Proposal · reference retained' : 'Capture') : 'Proposal')); frame.append(header, thumbnail(screen));
+      header.append(title, node('span', 'frame-kind', screen.live ? 'Live' : screen.reference ? (screen.evidence.status === 'proposed' ? 'Proposal · reference retained' : 'Capture') : 'Proposal')); frame.append(header, thumbnail(screen));
+      if (screen.live && liveCanvas) { const badges = node('div', 'live-badges'); for (const badge of liveCanvas.badges(screen)) { const item = node('span', 'live-badge', badge.text); item.dataset.kind = badge.kind; item.title = badge.title; badges.append(item); } frame.append(badges); frame.classList.add('is-live'); frame.classList.toggle('live-current', screen.id === liveCurrent); }
       if(raw.inputs&&inputDetails&&(!entered||playing)){const resolved=screenInputs(raw.inputs,screen.id),panel=node('div','frame-input-summary');panel.textContent=(playing?resolved.contexts.map(c=>c.context).join(', '):resolved.contexts.length+' contexts')+' · '+resolved.keys.map(k=>k.key).join('/')+' · '+resolved.conflicts.length+' findings'+(resolved.warnings.length?' · '+resolved.warnings.join(', '):'');const inspect=node('button','','Inputs');inspect.onclick=e=>{e.stopPropagation();document.dispatchEvent(new CustomEvent('turboux-workspace',{detail:'Inputs'}));};panel.append(inspect);frame.append(panel);}
 
       if (screen.id === selected && !entered) {
@@ -355,6 +375,7 @@ export function createFlow({ editor, preview, editScreen }) {
       world.append(frame);
     }
     host.replaceChildren(world); drawWires(); setView(); mountRuntime();
+    const single = selection.size === 1 ? selected : null; if (liveCanvas && single !== liveSelected) { liveSelected = single; liveCanvas.selected(single); }
     if (selected) showForm();
     const currentSearch = $('canvas-search').value;
     $('canvas-screen-list').replaceChildren(option('', 'Find a screen…'), ...raw.screens.filter(screen => screen.title.toLowerCase().includes(currentSearch.toLowerCase())).map(screen => option(screen.id, screen.title)));
@@ -529,6 +550,8 @@ export function createFlow({ editor, preview, editScreen }) {
   document.addEventListener('keydown', event => {
     if ($('flow-workspace').hidden || document.querySelector('dialog[open]:not([hidden])')) return;
     const typing = event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.app-menu,.project-menu,.export-menu,.showcase-surface');
+    // An open live page covers the canvas: Escape closes it (focus in the application only), the canvas keys stay off.
+    if (liveCanvas?.isOpen()) { if (event.key === 'Escape' && !typing && liveCanvas.escape()) { event.preventDefault(); event.stopImmediatePropagation(); return; } if (liveCanvas.blocking()) return; }
     if (typing) return;
     if (event.key === 'Escape') {
       if (!playing && artboard.cancel()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
@@ -578,6 +601,10 @@ export function createFlow({ editor, preview, editScreen }) {
     select(id, edit = false) { if (chooseFrame(id)) { focusFrame(id); if (edit) enterContents(); } },
     isPlaying() { return playing && entered; },
     isEntered() { return entered; },
-    runtimeScreen(id) { if (!entered) return; if (selected !== id) { selected = id; selection = new Set([id]); selectedRoute = ''; draw(); fitFocused(); } else mountRuntime(); }
+    runtimeScreen(id) { if (!entered) return; if (selected !== id) { selected = id; selection = new Set([id]); selectedRoute = ''; draw(); fitFocused(); } else mountRuntime(); },
+    // The live page reports its current screen: mark that frame, select it and optionally keep it in view.
+    liveFollow(id, pan = false) { if (!snapshot?.working.screens.some(screen => screen.id === id)) { liveCurrent = null; for (const item of host.querySelectorAll('.live-current')) item.classList.remove('live-current'); return; } liveCurrent = id; if (entered && !exitContents()) return; if (selected !== id || selection.size !== 1) { selected = id; selection = new Set([id]); selectedRoute = ''; draw(); } else for (const item of host.querySelectorAll('.screen-frame')) item.classList.toggle('live-current', item.dataset.screen === id); if (pan) { const point = positions[id]; view.x = host.clientWidth / 2 - (point.x + 240) * view.scale; view.y = host.clientHeight / 2 - (point.y + 150) * view.scale; setView(); } },
+    liveLayout() { return { frames: (snapshot?.working.screens ?? []).map(screen => ({ id: screen.id, title: screen.title, ...positions[screen.id] })), current: liveCurrent, selected }; },
+    reveal(id) { if (chooseFrame(id)) focusFrame(id, Math.max(.4, Math.min(.8, view.scale))); }
   };
 }
